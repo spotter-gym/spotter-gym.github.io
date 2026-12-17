@@ -259,7 +259,7 @@ async function createProfile(name) {
     const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: t.items};
     S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r);
   }
-  ls.set('tl_seen_ver', APP_VERSION); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); if (!partnerLinkCheck()) unitsModal(true);
+  ls.set('tl_seen_ver', WN_VER); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); if (!partnerLinkCheck()) unitsModal(true);
 }
 function unitsModal(first) {
   const p = prof(); if (!p) return;
@@ -294,7 +294,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17b';
+const APP_VERSION = '2026-12-17c';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -875,7 +875,7 @@ function renderHist() {
     return `<button class="wl" data-w="${esc(w.id)}"><span class="d"><b>${d.getDate()}</b><span>${MON[d.getMonth()]} · ${DAYS[d.getDay()]}</span></span><span style="flex:1"><b>${esc(w.name)}</b>${w.test ? ' <span class="badge b-f">TEST</span>' : ''}${w.partnerWith ? ` <span class="badge b-g">s ${esc(pname(w.partnerWith))}</span>` : ''}<br><span class="xs mut">${Math.round(((w.end || w.start) - w.start) / 60000)} min · ${n} serija · ${skR(v)}${pr ? ` · <span style="color:var(--acc);font-weight:700">${pr} rekord${pr > 1 ? 'a' : ''}</span>` : ''}</span></span></button>`; }).join('');
   $('#app').innerHTML = topBar('Povijest') + `<div class="wrap"><div class="stats"><div class="stat"><b>${ws.length}</b><span>treninga ukupno</span></div><div class="stat"><b>${month.length}</b><span>ovaj mjesec</span></div><div class="stat"><b>${weekStreak()}</b><span>tjedana zaredom</span></div></div>
   <div class="card"><b>Zadnjih 16 tjedana</b><div class="cal">${cells}</div><p class="xs mut" style="margin:6px 0 0">Svaki stupac je jedan tjedan, od ponedjeljka (gore) do nedjelje (dolje).</p></div>
-  ${monthReport()}${badgeCard()}<h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}</div>`;
+  <h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}<h2>Mjesečni izvještaj</h2>${monthReport()}</div>`;
   document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => workoutDetail(S.workouts.find(w => w.id === b.dataset.w)));
   bindMonth();
 }
@@ -1825,6 +1825,7 @@ function partnerLinkCheck() {
 }
 
 /* ---------- što je novo (#25) ---------- */
+const WN_VER = '2026-12-17b';
 const WHATS_NEW = [
   'Novi izgled cijele aplikacije i izbor boje u Postavkama › Izgled',
   'Početni ekran: kartica s današnjim treningom, sažetak tjedna u jednoj traci, a sve ostalo pod „+” u donjoj traci',
@@ -1836,8 +1837,8 @@ const WHATS_NEW = [
   'Partneru šalješ poveznicu i on se poveže jednim dodirom'
 ];
 function whatsNewCheck() {
-  if (!S.pid || ls.get('tl_seen_ver', null) === APP_VERSION) return;
-  ls.set('tl_seen_ver', APP_VERSION);
+  if (!S.pid || ls.get('tl_seen_ver', null) === WN_VER) return;
+  ls.set('tl_seen_ver', WN_VER);
   modal('Što je novo', `<ul style="margin:0;padding-left:18px">${WHATS_NEW.map(t => `<li class="sm" style="margin-bottom:8px">${esc(t)}</li>`).join('')}</ul><p class="xs mut">Ako nešto ne radi kako treba, javi u izborniku profila › Prijedlozi i prijave grešaka.</p><button class="btn p w" id="wnok">Super</button>`, b => b.querySelector('#wnok').onclick = closeModal);
 }
 
