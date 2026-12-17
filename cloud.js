@@ -128,7 +128,7 @@ function renderAuth(mode) {
 
 /* ---------- PWA: service worker i obavijest o novoj verziji ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').then(reg => {
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
     const ask = w => { if (!w) return; const go = () => { w.postMessage('skip'); };
       { const t = document.getElementById('toast'); t.innerHTML = 'Dostupna je nova verzija. <u>Osvježi</u>'; t.className = 'toast on'; t.onclick = go; } };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
