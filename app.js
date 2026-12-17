@@ -1497,7 +1497,7 @@ async function load() {
 }
 async function boot() {
   const {data: {session}} = await Cloud.sb.auth.getSession();
-  if (!session) return renderAuth('in');
+  if (!session) { const h = new URLSearchParams((location.hash || '').slice(1) || location.search.slice(1)); const er = h.get('error_description'); if (er) history.replaceState(null, '', location.pathname); renderAuth('in'); if (er) { const m = document.getElementById('amsg'); m.textContent = 'Prijava nije uspjela: ' + er.replace(/\+/g, ' '); m.style.display = 'block'; } return; }
   Cloud.user = session.user;
   if (/[?&]reset=1/.test(location.search)) return renderAuth('newpw');
   if (location.hash && /access_token|type=/.test(location.hash)) history.replaceState(null, '', location.pathname);
