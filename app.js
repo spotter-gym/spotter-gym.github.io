@@ -362,12 +362,17 @@ const ownFolder = r => r.folder || (r.locked ? MAIN_F : 'Moje rutine');
 const folderOf = r => !Cloud.isMine('routines', r.id, r) ? ((partnerProf() || {}).name || 'Partner') + ' · ' + ownFolder(r) : ownFolder(r);
 function foldOpen(k, st) { st = st || ls.get('tl_fold', {}) || {}; if (k in st) return !!st[k]; return k === '★ Favoriti' || k === MAIN_F; }
 function folderView(rs, card) {
-  const fav = new Set((prof() || {}).fav || []); const groups = {};
+  const fav = new Set((prof() || {}).fav || []); const groups = {}, pgroups = {};
   const favs = rs.filter(r => fav.has(r.id)); if (favs.length) groups['★ Favoriti'] = favs;
-  rs.forEach(r => { const f = folderOf(r); (groups[f] = groups[f] || []).push(r); });
-  const keys = Object.keys(groups).sort((a, b) => { const pre = ((partnerProf() || {}).name || 'Partner') + ' · '; const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moje rutine' ? 3 : k.startsWith(pre) ? 4 + (k === pre + MAIN_F ? 0 : 1) : 2; return o(a) - o(b) || a.localeCompare(b, 'hr'); });
-  return keys.map(k => { const list = groups[k]; const op = foldOpen(k); const until = k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
-    return `<div class="fold${op ? ' op' : ''}"><button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn">${esc(k)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${op ? `<div class="foldb">${list.map(card).join('')}</div>` : ''}</div>`; }).join('');
+  rs.forEach(r => { const f = ownFolder(r); const g = Cloud.isMine('routines', r.id, r) ? groups : pgroups; (g[f] = g[f] || []).push(r); });
+  const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moje rutine' ? 3 : 2; return o(a) - o(b) || a.localeCompare(b, 'hr'); };
+  const fold = (k, label, list, inner, sub) => { const op = foldOpen(k); const until = !inner && k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
+    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
+  let html = Object.keys(groups).sort(ord).map(k => fold(k, k, groups[k])).join('');
+  const pk = Object.keys(pgroups).sort(ord);
+  if (pk.length) { const pn = (partnerProf() || {}).name || 'Partner'; const all = pk.flatMap(k => pgroups[k]);
+    html += fold('partner', pn, all, pk.map(k => fold('partner:' + k, k, pgroups[k], null, true)).join('')); }
+  return html;
 }
 function groupModal() {
   const mine = S.routines.filter(r => canEditR(r));
