@@ -126,6 +126,8 @@ function renderAuth(mode) {
   };
 }
 
+/* ---------- PWA: instalacija (Android) ---------- */
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
 /* ---------- PWA: service worker i obavijest o novoj verziji ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {

@@ -1,7 +1,7 @@
 {
   "name": "Spotter",
   "short_name": "Spotter",
-  "description": "Dnevnik treninga za dvoje",
+  "description": "Dnevnik treninga",
   "lang": "hr",
   "start_url": "./",
   "scope": "./",

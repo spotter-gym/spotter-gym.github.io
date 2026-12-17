@@ -304,7 +304,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17i';
+const APP_VERSION = '2026-12-17j';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1769,7 +1769,7 @@ function renderTrain() {
   const lists = folderView(rs, row);
   const pend = S.pendingN || '';
   $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" title="Promjene čekaju signal" style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${avatar(p, 'av', 'pbtn', pend)}</div>
-  <div class="wrap" style="padding-top:4px">${strip}${resume}${today}${chCard()}${coachBanners()}
+  <div class="wrap" style="padding-top:4px">${installCard()}${strip}${resume}${today}${chCard()}${coachBanners()}
   ${lists || '<div class="empty">Nema rutina. Dodirni + dolje za novu.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(S.routines.find(r => r.id === b.dataset.start)));
@@ -1777,6 +1777,7 @@ function renderTrain() {
   document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickModal(S.routines.find(x => x.id === b.dataset.quick)));
   document.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { const st = ls.get('tl_fold', {}) || {}; const k = b.dataset.fold; st[k] = !foldOpen(k, st); ls.set('tl_fold', st); render(); });
   bindCoach(); bindCh();
+  const ig = $('#instgo'); if (ig) ig.onclick = installModal; const ino = $('#instno'); if (ino) ino.onclick = () => { ls.set('tl_inst_hide', Date.now() + 14 * 864e5); render(); };
   const rb = $('#resume'); if (rb) rb.onclick = () => { S.active.open = true; render(); window.scrollTo(0, 0); };
   const db2 = $('#discard'); if (db2) db2.onclick = () => confirmBox('Odbaci trening?', 'Ništa iz ovog treninga neće biti spremljeno.', 'Odbaci', discardActive, true);
 }
@@ -1815,7 +1816,7 @@ function plusMenu() {
 function profileMenu() {
   const p = prof(), pp = partnerProf(); const GH = gymHist(); const lvl = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5);
   modal('Profil', `<div class="row" style="gap:14px;margin:0 0 12px;flex-wrap:nowrap">${avatar(p, 'av avl', 'pav')}<div style="flex:1"><div class="cond" style="font-size:22px;text-transform:uppercase">${esc(p.name)}</div><div class="xs mut">Razina ${lvl} · niz ${GH.streak} ${GH.streak === 1 ? 'tjedan' : 'tjedana'}</div><div class="xs mut" style="word-break:break-all">${esc(Cloud.user.email || '')}</div></div></div>
-  <div>${mi('pm_me', 'user', 'Moj profil')}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_ptn', 'users', 'Partner', Cloud.partner ? esc(pp ? pp.name : 'povezan') : 'poveži')}${mi('pm_bas', 'id', 'Osnovni podaci', 'ciljevi, dani, visina')}${mi('pm_fb', 'msg', 'Prijedlozi i prijave grešaka')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
+  <div>${mi('pm_me', 'user', 'Moj profil')}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_ptn', 'users', 'Partner', Cloud.partner ? esc(pp ? pp.name : 'povezan') : 'poveži')}${mi('pm_bas', 'id', 'Osnovni podaci', 'ciljevi, dani, visina')}${mi('pm_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mi('pm_inst', 'dl', 'Dodaj na početni zaslon')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
   <button class="mi dg" id="pm_out"><span class="ic">${ico('out')}</span><span class="l">Odjava</span></button></div>
   <p class="xs" style="text-align:center;margin-top:14px"><a href="privatnost.html" target="_blank" class="mut">Pravila privatnosti</a> · <span class="mut">verzija ${APP_VERSION}</span></p>`, b => {
     b.querySelector('#pav').onclick = () => myProfileModal();
@@ -1824,6 +1825,7 @@ function profileMenu() {
     b.querySelector('#pm_ptn').onclick = () => partnerModal();
     b.querySelector('#pm_bas').onclick = () => basicsModal();
     b.querySelector('#pm_fb').onclick = () => feedbackModal();
+    const pi = b.querySelector('#pm_inst'); if (pi) pi.onclick = () => installModal();
     const u = b.querySelector('#pm_usr'); if (u) u.onclick = () => usersModal();
     b.querySelector('#pm_out').onclick = () => confirmBox('Odjaviti se?', 'Podaci ostaju spremljeni na tvom računu.', 'Odjava', () => Cloud.signOut());
   });
@@ -2007,6 +2009,31 @@ function partnerLinkCheck() {
   if (Cloud.partner) { toast('Već si povezan s partnerom'); return false; }
   confirmBox('Poveži se s partnerom?', 'Otvorio si poveznicu za povezivanje. Povezani partneri vide treninge i rutine jedan drugoga i mogu upisivati zajednički trening. Vagu i osnovne podatke partner ne vidi.', 'Poveži', async () => { try { await Cloud.redeem(c); toast('Povezano!'); setTimeout(() => location.reload(), 600); } catch (e) { const m = (e && e.message) || ''; toast(/own_code/.test(m) ? 'To je tvoja poveznica. Pošalji je partneru.' : /invalid_code/.test(m) ? 'Poveznica je istekla. Zamoli partnera za novu.' : 'Nije uspjelo, pokušaj ponovno'); } });
   return true;
+}
+
+/* ---------- dodaj na početni zaslon ---------- */
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+function installInfo() {
+  const ua = navigator.userAgent; const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); const android = /Android/.test(ua);
+  if (ios && /CriOS/.test(ua)) return {k: 'ios-chrome', steps: ['Dodirni ikonu <b>Dijeli</b> (kvadrat sa strelicom) gore uz adresu', 'Odaberi <b>Više</b>', 'Odaberi <b>Dodaj na početni zaslon</b> pa <b>Dodaj</b>']};
+  if (ios && /FxiOS|EdgiOS|OPiOS/.test(ua)) return {k: 'ios-other', steps: ['Otvori ovu stranicu u <b>Safariju</b> ili <b>Chromeu</b>', 'Ondje odaberi <b>Dijeli</b> › <b>Dodaj na početni zaslon</b>']};
+  if (ios) return {k: 'ios-safari', steps: ['Dodirni ikonu <b>Dijeli</b> (kvadrat sa strelicom) na donjoj traci, ili <b>⋯</b> pa <b>Dijeli</b>', 'Odaberi <b>Dodaj na početni zaslon</b> (ako ga ne vidiš, pomakni popis prema dolje)', 'Dodirni <b>Dodaj</b>']};
+  if (android) return {k: 'android', steps: ['Dodirni <b>⋮</b> gore desno u Chromeu', 'Odaberi <b>Instaliraj aplikaciju</b> (ili <b>Dodaj na početni zaslon</b> › <b>Instaliraj</b>)', 'Ako nudi samo „Napravi prečac”, osvježi stranicu i pokušaj ponovno']};
+  return null;
+}
+function installModal() {
+  const I = installInfo();
+  modal('Dodaj Spotter na početni zaslon', `<p class="sm" style="margin-top:0">Spotter se tada otvara kao prava aplikacija: preko cijelog zaslona, bez adresne trake, i brže se pokreće.</p>
+  ${window.__bip ? '<button class="btn p w" id="ibip">Instaliraj</button><p class="xs mut">Ili ručno:</p>' : ''}
+  ${I ? `<ol style="padding-left:20px;margin:8px 0 12px">${I.steps.map(t => `<li class="sm" style="margin-bottom:8px">${t}</li>`).join('')}</ol>` : '<p class="sm mut">Na računalu možeš koristiti Spotter u pregledniku. Na mobitelu ga otvori u Safariju (iPhone) ili Chromeu (Android) pa ga dodaj na početni zaslon.</p>'}
+  <p class="xs mut">Nakon toga Spotter otvaraj preko ikone na početnom zaslonu.</p>`, b => {
+    const bb = b.querySelector('#ibip'); if (bb) bb.onclick = async () => { const e = window.__bip; window.__bip = null; try { e.prompt(); const r = await e.userChoice; if (r && r.outcome === 'accepted') { closeModal(); toast('Spotter je dodan'); } } catch (er) {} };
+  });
+}
+function installCard() {
+  if (isStandalone() || !installInfo() && !window.__bip) return '';
+  const until = ls.get('tl_inst_hide', 0); if (until && Date.now() < until) return '';
+  return `<div class="card" style="display:flex;gap:12px;align-items:center;background:var(--accs)"><div style="flex:1"><b>Dodaj Spotter na početni zaslon</b><div class="xs mut">Otvara se kao prava aplikacija, bez adresne trake.</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn p sm" id="instgo">Kako?</button><button class="btn sm" id="instno" style="background:transparent;border:0">Ne sada</button></div></div>`;
 }
 
 /* ---------- što je novo (#25) ---------- */
