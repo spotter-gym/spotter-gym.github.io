@@ -142,7 +142,7 @@ function setTab(t) { S.tab = t; ls.set('tl_tab', t); render(); window.scrollTo(0
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setTab(b.dataset.t));
 function topBar(title) {
   const p = prof();
-  return `<div class="top">${LOGO}<div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)}</h1></div><button class="chip" id="pbtn"><span class="dot" style="background:${p ? esc(p.color) : 'var(--acc)'}"></span>${esc(p ? p.name : 'Profil')}</button></div>`;
+  return `<div class="top">${LOGO}<div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)}</h1></div><button class="chip" id="pbtn"><span class="dot" style="background:${p ? esc(p.color) : 'var(--acc)'}"></span>${esc(p ? p.name : 'Profil')}${S.pendingN ? `<span style="background:var(--fail,#e5484d);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:6px">${S.pendingN}</span>` : ''}</button></div>`;
 }
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; }
 function render() {
@@ -172,7 +172,7 @@ function readBasics() {
   const h = num(OB.height), w = num(OB.weight), a = ageOf(OB.birth);
   if (OB.height && (h == null || h < 100 || h > 250)) return 'Visina izgleda pogrešno (cm).';
   if (OB.weight && (w == null || w < 30 || w > 300)) return 'Kilaža izgleda pogrešno (kg).';
-  if (OB.birth && (a == null || a < 13 || a > 100)) return 'Datum rođenja izgleda pogrešno.';
+  if (OB.birth && (a == null || a > 100)) return 'Datum rođenja izgleda pogrešno.'; if (OB.birth && a < 16) return 'Spotter je namijenjen osobama od 16 godina naviše.';
   return null;
 }
 function renderOnboard() {
@@ -181,7 +181,8 @@ function renderOnboard() {
   const head = `<div class="wrap" style="padding-top:30px"><div style="margin-bottom:10px">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}</div>${dots}`;
   let body = '';
   if (OB.step === 1) body = `<h1 class="cond" style="font-size:40px;line-height:1;margin:0 0 8px">Dobrodošao u Spotter</h1><p class="mut">Kako da te zovemo? Nadimak vidi i partner s kojim se povežeš.</p>
-    <div class="card"><label class="sm mut" for="obn">Nadimak / ime</label><input class="in" id="obn" maxlength="30" value="${esc(OB.name)}" autocomplete="nickname"><div style="height:12px"></div><button class="btn p w" id="obnext">Dalje</button></div>`;
+    <div class="card"><label class="sm mut" for="obn">Nadimak / ime</label><input class="in" id="obn" maxlength="30" value="${esc(OB.name)}" autocomplete="nickname"><div style="height:12px"></div>
+    <label class="row sm" style="gap:8px;align-items:flex-start;margin-bottom:12px"><input type="checkbox" id="obok" ${OB.ok ? 'checked' : ''} style="margin-top:3px"><span>Pročitao sam i prihvaćam <a href="privatnost.html" target="_blank" style="color:var(--acc)">pravila privatnosti</a>, uključujući spremanje podataka o treninzima i tijelu koje upišem.</span></label><button class="btn p w" id="obnext">Dalje</button></div>`;
   if (OB.step === 2) body = `<h1 class="cond" style="font-size:36px;line-height:1;margin:0 0 8px">Osnovni podaci</h1><p class="mut">Služe za usporedbu snage, procjene i graf kilaže. Vidiš ih samo ti, osim ako ih kasnije ne odlučiš pokazati partneru.</p>
     <div class="card">${basicsFields(OB)}<div style="height:12px"></div><button class="btn p w" id="obnext">Dalje</button><div style="height:8px"></div><div class="row"><button class="btn sm" id="obback" style="flex:1">Natrag</button><button class="btn sm" id="obskip" style="flex:1">Preskoči</button></div></div>`;
   if (OB.step === 3) body = `<h1 class="cond" style="font-size:36px;line-height:1;margin:0 0 8px">Tvoj trening</h1><p class="mut">Prema ovome dobiješ početni plan. Kasnije ga možeš mijenjati kako god želiš.</p>
@@ -197,7 +198,7 @@ function renderOnboard() {
   if (g('obback')) g('obback').onclick = () => { readBasics(); OB.step--; renderOnboard(); };
   if (g('obskip')) g('obskip').onclick = () => { OB.sex = OB.birth = OB.height = OB.weight = ''; OB.step = 3; renderOnboard(); };
   g('obnext').onclick = async () => {
-    if (OB.step === 1) { OB.name = g('obn').value.trim(); if (!OB.name) { toast('Upiši nadimak'); return; } OB.step = 2; return renderOnboard(); }
+    if (OB.step === 1) { OB.name = g('obn').value.trim(); OB.ok = g('obok').checked; if (!OB.name) { toast('Upiši nadimak'); return; } if (!OB.ok) { toast('Za nastavak prihvati pravila privatnosti'); return; } OB.step = 2; return renderOnboard(); }
     if (OB.step === 2) { const er = readBasics(); if (er) { toast(er); return; } OB.step = 3; return renderOnboard(); }
     if (!OB.exp || !OB.goal) { toast('Odaberi iskustvo i cilj'); return; }
     g('obnext').disabled = true;
@@ -207,7 +208,7 @@ function renderOnboard() {
 function basicsObj(o) { const b = {}; if (o.sex) b.sex = o.sex; if (o.birth) b.birth = o.birth; if (num(o.height) != null) b.height = num(o.height); return b; }
 async function createProfile(name) {
   const id = 'p_' + uid();
-  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, goal: OB.goal, days: OB.days, shareBasics: false};
+  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, goal: OB.goal, days: OB.days, shareBasics: false, privacyOk: new Date().toISOString()};
   await Store.put('profiles', id, p);
   S.profiles.push({id, ...p});
   S.basics = basicsObj(OB); await Store.put('private', id, S.basics);
@@ -307,14 +308,40 @@ async function feedbackModal(tab) {
   });
 }
 
+/* ---------- odobravanje korisnika ---------- */
+function renderPending(st) {
+  $('#nav').style.display = 'none';
+  $('#app').innerHTML = `<div class="wrap" style="padding-top:40px"><div style="margin-bottom:14px">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}</div>
+  <h1 class="cond" style="font-size:40px;line-height:1;margin:0 0 10px">${st === 'rejected' ? 'Pristup nije odobren' : 'Čekaš odobrenje'}</h1>
+  <p class="mut">${st === 'rejected' ? 'Tvoj zahtjev za korištenje Spottera nije odobren. Za pitanja piši na spotter.app.gym@gmail.com.' : 'Spotter je trenutno u testiranju. Tvoj zahtjev je poslan i čim ga odobrimo, možeš krenuti. Otvori aplikaciju ponovno malo kasnije.'}</p>
+  <p class="sm mut">Prijavljen si kao ${esc(Cloud.user.email || '')}.</p>
+  ${st === 'rejected' ? '' : '<button class="btn p w" id="pre">Provjeri ponovno</button><div style="height:8px"></div>'}<button class="btn w" id="plo">Odjava</button></div>`;
+  if ($('#pre')) $('#pre').onclick = () => location.reload();
+  $('#plo').onclick = () => Cloud.signOut();
+}
+async function usersModal() {
+  const {data, error} = await Cloud.sb.from('members').select('*').order('created_at', {ascending: false});
+  if (error) { toast('Ne mogu učitati korisnike'); return; }
+  const SN = {pending: 'Čeka', approved: 'Odobren', rejected: 'Odbijen'};
+  const row = m => `<div class="card"><div class="row"><b style="flex:1">${esc(m.name || m.email || '')}</b><span class="xs mut">${SN[m.status]}</span></div><p class="xs mut" style="margin:4px 0 8px">${esc(m.email || '')} · ${fbDate(m.created_at)}</p>
+    ${m.uid === Cloud.user.id ? '' : `<div class="row">${m.status !== 'approved' ? `<button class="btn sm p" data-mok="${m.uid}" style="flex:1">Odobri</button>` : ''}${m.status !== 'rejected' ? `<button class="btn sm" data-mno="${m.uid}" style="flex:1">${m.status === 'approved' ? 'Ukini pristup' : 'Odbij'}</button>` : ''}</div>`}</div>`;
+  const pend = data.filter(m => m.status === 'pending'), rest = data.filter(m => m.status !== 'pending');
+  modal('Korisnici', `${pend.length ? '<b class="sm">Čekaju odobrenje</b>' + pend.map(row).join('') : '<p class="mut">Nitko ne čeka odobrenje.</p>'}<details style="margin-top:8px"><summary class="sm mut">Svi korisnici (${rest.length})</summary>${rest.map(row).join('')}</details>`, b => {
+    const set = async (uid, status) => { const {error} = await Cloud.sb.from('members').update({status, decided_at: new Date().toISOString()}).eq('uid', uid); if (error) { toast('Nije uspjelo'); return; } const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; toast(status === 'approved' ? 'Odobreno' : 'Spremljeno'); render(); usersModal(); };
+    b.querySelectorAll('[data-mok]').forEach(x => x.onclick = () => set(x.dataset.mok, 'approved'));
+    b.querySelectorAll('[data-mno]').forEach(x => x.onclick = () => confirmBox('Sigurno?', 'Korisnik neće moći koristiti Spotter. Njegovi podaci ostaju spremljeni.', 'Potvrdi', () => set(x.dataset.mno, 'rejected'), true));
+  });
+}
 function profileMenu() {
   const p = prof(), pp = partnerProf();
   modal('Profil', `<div class="row" style="margin-bottom:12px"><span class="dot" style="background:${esc(p.color)}"></span><b style="flex:1">${esc(p.name)}</b><span class="xs mut">${esc(Cloud.user.email || '')}</span></div>
-  <div class="menu"><button id="fbk">Prijedlozi i prijave grešaka</button><button id="ptn">${Cloud.partner ? 'Partner: ' + esc(pp ? pp.name : 'povezan') : 'Poveži partnera'}</button><button id="bas">Osnovni podaci</button></div>
+  <div class="menu">${S.pendingN != null ? `<button id="usr">Korisnici${S.pendingN ? ' · ' + S.pendingN + ' čeka odobrenje' : ''}</button>` : ''}<button id="fbk">Prijedlozi i prijave grešaka</button><button id="ptn">${Cloud.partner ? 'Partner: ' + esc(pp ? pp.name : 'povezan') : 'Poveži partnera'}</button><button id="bas">Osnovni podaci</button></div>
   ${Cloud.partner ? `<label class="row sm" style="margin:10px 0;gap:8px"><input type="checkbox" id="shb" ${p.shareBasics ? 'checked' : ''}> Partner smije vidjeti moje osnovne podatke (spol, dob, visina)</label>` : ''}
   <div style="height:8px"></div>
   <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="dblb">Bučice: ${p.dbLb ? 'lb' : 'kg'}</button><button class="btn sm" id="unitsb">Jedinice</button><button class="btn sm" id="chtg">Dnevni izazov: ${p.chOn ? 'uključen' : 'isključen'}</button><button class="btn sm" id="ren">Promijeni nadimak</button><button class="btn sm" id="tools">Pločice i zagrijavanje</button><button class="btn sm" id="bak">Preuzmi sigurnosnu kopiju</button></div>
-  <div style="height:14px"></div><button class="btn sm w" id="lgo">Odjava</button>`, b => {
+  <div style="height:14px"></div><button class="btn sm w" id="lgo">Odjava</button><div style="height:8px"></div><div class="row xs"><a href="privatnost.html" target="_blank" class="mut" style="flex:1">Pravila privatnosti</a><a href="#" id="delacc" style="color:var(--fail,#e5484d)">Obriši račun</a></div>`, b => {
+    const usr = b.querySelector('#usr'); if (usr) usr.onclick = () => usersModal();
+    b.querySelector('#delacc').onclick = e => { e.preventDefault(); confirmBox('Obrisati račun?', 'Trajno se brišu tvoj račun, profil, rutine, treninzi, vaga i prijave. Ovo se ne može poništiti. Prije toga možeš preuzeti sigurnosnu kopiju.', 'Obriši sve', async () => { const {error} = await Cloud.sb.rpc('delete_my_account'); if (error) { toast('Brisanje nije uspjelo'); return; } ls.set('tl_draft_' + S.pid, null); await Cloud.sb.auth.signOut(); location.reload(); }, true); };
     b.querySelector('#fbk').onclick = () => feedbackModal();
     b.querySelector('#ptn').onclick = () => partnerModal();
     b.querySelector('#bas').onclick = () => basicsModal();
@@ -1548,7 +1575,10 @@ async function boot() {
   Cloud.user = session.user;
   if (/[?&]reset=1/.test(location.search)) return renderAuth('newpw');
   if (location.hash && /access_token|type=/.test(location.hash)) history.replaceState(null, '', location.pathname);
-  try { await Cloud.loadPartner(); await load(); }
+  const {data: mem} = await Cloud.sb.from('members').select('status').eq('uid', Cloud.user.id);
+  const st = mem && mem[0] ? mem[0].status : 'pending';
+  if (st !== 'approved') return renderPending(st);
+  try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; } await load(); }
   catch (e) { $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
   Cloud.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
   setInterval(() => { if (S.active && S.active.open && !S.active.editing) { const t = document.querySelector('.wohd .tt span'); if (t) t.textContent = Math.floor((Date.now() - S.active.start) / 60000) + ' min · ' + S.active.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) + ' serija gotovo'; } }, 30000);

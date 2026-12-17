@@ -106,7 +106,7 @@ function renderAuth(mode) {
   <p class="sm" id="amsg" style="color:var(--fail);margin:0 0 10px;display:none"></p>
   <button class="btn p w" id="ago" type="submit">${T[1]}</button></form>
   ${mode === 'in' ? `<div style="height:10px"></div><div class="row"><button class="btn sm" id="aup" style="flex:1">Napravi račun</button><button class="btn sm" id="arst" style="flex:1">Zaboravio sam lozinku</button></div>` : mode !== 'newpw' ? `<div style="height:10px"></div><button class="btn sm w" id="ain">Natrag na prijavu</button>` : ''}
-  </div>${mode === 'up' ? '<p class="xs mut">Poslat ćemo ti e-mail s poveznicom za potvrdu računa.</p>' : ''}</div>`;
+  </div>${mode === 'up' ? '<p class="xs mut">Poslat ćemo ti e-mail s poveznicom za potvrdu računa.</p>' : ''}<p class="xs mut" style="text-align:center">Spotter je u testiranju: nove račune odobravamo ručno. · <a href="privatnost.html" target="_blank" class="mut">Pravila privatnosti</a></p></div>`;
   const $$ = id => document.getElementById(id);
   const msg = (t, ok) => { const m = $$('amsg'); m.textContent = t; m.style.display = 'block'; m.style.color = ok ? 'var(--acc)' : 'var(--fail)'; };
   if ($$('agg')) $$('agg').onclick = async () => { const {error} = await Cloud.sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: APP_URL}}); if (error) msg(authErr(error)); };
