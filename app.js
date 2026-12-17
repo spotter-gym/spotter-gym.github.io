@@ -309,7 +309,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17v';
+const APP_VERSION = '2026-12-17w';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1134,12 +1134,13 @@ function renderProg() {
   const ids = S.progAll ? Object.keys(EX) : Object.keys(done);
   const q = S.progQ.toLowerCase();
   const list = ids.filter(id => !q || exName(id).toLowerCase().includes(q) || ((EX[id] || {}).en || '').toLowerCase().includes(q)).sort((a, b) => (done[b] ? done[b].last : 0) - (done[a] ? done[a].last : 0) || exName(a).localeCompare(exName(b))).map(id => { const b = bestOf(id); return `<button class="pick" data-x="${esc(id)}">${EX[id] && EX[id].img ? `<span class="thumb"><img src="img/${esc(id)}_1.jpg" alt="" loading="lazy"></span>` : '<span class="thumb"></span>'}<span style="flex:1"><b>${esc(exName(id))}</b>${EX[id] && EX[id].en ? `<span class="exen">${esc(EX[id].en)}</span>` : ''}<span class="xs mut">${done[id] ? done[id].n + '× odrađeno · zadnje ' + relDay(done[id].last) : 'još nije odrađeno'}</span></span><span class="num" style="font-size:20px">${b.e1 ? fmt(b.e1) : ''}<span class="xs mut" style="display:block;font-family:Nunito,sans-serif;font-weight:400">${b.e1 ? 'proc. max' : ''}</span></span></button>`; }).join('');
-  const modeSeg = `<div class="seg"><button data-pm="mine" class="${S.progMode === 'mine' ? 'on' : ''}">Vježbe</button><button data-pm="cardio" class="${S.progMode === 'cardio' ? 'on' : ''}">Kardio</button><button data-pm="cmp" class="${S.progMode === 'cmp' ? 'on' : ''}">Usporedba</button></div>`;
+  const modeSeg = `<div class="seg"><button data-pm="mine" class="${S.progMode === 'mine' ? 'on' : ''}">Vježbe</button>${(prof().cardioGoal ?? 150) ? `<button data-pm="cardio" class="${S.progMode === 'cardio' ? 'on' : ''}">Kardio</button>` : ''}<button data-pm="cmp" class="${S.progMode === 'cmp' ? 'on' : ''}">Usporedba</button></div>`;
   if (S.progMode === 'ai') S.progMode = 'mine';
   if (false) { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${aiCard()}</div>`; bindPm(); bindAi(); return; }
+  if (S.progMode === 'cardio' && !(prof().cardioGoal ?? 150)) S.progMode = 'mine';
   if (S.progMode === 'cardio') { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${cardioProg()}</div>`; bindPm(); bindCardioProg(); return; }
   if (S.progMode === 'cmp') { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${compareCard()}</div>`; bindPm(); return; }
-  $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${strengthCard()}<input class="in" id="pq2" placeholder="Traži vježbu" value="${esc(S.progQ)}"><div class="seg" style="margin-top:10px"><button data-pa="0" class="${!S.progAll ? 'on' : ''}">Moje vježbe</button><button data-pa="1" class="${S.progAll ? 'on' : ''}">Sve vježbe</button></div>${list || '<div class="empty">Ovdje će se pojaviti vježbe nakon prvog treninga.</div>'}</div>`;
+  $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${scoreCard()}${strengthCard()}<input class="in" id="pq2" placeholder="Traži vježbu" value="${esc(S.progQ)}"><div class="seg" style="margin-top:10px"><button data-pa="0" class="${!S.progAll ? 'on' : ''}">Moje vježbe</button><button data-pa="1" class="${S.progAll ? 'on' : ''}">Sve vježbe</button></div>${list || '<div class="empty">Ovdje će se pojaviti vježbe nakon prvog treninga.</div>'}</div>`;
   bindPm();
   const inp = $('#pq2'); inp.oninput = () => { S.progQ = inp.value; const p = inp.selectionStart; render(); const n = $('#pq2'); n.focus(); n.setSelectionRange(p, p); };
   document.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { S.progAll = b.dataset.pa === '1'; render(); });
@@ -2004,7 +2005,7 @@ function myProfileModal() {
   <div class="row"><label class="btn sm" for="mpf" style="display:inline-flex;align-items:center">${okPhoto(p.photo) ? 'Promijeni sliku' : 'Dodaj sliku'}</label><input type="file" id="mpf" accept="image/*" style="display:none">${okPhoto(p.photo) ? '<button class="btn sm d" id="mprm">Ukloni sliku</button>' : ''}</div>
   <p class="xs mut" style="margin:0;text-align:center">Bez slike krug je u tvojoj boji s inicijalom. Sliku vidi i partner.</p></div>
   <label class="sm mut" for="mpn">Nadimak</label><div class="row"><input class="in" id="mpn" maxlength="30" value="${esc(p.name)}" style="flex:1"><button class="btn p" id="mps">Spremi</button></div>
-  <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><div class="stat"><b>${lvl}</b><span>razina</span></div><div class="stat"><b>${GH.streak}</b><span>tjedana zaredom</span></div><div class="stat"><b>${ws.filter(w => !w.challenge).length}</b><span>treninga ukupno</span></div><div class="stat"><b>${thisM}</b><span>ovaj mjesec</span></div></div>
+  <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><div class="stat"><b>${lvl}</b><span>razina</span></div><div class="stat"><b>${GH.streak}</b><span>tjedana zaredom</span></div><div class="stat"><b>${ws.filter(w => !w.challenge).length}</b><span>treninga ukupno</span></div><div class="stat"><b>${thisM}</b><span>ovaj mjesec</span></div>${(() => { const sc = lastBw() ? spotterScore().score : null; return sc != null ? `<div class="stat" style="grid-column:1/-1"><b>${Math.round(sc)}</b><span>Spotter skor · ${scTier(sc)}</span></div>` : ''; })()}</div>
   ${typeof badgeCard === 'function' ? badgeCard() : ''}`, b => {
     b.querySelector('#mps').onclick = async () => { p.name = b.querySelector('#mpn').value.trim() || p.name; await saveProf(p); toast('Spremljeno'); render(); myProfileModal(); };
     b.querySelector('#mpf').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { p.photo = await photoFrom(f); await saveProf(p); toast('Slika spremljena'); render(); myProfileModal(); } catch (er) { toast('Ne mogu učitati sliku'); } };
@@ -2648,6 +2649,65 @@ function bindWeekReport() {
   const x = $('#wrx'); if (x) x.onclick = async () => { const p = prof(); const d = new Date().getDay(); const ws0 = weekStart(new Date()); if (d === 1) ws0.setDate(ws0.getDate() - 7); p.wrSeen = dstr(ws0); await saveProf(p); render(); };
   const i = $('#wrimg'); if (i) i.onclick = () => periodCard('week', new Date().getDay() === 1 ? 1 : 0);
 }
+/* ---------- Spotter skor (R1): 0–100 iz najboljih dizanja u zadnjih 16 tjedana, prema tjelesnoj težini i spolu ---------- */
+const SC_WEEKS = 16;
+const STD2 = {curl_db: [8, 14, 22, 32, 42], pushdown: [22, 36, 56, 80, 107], pushdown_rope: [22, 36, 56, 80, 107], hip_thrust: [56, 96, 149, 213, 285]};
+const STD_F = {curl_db: [4, 7, 12, 18, 24], pushdown: [9, 17, 28, 42, 59], pushdown_rope: [9, 17, 28, 42, 59], hip_thrust: [35, 63, 100, 147, 199], bench_bb: [19, 31, 47, 66, 88], squat: [32, 49, 72, 99, 129]};
+const STD_REPS = {pullup: {m: [1, 7, 13, 21, 28], f: [0, .5, 6, 12, 20]}, pushup: {m: [6, 20, 38, 60, 83], f: [0, 7, 18, 32, 48]}};
+const F_RATIO = {upper: [.34, .41, .48, .53, .58], lower: [.43, .49, .55, .59, .63]};
+const SC_CAT = [
+  ['legs', 'Noge', ['squat', 'leg_press'], 'Dodaj čučanj ili nožni potisak u jedan trening tjedno.'],
+  ['hinge', 'Stražnja loža', ['deadlift', 'rdl', 'hip_thrust', 'leg_curl'], 'Dodaj rumunjsko mrtvo dizanje ili potisak kukom.'],
+  ['chest', 'Prsa', ['bench_bb', 'incline_bb', 'bench_db', 'incline_db', 'chest_press_m', 'pushup'], 'Dodaj potisak s klupe ili kose klupe.'],
+  ['shoulders', 'Ramena', ['ohp_bb', 'ohp_db'], 'Dodaj potisak iznad glave (šipka ili bučice).'],
+  ['pull', 'Vučenje', ['row_bb', 'lat_pd', 'row_cable', 'pullup'], 'Dodaj veslanje ili zgibove: leđa drže ramena zdrava.'],
+  ['arms', 'Ruke', ['curl_db', 'pushdown', 'pushdown_rope'], 'Dodaj pregib za biceps i potiskivanje sajle za triceps.']
+];
+const LOWER = new Set(['squat', 'leg_press', 'deadlift', 'rdl', 'leg_curl']);
+function stdFor(id, sex, bw) {
+  if (STD_REPS[id]) return STD_REPS[id][sex === 'f' ? 'f' : 'm'];
+  const m = STD[id] || STD2[id]; if (!m || !bw) return null;
+  if (sex === 'f') { const f = STD_F[id] || m.map((v, i) => v * (LOWER.has(id) ? F_RATIO.lower : F_RATIO.upper)[i]); return f.map(v => v / 60 * bw); }
+  return m.map(v => v / (STD[id] ? 79 : 80) * bw);
+}
+function exScore(id, val, sex, bw) {
+  const th = stdFor(id, sex, bw); if (!th || !(val > 0)) return null;
+  if (val < th[0]) return Math.max(0, val / Math.max(th[0], .5) * 20);
+  let k = 0; th.forEach((v, i) => { if (val >= v) k = i; });
+  if (k >= 4) return 100; return 20 * (k + 1) + 20 * (val - th[k]) / (th[k + 1] - th[k]);
+}
+function bestIn(id, from, to, pid) {
+  let b = 0; myW(pid).filter(w => w.start >= from && w.start < to).forEach(w => (w.entries || []).forEach(e => { if (e.ex !== id) return; (e.sets || []).filter(working).forEach(s => { const v = STD_REPS[id] ? (!(s.w > 0) ? s.r || 0 : 0) : e1(s.w, s.r); if (v > b) b = v; }); }));
+  return b;
+}
+function spotterScore(at, pid) {
+  pid = pid || S.pid; at = at || Date.now(); const from = at - SC_WEEKS * 7 * 864e5;
+  const sex = (S.basics && S.basics.sex) || 'm'; const bw = lastBw(pid);
+  const cats = SC_CAT.map(([k, name, ids, tip]) => { let best = null, bid = null; ids.forEach(id => { const v = bestIn(id, from, at, pid); const sc = exScore(id, v, sex, bw); if (sc != null && (best == null || sc > best)) { best = sc; bid = id; } }); return {k, name, tip, score: best, ex: bid}; });
+  const have = cats.filter(c => c.score != null); const score = have.length ? have.reduce((n, c) => n + c.score, 0) / have.length : null;
+  return {score, cats, full: have.length >= 4, have: have.length, bw, sex};
+}
+const scTier = v => v == null ? '' : v < 20 ? 'Ispod početnika' : TIERS[Math.min(4, Math.floor(v / 20) - 1)] || 'Elitni';
+function radarSvg(cats) {
+  const n = cats.length, R = 80, cx = 160, cy = 108; const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const ring = f => cats.map((_, i) => pt(i, R * f).map(v => v.toFixed(1)).join(',')).join(' ');
+  const poly = cats.map((c, i) => pt(i, R * Math.max(.04, (c.score || 0) / 100)).map(v => v.toFixed(1)).join(',')).join(' ');
+  return `<svg viewBox="0 0 320 220" width="100%" style="max-width:380px;display:block;margin:0 auto" role="img" aria-label="Radar ravnoteže snage">${[.2, .4, .6, .8, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join('')}${cats.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"/>`; }).join('')}<polygon points="${poly}" fill="color-mix(in srgb,var(--acc) 30%,transparent)" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${cats.map((c, i) => { const [x, y] = pt(i, R + 16); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="${c.score == null ? 'var(--mut)' : 'var(--ink)'}">${esc(c.name)}${c.score != null ? ' ' + Math.round(c.score) : ''}</text>`; }).join('')}</svg>`;
+}
+function scoreCard() {
+  const bw = lastBw(); if (!bw) return `<div class="card"><b>Spotter skor</b><p class="sm mut" style="margin:4px 0 0">Upiši tjelesnu težinu na kartici Tijelo pa ćeš ovdje dobiti skor snage od 0 do 100.</p></div>`;
+  const S0 = spotterScore(); if (S0.score == null) return '';
+  const wk = weekStart(new Date()).getTime(); const hist = []; for (let k = 11; k >= 0; k--) { const t = k ? wk - (k - 1) * 7 * 864e5 : Date.now(); const v = spotterScore(t).score; hist.push(v); }
+  const prev = spotterScore(Date.now() - 28 * 864e5).score; const d = prev != null ? S0.score - prev : null;
+  const vals = hist.filter(v => v != null); const mn = Math.min(...vals) - 3, mx = Math.max(...vals) + 3;
+  const line = hist.map((v, i) => v == null ? null : [10 + i * (280 / 11), 70 - (v - mn) / Math.max(1, mx - mn) * 60]).filter(Boolean);
+  const weak = S0.cats.filter(c => c.score != null).sort((a, b) => a.score - b.score)[0]; const miss = S0.cats.filter(c => c.score == null);
+  return `<div class="card scc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><div class="xs mut" style="font-weight:900;letter-spacing:.4px">SPOTTER SKOR</div><div class="scn">${Math.round(S0.score)}<span>/100</span></div><div class="sm" style="font-weight:800">${scTier(S0.score)}${S0.full ? '' : ' · djelomičan'}</div></div>${d != null && Math.abs(d) >= .5 ? `<span class="pill" style="${d < 0 ? 'color:var(--fail);background:color-mix(in srgb,var(--fail) 12%,var(--card))' : ''}">${d > 0 ? '▲ +' : '▼ '}${Math.round(d * 10) / 10} u 4 tjedna</span>` : ''}</div>
+  ${radarSvg(S0.cats)}
+  ${weak && S0.have > 1 ? `<div class="sm" style="margin-top:4px"><b>Najslabija karika: ${esc(weak.name)}</b> (${Math.round(weak.score)}). ${esc(weak.tip)}</div>` : ''}${miss.length ? `<div class="xs mut" style="margin-top:6px">Bez podataka: ${esc(miss.map(c => c.name).join(', '))}. Odradi vježbu iz te skupine pa ulazi u skor.</div>` : ''}
+  ${line.length > 2 ? `<div class="xs mut" style="font-weight:800;margin-top:10px">ZADNJIH 12 TJEDANA</div><svg viewBox="0 0 300 80" width="100%" height="80" aria-hidden="true"><polyline points="${line.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${line.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--acc)"/>`).join('')}</svg>` : ''}
+  <details class="twk" style="margin-top:8px"><summary><b>Kako se računa i odakle su podaci</b></summary><p class="xs mut" style="margin:6px 0 0">Za svaku od 6 skupina (noge, stražnja loža, prsa, ramena, vučenje, ruke) uzima se tvoja najbolja vježba: procijenjeni maksimum iz najbolje serije u zadnjih ${SC_WEEKS} tjedana. Taj broj uspoređuje se s razinama za tvoju tjelesnu težinu (${fmt(bw)} kg) i spol${S.basics && S.basics.sex ? '' : ' (nije upisan, računa se kao muško)'}: početnik 20, novak 40, srednji 60, napredni 80, elitni 100. Skor je prosjek skupina; ako nemaš podataka za neku skupinu, ona se ne računa.</p><p class="xs mut" style="margin:6px 0 0">Razine su prema javnim standardima stranice Strength Level (strengthlevel.com), sastavljenima iz više od 190 milijuna dizanja koja su upisali njihovi korisnici. Za žene su dio razina procijenjen iz omjera muških i ženskih standarda. Ovo je okvirna usporedba, ne točna ocjena; nakon duže pauze skor polako pada jer gleda zadnjih ${SC_WEEKS} tjedana.</p></details></div>`;
+}
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -2844,6 +2904,7 @@ function installCard() {
 /* ---------- što je novo (#25) ---------- */
 const WN_VER = '2026-12-17s';
 const WHATS_NEW = [
+  ['2026-12-17w', 'Spotter skor (Napredak): jedan broj 0–100 za snagu, radar 6 skupina, najslabija karika i kretanje kroz 12 tjedana'],
   ['2026-12-17v', 'Postavke plana (⚙ u pregledu treninga ili u Uredi): drop tjedan (automatski ili ručno odabrane vježbe), jači tjedan ili lakši tjedan, 1 ili 2 tjedna, i koliko serija plan daje svakom mišiću'],
   ['2026-12-17v', 'Tjedni izvještaj na početnoj u nedjelju i ponedjeljak: usporedba s prošlim tjednom, mišići, rekordi, kardio i mjesto u timu'],
   ['2026-12-17u', 'Drop set (D): tipka „+ Drop set” u treningu doda seriju ~20 % lakšu, bez odmora. „Imam 30 min” sad koristi drop setove na izolacijama'],
