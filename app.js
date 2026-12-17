@@ -16,26 +16,56 @@ const EQ = {bb:'Šipka',db:'Bučice',cable:'Sajla',machine:'Sprava',bw:'Vlastita
 const COLORS = ['#ff5a1f', '#3d7bfd', '#2fa35a', '#b44dff', '#f2b134', '#e5484d'];
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
-/* ---------- storage ---------- */
+/* ---------- storage (s redom čekanja kad nema signala) ---------- */
 const queues = {};
+const isNetErr = e => !navigator.onLine || !e || !e.code || /fetch|network|load failed|timeout/i.test(e.message || '');
+const Outbox = {
+  k: () => 'tl_outbox_' + (Cloud.user ? Cloud.user.id : ''),
+  all() { return ls.get(this.k(), {}) || {}; },
+  count() { return Object.keys(this.all()).length; },
+  add(col, id, data) { const a = this.all(); a[col + '/' + id] = {col, id, data, t: Date.now()}; ls.set(this.k(), a); this.ui(); },
+  drop(key) { const a = this.all(); delete a[key]; ls.set(this.k(), a); },
+  ui() { const n = this.count(), el = document.getElementById('obx'); if (el) { el.style.display = n ? '' : 'none'; el.textContent = '⟳ ' + n; } },
+  busy: false,
+  async flush() {
+    if (this.busy || !navigator.onLine) return; const a = this.all(); const keys = Object.keys(a).sort((x, y) => a[x].t - a[y].t); if (!keys.length) return;
+    this.busy = true; let sent = 0, failed = 0;
+    for (const key of keys) {
+      const it = a[key];
+      try { if (it.data === null) await Cloud.del(it.col, it.id); else await Cloud.put(it.col, it.id, it.data); this.drop(key); sent++; }
+      catch (e) { if (isNetErr(e)) break; this.drop(key); failed++; }
+    }
+    this.busy = false; this.ui();
+    if (sent && !this.count()) toast('Sve je poslano ✓');
+    if (failed) toast('Neke promjene nije bilo moguće spremiti (' + failed + ')');
+  }
+};
+const snapSave = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => { if (!Cloud.user || S.offline) return; try { ls.set('tl_snap_' + Cloud.user.id, {profiles: S.profiles, routines: S.routines, custom: S.custom, workouts: S.workouts, bw: S.bw, basics: S.basics, partnerBasics: S.partnerBasics, drafts: S.drafts, owners: Cloud.owners, partner: Cloud.partner, t: Date.now()}); } catch (e) {} }, 1000); }; })();
 const Store = {
   list: col => Cloud.list(col),
   put(col, id, data) {
     const key = col + '/' + id;
     const run = async () => {
-      try { await Cloud.put(col, id, data); }
-      catch (e) { if (e && /fetch|network/i.test(e.message || '')) { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); await Cloud.put(col, id, data); } else { toast(e && e.code === '42501' ? 'Spremanje nije uspjelo: nemaš dozvolu za ovo.' : 'Spremanje nije uspjelo. Provjeri internet.'); throw e; } }
+      if (S.offline || !navigator.onLine) { Outbox.add(col, id, data); snapSave(); return; }
+      try { await Cloud.put(col, id, data); const a = Outbox.all(); if (a[key]) Outbox.drop(key); snapSave(); }
+      catch (e) { if (isNetErr(e)) { Outbox.add(col, id, data); snapSave(); toast('Nema signala: spremljeno na mobitelu, poslat će se samo'); } else { toast(e && e.code === '42501' ? 'Spremanje nije uspjelo: nemaš dozvolu za ovo.' : 'Spremanje nije uspjelo.'); throw e; } }
     };
     queues[key] = (queues[key] || Promise.resolve()).then(run, run);
     return queues[key];
   },
   del(col, id) {
     const key = col + '/' + id;
-    const run = () => Cloud.del(col, id);
+    const run = async () => {
+      if (S.offline || !navigator.onLine) { Outbox.add(col, id, null); snapSave(); return; }
+      try { await Cloud.del(col, id); snapSave(); } catch (e) { if (isNetErr(e)) { Outbox.add(col, id, null); snapSave(); } else throw e; }
+    };
     queues[key] = (queues[key] || Promise.resolve()).then(run, run);
     return queues[key];
   }
 };
+window.addEventListener('online', () => { if (S.offline) location.reload(); else Outbox.flush(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Outbox.flush(); });
+setInterval(() => { if (Outbox.count()) Outbox.flush(); }, 30000);
 const local = false;
 
 /* ---------- state ---------- */
@@ -142,7 +172,7 @@ function setTab(t) { S.tab = t; ls.set('tl_tab', t); render(); window.scrollTo(0
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setTab(b.dataset.t));
 function topBar(title) {
   const p = prof();
-  return `<div class="top">${LOGO}<div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)}</h1></div><button class="chip" id="pbtn"><span class="dot" style="background:${p ? esc(p.color) : 'var(--acc)'}"></span>${esc(p ? p.name : 'Profil')}${S.pendingN ? `<span style="background:var(--fail,#e5484d);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:6px">${S.pendingN}</span>` : ''}</button></div>`;
+  return `<div class="top">${LOGO}<div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)}</h1></div><span id="obx" class="xs" title="Promjene čekaju signal" style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut);margin-right:4px">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs" style="color:var(--mut);margin-right:6px">offline</span>' : ''}<button class="chip" id="pbtn"><span class="dot" style="background:${p ? esc(p.color) : 'var(--acc)'}"></span>${esc(p ? p.name : 'Profil')}${S.pendingN ? `<span style="background:var(--fail,#e5484d);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:6px">${S.pendingN}</span>` : ''}</button></div>`;
 }
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; }
 function render() {
@@ -1575,6 +1605,27 @@ function extraDayModal() {
   window.addEventListener('orientationchange', () => setTimeout(fix, 300));
   document.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); fix(); }, 120)); fix(); }
 /* ---------- boot ---------- */
+function applyOutbox() {
+  const A = {profiles: 'profiles', routines: 'routines', exercises: 'custom', workouts: 'workouts', bodyweight: 'bw'};
+  Object.values(Outbox.all()).forEach(it => {
+    if (A[it.col]) { const arr = S[A[it.col]]; const i = arr.findIndex(x => x.id === it.id); if (it.data === null) { if (i >= 0) arr.splice(i, 1); } else if (i >= 0) arr[i] = {id: it.id, ...it.data}; else arr.push({id: it.id, ...it.data}); }
+    else if (it.col === 'private' && it.id === S.pid && it.data) S.basics = it.data;
+    else if (it.col === 'drafts') { if (it.data === null) delete S.drafts[it.id]; else try { S.drafts[it.id] = JSON.parse(it.data.draft); } catch (e) {} }
+  });
+}
+function loadSnap(snap) {
+  S.offline = true;
+  Object.assign(Cloud.owners, snap.owners || {}); Cloud.partner = snap.partner || null;
+  S.profiles = snap.profiles || []; S.routines = snap.routines || []; S.custom = snap.custom || []; S.workouts = snap.workouts || []; S.bw = snap.bw || []; S.drafts = snap.drafts || {};
+  const mine = S.profiles.find(x => Cloud.owners['profiles/' + x.id] === Cloud.user.id);
+  S.pid = mine ? mine.id : null; S.me = Cloud.user.id; S.basics = snap.basics || {}; S.partnerBasics = snap.partnerBasics || null;
+  applyOutbox();
+  if (mine) { const l = ls.get('tl_draft_' + mine.id, null); if (l && l.entries) S.drafts[mine.id] = l; }
+  rebuildEx();
+  S.tab = ls.get('tl_tab', 'train'); S.bodyMode = ls.get('tl_bm', 'vol');
+  if (S.pid && S.drafts[S.pid] && S.drafts[S.pid].entries) { S.active = S.drafts[S.pid]; S.active.open = false; }
+  render(); toast('Nema signala: radiš offline, promjene se šalju kad se signal vrati');
+}
 async function load() {
   const [p, r, c, w, d, bw, pv] = await Promise.all(['profiles', 'routines', 'exercises', 'workouts', 'drafts', 'bodyweight', 'private'].map(x => Store.list(x)));
   S.profiles = p; S.routines = r; S.custom = c; S.workouts = w;
@@ -1587,22 +1638,28 @@ async function load() {
   const pp = partnerProf(); S.partnerBasics = pp ? strip(pv.find(x => x.id === pp.id)) : null;
   if (mine && pp && pp.color === mine.color) pp.color = COLORS.find(x => x !== mine.color);
   if (mine && !S.drafts[mine.id]) { const l = ls.get('tl_draft_' + mine.id, null); if (l && l.entries) S.drafts[mine.id] = l; }
+  applyOutbox();
   rebuildEx();
   S.tab = ls.get('tl_tab', 'train'); S.bodyMode = ls.get('tl_bm', 'vol');
   if (S.pid && S.drafts[S.pid] && S.drafts[S.pid].entries) { S.active = S.drafts[S.pid]; S.active.open = false; }
-  render();
+  render(); snapSave();
 }
 async function boot() {
-  const {data: {session}} = await Cloud.sb.auth.getSession();
+  let session = null; try { ({data: {session}} = await Cloud.sb.auth.getSession()); } catch (e) {}
+  const lastU = ls.get('tl_last_user', null);
+  if (!session && !navigator.onLine && lastU && ls.get('tl_snap_' + lastU.id, null)) { Cloud.user = lastU; return loadSnap(ls.get('tl_snap_' + lastU.id)); }
   if (!session) { const h = new URLSearchParams((location.hash || '').slice(1) || location.search.slice(1)); const er = h.get('error_description'); if (er) history.replaceState(null, '', location.pathname); renderAuth('in'); if (er) { const m = document.getElementById('amsg'); m.textContent = 'Prijava nije uspjela: ' + er.replace(/\+/g, ' '); m.style.display = 'block'; } return; }
-  Cloud.user = session.user;
+  Cloud.user = session.user; ls.set('tl_last_user', {id: session.user.id, email: session.user.email});
   if (/[?&]reset=1/.test(location.search)) return renderAuth('newpw');
   if (location.hash && /access_token|type=/.test(location.hash)) history.replaceState(null, '', location.pathname);
-  const {data: mem} = await Cloud.sb.from('members').select('status').eq('uid', Cloud.user.id);
+  const snap = ls.get('tl_snap_' + Cloud.user.id, null);
+  const {data: mem, error: memErr} = await Cloud.sb.from('members').select('status').eq('uid', Cloud.user.id).then(r => r, e => ({error: e}));
+  if (memErr && snap) return loadSnap(snap);
   const st = mem && mem[0] ? mem[0].status : 'pending';
   if (st !== 'approved') return renderPending(st);
+  await Outbox.flush();
   try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; } await load(); }
-  catch (e) { $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
+  catch (e) { if (snap) return loadSnap(snap); $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
   Cloud.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
   setInterval(() => { if (S.active && S.active.open && !S.active.editing) { const t = document.querySelector('.wohd .tt span'); if (t) t.textContent = Math.floor((Date.now() - S.active.start) / 60000) + ' min · ' + S.active.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) + ' serija gotovo'; } }, 30000);
 }

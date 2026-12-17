@@ -68,7 +68,7 @@ const Cloud = {
   },
   _admin: null,
   async isAdmin() { if (this._admin === null) { const {data} = await this.sb.from('admins').select('uid').eq('uid', this.user.id); this._admin = !!(data && data.length); } return this._admin; },
-  async signOut() { await this.sb.auth.signOut(); location.reload(); }
+  async signOut() { try { if (this.user) { localStorage.removeItem('tl_snap_' + this.user.id); localStorage.removeItem('tl_last_user'); } } catch (e) {} await this.sb.auth.signOut().catch(() => {}); location.reload(); }
 };
 
 /* Preuzimanje slika umjesto Claude "downloads" API-ja */
