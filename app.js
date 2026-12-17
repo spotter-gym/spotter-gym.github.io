@@ -365,9 +365,24 @@ function folderView(rs, card) {
   const favs = rs.filter(r => fav.has(r.id)); if (favs.length) groups['★ Favoriti'] = favs;
   rs.forEach(r => { const f = folderOf(r); (groups[f] = groups[f] || []).push(r); });
   const keys = Object.keys(groups).sort((a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moje rutine' ? 3 : 2; return o(a) - o(b) || a.localeCompare(b, 'hr'); });
-  if (keys.length === 1 && keys[0] === MAIN_F) return groups[MAIN_F].map(card).join('');
   return keys.map(k => { const list = groups[k]; const op = foldOpen(k); const until = k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
     return `<div class="fold${op ? ' op' : ''}"><button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn">${esc(k)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${op ? `<div class="foldb">${list.map(card).join('')}</div>` : ''}</div>`; }).join('');
+}
+function groupModal() {
+  const mine = S.routines.filter(r => canEditR(r));
+  modal('Nova grupa', `<p class="sm mut" style="margin-top:0">Grupe su mape za rutine, npr. „Deload” ili „Ljeto”. Upiši naziv i označi rutine koje želiš premjestiti u nju. Rutinu kasnije možeš premjestiti i u uređivanju rutine (polje Grupa).</p>
+    <label class="sm mut" for="gnm">Naziv grupe</label><input class="in" id="gnm" maxlength="30" placeholder="npr. Deload"><div style="height:12px"></div>
+    ${mine.length ? `<b class="sm">Premjesti u grupu</b><div class="menu" style="margin:6px 0 12px">${mine.map(r => `<label class="row" style="gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)"><input type="checkbox" data-gr="${esc(r.id)}"><span style="flex:1">${esc(r.name)}<br><span class="xs mut">${esc(folderOf(r))}</span></span></label>`).join('')}</div>` : ''}
+    <button class="btn p w" id="gsv">Spremi</button>`, b => {
+    b.querySelector('#gsv').onclick = async () => {
+      const name = b.querySelector('#gnm').value.trim(); if (!name) { toast('Upiši naziv grupe'); return; }
+      const ids = [...b.querySelectorAll('[data-gr]:checked')].map(x => x.dataset.gr);
+      if (!ids.length) { closeModal(); toast('Napravi prvu rutinu u grupi ' + name); editRoutine(null, name); return; }
+      for (const id of ids) { const r = S.routines.find(x => x.id === id); r.folder = name; const {id: rid, ...d} = r; await Store.put('routines', rid, d); }
+      const st = ls.get('tl_fold', {}) || {}; st[name] = true; ls.set('tl_fold', st);
+      closeModal(); toast('Grupa ' + name + ' spremljena'); render();
+    };
+  });
 }
 function renderTrain() {
   const rs = myR(), ws = myW();
@@ -384,7 +399,7 @@ function renderTrain() {
   $('#app').innerHTML = topBar('Trening') + `<div class="wrap">${resume}${chCard()}${coachBanners()}
   <div class="stats"><div class="stat ring"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="23" cy="23" r="19" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(Math.min(1, thisWeek / goal) * 119.4).toFixed(1)} 119.4" transform="rotate(-90 23 23)"/></svg><div><b>${thisWeek}<small class="mut" style="font-size:16px">/${goal}</small></b><span>ovaj tjedan${goal < 3 ? ' · praznik' : ''}</span></div></div><div class="stat"><b>${GH.streak}</b><span>tjedana zaredom · 🃏 ${GH.left}</span></div><div class="stat"><b>${lvlFrom(Object.values(xpTotals(ws)).reduce((a, b) => a + b, 0) / 5)}</b><span>tvoj level</span></div></div>
   ${cards || '<div class="empty">Nema rutina. Napravi novu.</div>'}
-  <div class="row"><button class="btn" id="empty" style="flex:1">Prazan trening</button><button class="btn" id="newr" style="flex:1">Nova rutina</button></div><div style="height:8px"></div><button class="btn w" id="extra">Dodatni dan (pametni prijedlog)</button><div style="height:8px"></div><button class="btn w" id="bfill">Upiši odrađen trening</button><div style="height:8px"></div><button class="btn w" id="testd">Test dan: izmjeri maksimum</button></div>`;
+  <div class="row"><button class="btn" id="empty" style="flex:1">Prazan trening</button><button class="btn" id="newr" style="flex:1">Nova rutina</button></div><div style="height:8px"></div><button class="btn w" id="newg">Nova grupa rutina</button><div style="height:8px"></div><button class="btn w" id="extra">Dodatni dan (pametni prijedlog)</button><div style="height:8px"></div><button class="btn w" id="bfill">Upiši odrađen trening</button><div style="height:8px"></div><button class="btn w" id="testd">Test dan: izmjeri maksimum</button></div>`;
   $('#extra').onclick = () => extraDayModal();
   $('#bfill').onclick = () => backfillModal();
   document.querySelectorAll('[data-duo]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.duo); pickPartner(pp => startWorkout(r, {partner: pp})); });
@@ -397,6 +412,7 @@ function renderTrain() {
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editRoutine(S.routines.find(r => r.id === b.dataset.edit)));
   $('#empty').onclick = () => startWorkout(null);
   $('#newr').onclick = () => editRoutine(null);
+  $('#newg').onclick = () => groupModal();
   const rb = $('#resume'); if (rb) rb.onclick = () => { S.active.open = true; render(); window.scrollTo(0, 0); };
   const db2 = $('#discard'); if (db2) db2.onclick = () => confirmBox('Odbaci trening?', 'Ništa iz ovog treninga neće biti spremljeno.', 'Odbaci', discardActive, true);
 }
@@ -423,9 +439,10 @@ function gymHist(pid) {
 function weekStreak(pid) { return gymHist(pid).streak; }
 
 /* ---------- routine editor ---------- */
-function editRoutine(r) {
+function editRoutine(r, folder) {
   const isNew = !r;
   const R = r ? JSON.parse(JSON.stringify(r)) : {id: 'r_' + uid(), profile: S.pid, name: 'Nova rutina', sub: '', order: myR().length, items: []};
+  if (isNew && folder) R.folder = folder;
   const draw = () => {
     const rows = R.items.map((it, i) => `<div class="ed"><div class="row"><b style="flex:1">${it.g ? `<span class="ssl">${esc(it.g)}</span>` : ''}${esc(exName(it.ex))}</b><button class="btn sm" data-up="${i}" aria-label="Gore">↑</button><button class="btn sm" data-dn="${i}" aria-label="Dolje">↓</button><button class="btn sm" data-sw="${i}" aria-label="Zamijeni">⇄</button><button class="btn sm d" data-rm="${i}" aria-label="Ukloni">×</button></div>
     <div class="g"><div><label>Serije</label><input data-k="sets" data-i="${i}" inputmode="numeric" value="${esc(it.sets)}"></div><div><label>Max serija</label><input data-k="max" data-i="${i}" inputmode="numeric" value="${esc(it.max || '')}" placeholder="–"></div><div><label>${isTime(it.ex) ? 'Sek od' : 'Pon. od'}</label><input data-k="rmin" data-i="${i}" inputmode="numeric" value="${esc(it.rmin)}"></div><div><label>do</label><input data-k="rmax" data-i="${i}" inputmode="numeric" value="${esc(it.rmax)}"></div>
