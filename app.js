@@ -301,7 +301,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17d';
+const APP_VERSION = '2026-12-17e';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1654,11 +1654,15 @@ function vacWeek(k, pid) { let n = 0; const d = new Date(k); for (let i = 0; i <
 function todayPick() {
   const ws = myW(); let own = ownR(); const now = new Date(); const dow = now.getDay(); const ord = d => (d + 6) % 7;
   const pf = (prof() || {}).planFolder; if (pf) { const x = own.filter(r => ownFolder(r) === pf); if (x.length) own = x; }
-  const tmp = own.filter(r => r.until); if (tmp.length) own = tmp;
-  const today = dstr(now); const wk = weekStart(now).getTime();
+  const today = dstr(now);
+  /* privremena grupa (npr. Božićni tjedan) vrijedi tek od tjedna u kojem završava, ili od svog datuma 'from' */
+  const tmpFrom = r => r.from || dstr(weekStart(pdate(r.until)));
+  const tmp = own.filter(r => r.until && today >= tmpFrom(r)); if (tmp.length) own = tmp; else own = own.filter(r => !r.until); const wk = weekStart(now).getTime();
   const doneToday = ws.filter(w => (w.date || dstr(new Date(w.start))) === today && !w.challenge);
   const doneWeek = new Set(ws.filter(w => w.start >= wk).map(w => w.routine));
-  const dated = own.filter(r => routineDay(r) != null);
+  const special = tmp.length || (pf && own.some(r => ownFolder(r) === pf));
+  const mainD = own.filter(r => ownFolder(r) === MAIN_F && routineDay(r) != null);
+  const dated = !special && mainD.length ? mainD : own.filter(r => routineDay(r) != null);
   if (dated.length) {
     const t = dated.find(r => routineDay(r) === dow && !doneWeek.has(r.id));
     if (t && !doneToday.length) return {r: t, k: 'Danas na redu'};
@@ -1683,7 +1687,7 @@ function renderTrain() {
   let today = '';
   if (TP) { const r = TP.r; const last = ws.find(w => w.routine === r.id);
     today = `${TP.done ? '<div class="sm" style="margin:0 0 8px;color:var(--ok);font-weight:700">✓ Danas si odradio trening</div>' : ''}<div class="today"><div class="k">${esc(TP.k)}</div><div class="n">${esc(r.name)}</div><div class="sm mut">${esc(r.sub || '')}</div>
-    <div class="m"><span>${r.items.filter(i => !i.opt).length} vježbi</span><span>≈ ${estMin(r)} min</span><span>${last ? 'zadnji put ' + relDay(last.start) : 'još nije odrađen'}</span></div>
+    <div class="m"><span>${(n => n + (n % 10 === 1 && n % 100 !== 11 ? ' vježba' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' vježbe' : ' vježbi'))(r.items.filter(i => !i.opt).length)}</span><span>≈ ${estMin(r)} min</span><span>${last ? 'zadnji put ' + relDay(last.start) : 'još nije odrađen'}</span></div>
     <button class="btn p w" data-start="${esc(r.id)}">Kreni</button>
     <div class="row" style="margin-top:8px">${S.profiles.length > 1 ? `<button class="btn sm" data-duo="${esc(r.id)}" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" data-quick="${esc(r.id)}" style="flex:1">Imam 30 min</button></div></div>`; }
   const strip = `<div class="strip"><div class="s1"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="18" cy="18" r="14" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, thisWeek / goal) * 88).toFixed(1)} 88" transform="rotate(-90 18 18)"/></svg><span><b>${thisWeek}/${goal}</b> ovaj tjedan${vacWeek(wk, S.pid) ? ' · odmor' : goal < (p.days || 3) ? ' · praznik' : ''}</span></div>
@@ -1951,8 +1955,9 @@ function whatsNewCheck() {
 }
 
 /* ---------- smart extra day ---------- */
-const DAYN = {'nedjelj': 0, 'ponedjelj': 1, 'utor': 2, 'srijed': 3, 'četvrt': 4, 'cetvrt': 4, 'petak': 5, 'subot': 6};
-const routineDay = r => { const n = (r.name || '').toLowerCase(); for (const k in DAYN) if (n.includes(k)) return DAYN[k]; return null; };
+const DAYN = {'ponedjelj': 1, 'utor': 2, 'srijed': 3, 'četvrt': 4, 'cetvrt': 4, 'petak': 5, 'subot': 6, 'nedjelj': 0}; /* ponedjeljak prije nedjelje: 'ponedjeljak' sadrži 'nedjelj' */
+const DAYS3 = {pon: 1, uto: 2, sri: 3, 'čet': 4, cet: 4, pet: 5, sub: 6, ned: 0};
+const routineDay = r => { const n = (r.name || '').toLowerCase(); for (const k in DAYN) if (n.includes(k)) return DAYN[k]; const m = n.match(/(^|[^a-zčćžšđ])(pon|uto|sri|čet|cet|pet|sub|ned)(?=[^a-zčćžšđ]|$)/); return m ? DAYS3[m[2]] : null; };
 const BIG = ['chest', 'lats', 'midBack', 'quads', 'hamstrings', 'glutes'];
 const SMALLT = {forearms: 6, traps: 6, calves: 6, obliques: 4, lowerBack: 4, abs: 6};
 function extraDay() {
