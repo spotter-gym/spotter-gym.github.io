@@ -301,7 +301,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17f';
+const APP_VERSION = '2026-12-17g';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -912,38 +912,102 @@ function workoutDetail(w) {
 }
 
 /* ---------- Tijelo ---------- */
-const FRONT = [['frontDelt', 'e', 66, 72, 11, 12], ['sideDelt', 'e', 56, 80, 6, 12], ['chest', 'p', 'M99,64 L78,64 Q68,72 70,90 Q84,102 99,98 Z'], ['biceps', 'e', 59, 112, 8, 18], ['forearms', 'e', 53, 152, 7, 20], ['abs', 'p', 'M90,104 L99,104 L99,170 L91,168 Q88,140 90,104 Z'], ['obliques', 'p', 'M88,106 Q78,124 80,158 L89,166 Q86,136 88,106 Z'], ['quads', 'e', 86, 232, 13, 40], ['calves', 'e', 85, 312, 8, 26], ['traps', 'p', 'M99,50 L90,52 L80,60 L99,60 Z']];
-const BACK = [['traps', 'p', 'M99,48 L84,58 L99,98 Z'], ['rearDelt', 'e', 66, 72, 11, 11], ['sideDelt', 'e', 56, 80, 6, 12], ['midBack', 'p', 'M84,62 L96,70 L96,104 Q86,100 82,86 Z'], ['lats', 'p', 'M80,88 Q70,112 84,146 L98,136 L98,112 Q86,104 80,88 Z'], ['triceps', 'e', 59, 112, 8, 18], ['forearms', 'e', 53, 152, 7, 20], ['lowerBack', 'p', 'M90,140 L99,136 L99,172 L88,170 Z'], ['glutes', 'e', 87, 192, 13, 15], ['hamstrings', 'e', 86, 242, 12, 34], ['calves', 'e', 85, 306, 10, 25]];
-function shapes(list) { return list.map(s => s[1] === 'e' ? `<ellipse data-m="${s[0]}" cx="${s[2]}" cy="${s[3]}" rx="${s[4]}" ry="${s[5]}"/>` : `<path data-m="${s[0]}" d="${s[2]}"/>`).join(''); }
-const SIL = '<circle cx="100" cy="28" r="16"/><path d="M92,42 L108,42 L108,52 L92,52Z"/><path d="M78,56 Q100,48 122,56 L140,66 Q148,90 146,120 L152,180 L140,182 L132,122 L128,180 Q116,188 116,192 L118,340 L104,340 L100,196 L96,340 L82,340 L84,192 Q84,188 72,180 L68,122 L60,182 L48,180 L54,120 Q52,90 60,66Z"/>';
-function bodySvg(list, label) { const s = shapes(list); return `<div><svg viewBox="40 8 120 340" role="img" aria-label="${label}"><g fill="var(--card2)" stroke="var(--line)">${SIL}</g><g class="ms" stroke="var(--bg)" stroke-width="1">${s}<g transform="translate(200,0) scale(-1,1)">${s}</g></g></svg><p>${label}</p></div>`; }
-function heat(v) { if (v <= 0) return 'color-mix(in srgb, var(--ink) 12%, var(--card2))'; const a = Math.min(100, 18 + v * 82); return `color-mix(in srgb, var(--acc) ${a.toFixed(0)}%, var(--card2))`; }
-const BC = {get g() { return document.documentElement.dataset.theme === 'dark' ? '#3a3c42' : '#ddd0c3'; }, y: '#f5c542', o: '#ff8a2a', gr: '#33b864', r: '#ff3d5a', p: '#b06cff', ro: '#ff5a3a'};
-const volCol = v => v <= 0 ? BC.g : v < 5 ? BC.y : v < 10 ? BC.o : v <= 20 ? BC.gr : BC.r;
+/* ---------- figura tijela (nova, 17. 12.): ista osnova poslužit će i za avatar ---------- */
+const FIG_F = {traps: 'M100 52 C94 54 86 58 78 64 C86 66 94 66 100 64 Z', frontDelt: 'M76 66 C66 68 59 76 58 88 C60 96 64 98 68 94 C72 86 76 78 80 72 Z', sideDelt: 'M58 88 C54 96 54 104 57 110 C61 106 64 100 66 96 C63 96 60 94 58 88 Z', chest: 'M99 70 C92 68 86 70 80 74 C74 82 70 92 72 102 C80 110 92 110 99 104 Z', biceps: 'M57 112 C53 122 52 136 55 146 C60 150 65 144 66 132 C67 122 64 114 60 110 Z', forearms: 'M54 150 C49 164 47 180 48 194 C52 198 56 196 58 190 C62 176 64 160 63 150 Z', abs: 'M98 110 L90 112 C88 130 88 152 90 170 C94 174 97 174 99 172 Z', obliques: 'M88 112 L78 108 C74 124 76 150 82 172 L89 172 C87 152 86 130 88 112 Z', quads: 'M98 188 L82 184 C74 200 70 228 73 258 C78 268 88 270 94 262 C98 242 100 214 98 188 Z', calves: 'M78 290 C74 306 73 330 77 352 C82 358 87 354 89 346 C91 326 90 304 87 290 Z'};
+const FIG_B = {traps: 'M100 50 C93 52 84 58 76 66 C84 72 94 82 100 100 Z', rearDelt: 'M76 68 C66 70 59 78 58 90 C60 98 64 100 68 96 C72 88 76 80 80 74 Z', sideDelt: 'M58 90 C54 98 54 106 57 112 C61 108 64 102 66 98 C63 98 60 96 58 90 Z', midBack: 'M99 102 C95 96 88 88 81 82 C80 90 84 100 92 108 Z', lats: 'M98 112 C90 108 82 100 78 90 C72 104 72 124 80 150 C88 148 95 140 98 130 Z', lowerBack: 'M98 134 C94 140 92 152 92 170 L99 172 Z', triceps: 'M57 112 C52 124 52 138 56 148 C62 148 66 138 66 126 C66 118 63 112 60 110 Z', forearms: 'M54 152 C49 166 47 182 48 196 C52 200 56 198 58 192 C62 178 64 162 63 152 Z', glutes: 'M99 176 C88 174 79 180 77 194 C78 210 90 216 99 212 Z', hamstrings: 'M97 218 C86 218 78 224 76 238 C76 254 80 268 88 272 C94 266 98 250 98 232 Z', calves: 'M78 286 C72 298 71 318 76 336 C82 342 89 336 91 322 C93 306 92 294 88 286 Z'};
+const FIG_BASE = '<ellipse cx="100" cy="28" rx="15" ry="19"/><path d="M93 44 L107 44 L108 56 L92 56 Z"/><path d="M100 52 C82 54 70 60 64 68 C56 72 54 86 54 104 C50 124 48 150 46 196 C44 206 46 214 50 216 C56 216 58 206 58 198 C62 170 66 150 70 128 C72 148 74 164 76 178 C72 214 70 250 74 280 C70 310 70 340 74 366 C72 378 74 386 82 386 C90 386 92 376 90 366 C94 338 94 310 92 282 C96 254 98 226 100 200 C102 226 104 254 108 282 C106 310 106 338 110 366 C108 376 110 386 118 386 C126 386 128 378 126 366 C130 340 130 310 126 280 C130 250 128 214 124 178 C126 164 128 148 130 128 C134 150 138 170 142 198 C142 206 144 216 150 216 C154 214 156 206 154 196 C152 150 150 124 146 104 C146 86 144 72 136 68 C130 60 118 54 100 52 Z"/>';
+/* fill: m => boja; opts: {base, line, tag (data-m), sel} */
+function figSvg(side, fill, o) {
+  o = o || {}; const L = side === 'back' ? FIG_B : FIG_F;
+  const g = Object.entries(L).map(([m, d]) => `<path ${o.tag ? `data-m="${m}" ` : ''}d="${d}" fill="${fill(m)}"${o.sel === m ? ` stroke="${o.selCol || 'var(--ink)'}" stroke-width="2.4"` : ''}/>`).join('');
+  return `<svg${o.xmlns ? ' xmlns="http://www.w3.org/2000/svg"' : ''} viewBox="0 0 200 420"${o.w ? ` width="${o.w}" height="${Math.round(o.w * 2.1)}"` : ''} role="img" aria-label="${side === 'back' ? 'Tijelo straga' : 'Tijelo sprijeda'}"><g fill="${o.base || 'var(--card2)'}">${FIG_BASE}</g><g stroke="${o.line || 'var(--bg)'}" stroke-width="1.6" stroke-linejoin="round">${g}<g transform="translate(200,0) scale(-1,1)">${g}</g></g>${side === 'back' ? '' : `<path d="M90 130 L110 130 M89 149 L111 149" stroke="${o.line || 'var(--bg)'}" stroke-width="1.4"/>`}</svg>`;
+}
+const volHeat = v => v <= 0 ? 'color-mix(in srgb, var(--ink) 11%, var(--card2))' : `color-mix(in srgb, var(--acc) ${Math.round(Math.min(100, 28 + v / 16 * 72))}%, var(--card2))`;
+const BC = {get g() { return document.documentElement.dataset.theme === 'dark' ? '#3a3c42' : '#ddd0c3'; }, y: '#f0b232', o: '#ff8a2a', gr: '#3fae64', r: '#e5574b', p: '#b06cff', ro: '#ff5a3a'};
 const recCol = v => v >= 90 ? BC.gr : v >= 50 ? BC.y : BC.r;
-const lvlCol = L => L <= 1 ? BC.g : L === 2 ? BC.y : L === 3 ? BC.o : L <= 5 ? BC.ro : BC.p;
-const legendOf = arr => '<div class="legend">' + arr.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '</div>';
+const GROUPS = [['Prsa', ['chest']], ['Leđa', ['lats', 'midBack', 'traps', 'lowerBack']], ['Ramena', ['frontDelt', 'sideDelt', 'rearDelt']], ['Ruke', ['biceps', 'triceps', 'forearms']], ['Noge', ['quads', 'hamstrings', 'glutes', 'calves']], ['Core', ['abs', 'obliques']]];
+const BODY_TGT = {forearms: 6, traps: 6, calves: 8, obliques: 4, lowerBack: 4, abs: 8};
+function weekSets(back) { const a = weekStart(new Date()); a.setDate(a.getDate() - 7 * (back || 0)); const b = new Date(a); b.setDate(b.getDate() + 7); return fracSets(myW().filter(w => w.start >= a.getTime() && w.start < b.getTime())); }
+function bodyInsights(f, fp) {
+  const S2 = ks => ks.reduce((a, k) => a + (f[k] || 0), 0), P2 = ks => ks.reduce((a, k) => a + (fp[k] || 0), 0); const out = [];
+  const push = S2(['chest', 'frontDelt']), pull = S2(['lats', 'midBack', 'rearDelt']);
+  if (push + pull >= 6) { if (push > pull * 1.4) out.push(['bad', 'Leđa zaostaju za prsima', fmt(pull) + ' : ' + fmt(push) + ' serija. Dodaj seriju-dvije veslanja ili povlačenja.']); else if (pull > push * 1.4) out.push(['bad', 'Prsa zaostaju za leđima', fmt(push) + ' : ' + fmt(pull) + ' serija. Dodaj potisak za prsa.']); else out.push(['ok', 'Guranje i povlačenje su u balansu', 'Prsa i prednje rame ' + fmt(push) + ', leđa ' + fmt(pull) + ' serija.']); }
+  const legs = S2(['quads', 'hamstrings', 'glutes']), legsP = P2(['quads', 'hamstrings', 'glutes']);
+  if (legsP >= 8 && legs < legsP * .5) out.push(['warn', 'Noge su ovaj tjedan slabije', fmt(legs) + ' serija, prošli tjedan ' + fmt(legsP) + '.']);
+  const up = S2(['chest', 'lats', 'midBack', 'frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps']); if (up >= 15 && legs < up * .3 && !out.some(x => x[1].startsWith('Noge'))) out.push(['warn', 'Gornji dio puno više od nogu', 'Gornji dio ' + fmt(up) + ', noge ' + fmt(legs) + ' serija.']);
+  const sh = ['frontDelt', 'sideDelt', 'rearDelt'].map(k => f[k] || 0); if (sh[0] >= 4 && sh[2] < sh[0] * .4) out.push(['warn', 'Stražnje rame je zapostavljeno', 'Prednje ' + fmt(sh[0]) + ', stražnje ' + fmt(sh[2]) + ' serija. Povlačenje užeta prema licu pomaže.']);
+  const zero = Object.keys(MUS).filter(k => !(f[k] > 0) && (fp[k] || 0) >= 3); if (zero.length && out.length < 3) out.push(['warn', zero.slice(0, 2).map(k => MUS[k]).join(' i ') + ': 0 serija ovaj tjedan', 'Prošli tjedan si ih trenirao.']);
+  return out.slice(0, 3);
+}
+function muscleStats(m) {
+  const ws = myW(); const f = weekSets(0); const r = recovery(); const xp = xpTotals(ws);
+  const last = ws.find(w => (w.entries || []).some(e => EX[e.ex] && EX[e.ex].p.includes(m)));
+  const cut = Date.now() - 28 * 864e5; const exs = {}; ws.filter(w => w.start >= cut).forEach(w => w.entries.forEach(e => { if (EX[e.ex] && EX[e.ex].p.includes(m)) exs[e.ex] = (exs[e.ex] || 0) + e.sets.filter(working).length; }));
+  const top = Object.keys(exs).sort((a, b) => exs[b] - exs[a]).slice(0, 2);
+  let gain = null; if (top[0] && !isTime(top[0])) { let before = 0, now = 0; ws.forEach(w => w.entries.forEach(e => { if (e.ex !== top[0]) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1(s.w, s.r))); if (w.start < cut) before = Math.max(before, v); else now = Math.max(now, v); })); if (before && now) gain = Math.round((now - before) / before * 100); }
+  return {sets: f[m] || 0, rec: r[m], lvl: lvlFrom(xp[m] || 0), last, top, gain, tgt: BODY_TGT[m] || 10};
+}
+function muscleCard(m) {
+  const s = muscleStats(m); const tg = s.tgt === 10 ? '10–20' : s.tgt + '+';
+  return `<div class="card" id="mcard"><div class="row" style="flex-wrap:nowrap"><div style="flex:1"><div class="cond" style="font-size:22px">${MUS[m]}</div><div class="xs mut">${s.last ? 'zadnji put ' + relDay(s.last.start) : 'još nije treniran'} · razina ${s.lvl}</div></div><span class="num" style="font-size:28px;color:var(--acct)">${fmt(s.sets)}</span></div>
+  <div class="stats" style="margin:10px 0"><div class="stat"><b>${fmt(s.sets)}</b><span>serija · cilj ${tg}</span></div><div class="stat"><b>${s.rec} %</b><span>oporavljeno</span></div><div class="stat"><b>${s.gain == null ? '–' : (s.gain >= 0 ? '+' : '') + s.gain + ' %'}</b><span>snaga, 4 tj.</span></div></div>
+  ${s.top.length ? `<p class="xs mut" style="margin:0 0 10px">Najviše: ${s.top.map(exName).map(esc).join(' · ')}</p>` : ''}<button class="btn p w" id="mtrain">Treniraj ovo</button></div>`;
+}
+function trainMuscle(m) {
+  const rs = myR(); const inR = new Set(rs.flatMap(r => r.items.map(i => i.ex))); const g = activeGym(); const have = g && (g.eq || []).length ? new Set(g.eq) : null;
+  const c = Object.values(EX).filter(e => e.p[0] === m && e.eq !== 'time' && (!have || !needOf(e.id) || have.has(needOf(e.id)))).map(e => ({e, v: (inR.has(e.id) ? 2 : 0) + (e.img ? 1 : 0) + (e.eq === 'bw' ? -1 : 0)})).sort((a, b) => b.v - a.v).slice(0, 3).map(o => o.e);
+  if (!c.length) { toast('Nema vježbi za ' + MUS[m]); return; }
+  const small = !BIG.includes(m); const items = c.map(e => ({ex: e.id, sets: 3, rmin: small ? 10 : 8, rmax: small ? 15 : 12, rest: small ? 60 : 90}));
+  modal('Treniraj: ' + MUS[m], `<p class="sm mut" style="margin-top:0">Kratki trening za ${MUS[m].toLowerCase()}: ${items.length} vježbe po 3 serije.</p>${items.map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">3 × ${it.rmin}–${it.rmax}</span></div>`).join('')}<div style="height:12px"></div><div class="row"><button class="btn p" id="tmgo" style="flex:1">Započni</button>${S.profiles.length > 1 ? `<button class="btn" id="tmgo2" style="flex:1">${esc(partnerLabel())}</button>` : ''}</div>`, b => {
+    b.querySelector('#tmgo').onclick = () => { closeModal(); startWorkout(null, {items, name: MUS[m], quick: true}); };
+    const g2 = b.querySelector('#tmgo2'); if (g2) g2.onclick = () => pickPartner(pp => { closeModal(); startWorkout(null, {items, name: MUS[m], quick: true, partner: pp}); });
+  });
+}
+function gBars(f) {
+  return GROUPS.map(([gn, ks]) => (ks.length > 1 ? `<div class="sec" style="margin:14px 0 4px">${gn}</div>` : '<div style="height:8px"></div>') + ks.map(k => { const v = f[k] || 0, T = BODY_TGT[k] || 10, hi = T === 10 ? 20 : T * 2, mx = hi * 1.2; return `<button class="gbar" data-mm="${k}"><span class="n">${MUS[k]}</span><span class="tr"><i class="z" style="left:${T / mx * 100}%;width:${(hi - T) / mx * 100}%"></i><i class="f" style="width:${Math.min(100, v / mx * 100)}%;${v >= T ? '' : 'opacity:.55'}"></i></span><span class="v">${fmt(v)}</span></button>`; }).join('')).join('');
+}
 function renderBody() {
-  const m = S.bodyMode; const ws = myW(); const wk = weekStart(new Date()).getTime();
-  let vals = {}, rows = '', legend = '';
+  const m = S.bodyMode; const ws = myW(); let body = '';
+  const side = S.bodySide || 'front'; const sel = S.bodySel || null;
   if (m === 'vol') {
-    const f = fracSets(ws.filter(w => w.start >= wk));
-    Object.keys(MUS).forEach(k => { vals[k] = [volCol(f[k] || 0), fmt(f[k] || 0) + ' serija']; });
-    rows = Object.keys(MUS).map(k => `<div class="mrow"><span class="n">${MUS[k]}</span><span class="bar"><i style="width:${Math.min(100, (f[k] || 0) / 20 * 100)}%;background:${volCol(f[k] || 0)}"></i></span><span class="v">${fmt(f[k] || 0)}</span></div>`).join('');
-    legend = legendOf([[BC.g, '0'], [BC.y, '1–4 serije'], [BC.o, '5–9'], [BC.gr, '10–20 (cilj za rast)'], [BC.r, 'više od 20']]) + '<p class="xs mut" style="margin:6px 0 0">Pomoćni mišić broji se kao pola serije. Dodirni mišić na crtežu za broj.</p>';
+    const f = weekSets(0), fp = weekSets(1); const ins = bodyInsights(f, fp);
+    const fill = k => volHeat(f[k] || 0);
+    body = `<div class="card" style="padding:12px"><div style="position:relative"><div class="bfig">${figSvg(side, fill, {tag: 1, sel})}</div>
+      <div class="bside"><button data-side="front" class="${side === 'front' ? 'on' : ''}">Sprijeda</button><button data-side="back" class="${side === 'back' ? 'on' : ''}">Straga</button></div></div>
+      <div class="hleg"><span>0</span><i></i><span>20+ serija</span></div><p class="xs mut" style="margin:6px 0 0;text-align:center">Dodirni mišić za detalje. Pomoćni mišić broji se kao pola serije.</p></div>
+      ${sel ? muscleCard(sel) : ''}
+      ${ins.length ? '<h2>Uvidi</h2>' + ins.map(([t, a, d]) => `<div class="card ins"><i class="${t}"></i><div><b>${esc(a)}</b><div class="xs mut">${esc(d)}</div></div></div>`).join('') : ''}
+      <h2>Serije ovaj tjedan</h2><div class="card" style="padding:4px 14px 12px">${gBars(f)}<p class="xs mut" style="margin:10px 0 0">Zeleno polje je cilj za rast mišića (10–20 serija tjedno, manji mišići manje).</p></div>`;
   } else if (m === 'rec') {
-    const r = recovery(); Object.keys(r).forEach(k => vals[k] = [recCol(r[k]), r[k] + ' % oporavljen']);
-    rows = Object.keys(MUS).map(k => `<div class="mrow"><span class="n">${MUS[k]}</span><span class="bar"><i style="width:${r[k]}%;background:${recCol(r[k])}"></i></span><span class="v">${r[k]}%</span></div>`).join('');
-    legend = legendOf([[BC.gr, 'spreman (90 % i više)'], [BC.y, 'djelomično (50–89 %)'], [BC.r, 'umoran (ispod 50 %)']]) + '<p class="xs mut" style="margin:6px 0 0">Procjena: mišić se oporavlja 1–4 dana, ovisno o broju serija. Dodirni mišić na crtežu za postotak.</p>';
+    const r = recovery(); const tom = new Date(); tom.setDate(tom.getDate() + 1);
+    const gr = GROUPS.map(([gn, ks]) => [gn, Math.round(ks.reduce((a, k) => a + r[k], 0) / ks.length)]);
+    const ready = gr.filter(x => x[1] >= 90).map(x => x[0]), tired = gr.filter(x => x[1] < 70).map(x => x[0]);
+    const nx = ownR().find(x => routineDay(x) === tom.getDay());
+    const head = tired.length ? `${ready.length ? 'Spremno: ' + ready.join(', ').toLowerCase() + '.' : 'Većina mišića se još oporavlja.'}` : 'Sve je odmorno, možeš punom snagom.';
+    const sub = (tired.length ? tired.join(', ') + (tired.length === 1 ? ' treba' : ' trebaju') + ' još malo odmora. ' : '') + (nx ? 'Sutra ti je ' + nx.name + '.' : '');
+    const fill = k => recCol(r[k]);
+    body = `<div class="card" style="background:color-mix(in srgb,var(--ok) 12%,var(--card))"><b class="cond" style="font-size:19px">${esc(head)}</b>${sub ? `<div class="sm mut" style="margin-top:4px">${esc(sub)}</div>` : ''}</div>
+      <div class="card"><div class="bodies2">${figSvg('front', fill, {tag: 1})}${figSvg('back', fill, {tag: 1})}</div>
+      <div class="legend" style="justify-content:center"><span><i style="background:${BC.gr}"></i>spreman</span><span><i style="background:${BC.y}"></i>djelomično</span><span><i style="background:${BC.r}"></i>umoran</span></div></div>
+      <div class="card" style="padding:8px 14px">${gr.map(([gn, v]) => `<div class="batt"><span class="n">${gn}</span><span class="cells">${[1, 2, 3, 4, 5].map(i => `<i style="${i * 20 <= v + 5 ? 'background:' + recCol(v) : ''}"></i>`).join('')}</span><span class="v">${v} %</span></div>`).join('')}</div>
+      <p class="xs mut">Procjena: mišić se oporavlja 1–4 dana, ovisno o broju serija.</p>`;
   } else {
-    const xp = xpTotals(ws); Object.keys(xp).forEach(k => { const L = lvlFrom(xp[k]); vals[k] = [lvlCol(L), 'Razina ' + L + ' · ' + xp[k] + ' bodova']; });
-    rows = Object.keys(MUS).sort((a, b) => xp[b] - xp[a]).map(k => { const L = lvlFrom(xp[k]); const base = lvlBase(L), nx = 50 * L * (L + 1); return `<div class="mrow"><span class="n">${MUS[k]}</span><span class="lvl">R${L}</span><span class="bar"><i style="width:${(xp[k] - base) / (nx - base) * 100}%"></i></span><span class="v">${xp[k]} b.</span></div>`; }).join('');
-    legend = legendOf([[BC.g, 'Razina 1'], [BC.y, 'Razina 2'], [BC.o, 'Razina 3'], [BC.ro, 'Razina 4–5'], [BC.p, 'Razina 6+']]) + '<div class="legend"><span>Svaka radna serija daje 10 bodova glavnim i 5 bodova pomoćnim mišićima. Novi rekord donosi +25 bodova.</span></div>';
+    const xp = xpTotals(ws); const weeks = [3, 2, 1, 0].map(b => { const a = weekStart(new Date()); a.setDate(a.getDate() - 7 * b); const e = new Date(a); e.setDate(e.getDate() + 6); return [weekSets(b), a.getDate() + '. ' + (a.getMonth() + 1) + '.']; });
+    const weak = Object.keys(MUS).filter(k => !BODY_TGT[k] && weeks.filter(([f]) => (f[k] || 0) < 5).length >= 3).map(k => MUS[k]);
+    body = `<h2 style="margin-top:4px">Zadnja 4 tjedna</h2><div class="card" style="padding:12px 8px"><div class="wk4">${weeks.map(([f, d]) => `<div>${figSvg('front', k => volHeat(f[k] || 0))}<span>od ${d}</span></div>`).join('')}</div></div>
+      ${weak.length ? `<p class="sm mut" style="margin-top:-4px">Malo rada u 3 od 4 tjedna: <b style="color:var(--ink)">${weak.slice(0, 4).join(', ')}</b>. Tu je mjesto za napredak.</p>` : ''}
+      <h2>Razine mišića</h2><div class="lvg">${GROUPS.map(([gn, ks]) => { const t = ks.reduce((a, k) => a + (xp[k] || 0), 0) / ks.length; const L = lvlFrom(t); const base = lvlBase(L), nx = 50 * L * (L + 1); return `<div class="card"><span class="lb${L >= 4 ? ' hi' : ''}">${L}</span><b>${gn}</b><span class="pb"><i style="width:${Math.min(100, (t - base) / (nx - base) * 100)}%"></i></span></div>`; }).join('')}</div>
+      <details class="card"><summary class="sm" style="font-weight:700">Svi mišići</summary>${Object.keys(MUS).sort((a, b) => xp[b] - xp[a]).map(k => { const L = lvlFrom(xp[k]); return `<div class="mrow"><span class="n">${MUS[k]}</span><span class="lvl">R${L}</span><span class="v" style="width:auto;flex:1">${xp[k]} b.</span></div>`; }).join('')}</details>
+      <p class="xs mut">Svaka radna serija daje 10 bodova glavnim i 5 bodova pomoćnim mišićima. Novi rekord donosi +25 bodova.</p>`;
   }
-  $('#app').innerHTML = topBar('Tijelo') + `<div class="wrap"><div class="seg"><button data-bm="vol" class="${m === 'vol' ? 'on' : ''}">Ovaj tjedan</button><button data-bm="rec" class="${m === 'rec' ? 'on' : ''}">Oporavak</button><button data-bm="lvl" class="${m === 'lvl' ? 'on' : ''}">Razine</button></div>
-  <div class="card"><div class="bodies">${bodySvg(FRONT, 'Sprijeda')}${bodySvg(BACK, 'Straga')}</div>${legend}</div><div class="card">${rows}</div>${bwCard()}</div>`;
+  $('#app').innerHTML = topBar('Tijelo') + `<div class="wrap"><div class="seg"><button data-bm="vol" class="${m === 'vol' ? 'on' : ''}">Ovaj tjedan</button><button data-bm="rec" class="${m === 'rec' ? 'on' : ''}">Oporavak</button><button data-bm="lvl" class="${m === 'lvl' ? 'on' : ''}">Razine</button></div>${body}<h2>Vaga i mjerenja</h2>${bwCard()}</div>`;
   bindBw();
-  document.querySelectorAll('.ms [data-m]').forEach(el => { const v = vals[el.dataset.m] || [BC.g, '']; el.style.fill = v[0]; el.style.cursor = 'pointer'; el.addEventListener('click', () => { toast(MUS[el.dataset.m] + (v[1] ? ' · ' + v[1] : '')); document.querySelectorAll('.ms [data-m]').forEach(x => x.style.opacity = x.dataset.m === el.dataset.m ? '1' : '.45'); setTimeout(() => document.querySelectorAll('.ms [data-m]').forEach(x => x.style.opacity = ''), 1800); }); });
+  const pick = k => { S.bodySel = S.bodySel === k ? null : k; if (k && FIG_B[k] && !FIG_F[k]) S.bodySide = 'back'; else if (k && FIG_F[k] && !FIG_B[k]) S.bodySide = 'front'; render(); const c = $('#mcard'); if (c && S.bodySel) c.scrollIntoView({behavior: 'smooth', block: 'nearest'}); };
+  document.querySelectorAll('.bfig [data-m]').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => pick(el.dataset.m)); });
+  document.querySelectorAll('.bodies2 [data-m]').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', () => toast(MUS[el.dataset.m] + ' · ' + recovery()[el.dataset.m] + ' % oporavljen')); });
+  document.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { S.bodySel = b.dataset.mm; S.bodySide = FIG_F[b.dataset.mm] ? 'front' : 'back'; render(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+  document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { S.bodySide = b.dataset.side; render(); });
+  const mt = $('#mtrain'); if (mt) mt.onclick = () => trainMuscle(S.bodySel);
   document.querySelectorAll('[data-bm]').forEach(b => b.onclick = () => { S.bodyMode = b.dataset.bm; ls.set('tl_bm', S.bodyMode); render(); });
 }
 
@@ -1366,10 +1430,9 @@ function funFor(vol, seed) {
 }
 const hexRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const v = parseInt(h, 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
 const mixHex = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return 'rgb(' + A.map((x, i) => Math.round(x * t + B[i] * (1 - t))).join(',') + ')'; };
-function bodyImg(list, f, mx, AC) {
-  const col = m => { const v = f[m] || 0; return v <= 0 ? '#3a3c42' : v <= 2 ? BC.y : v <= 5 ? BC.o : BC.r; };
-  const s = list.map(x => x[1] === 'e' ? `<ellipse cx="${x[2]}" cy="${x[3]}" rx="${x[4]}" ry="${x[5]}" fill="${col(x[0])}"/>` : `<path d="${x[2]}" fill="${col(x[0])}"/>`).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 8 120 340" width="360" height="1020"><g fill="#1f2024" stroke="#3a3c42" stroke-width="1">${SIL}</g><g stroke="#0c0d0f" stroke-width="1">${s}<g transform="translate(200,0) scale(-1,1)">${s}</g></g></svg>`;
+function bodyImg(side, f, mx, AC) {
+  const col = m => { const v = f[m] || 0; return v <= 0 ? '#3a3c42' : mixHex(AC, '#3a3c42', Math.min(1, .35 + .65 * v / 6)); };
+  const svg = figSvg(side, col, {xmlns: 1, w: 400, base: '#262a31', line: '#0f1216'});
   return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
 }
 async function showImage(blob, title, filename, hint) {
@@ -1439,11 +1502,11 @@ async function workoutCard(w) {
   y += 70; const tiles = [[mins + '', 'minuta'], [ws.length + '', 'radnih serija'], [prs + '', prs === 1 ? 'rekord' : 'rekorda']]; const tw = (W - 2 * L - 40) / 3;
   tiles.forEach(([v, l], i) => { const x = L + i * (tw + 20); g.fillStyle = '#1b1c20'; g.beginPath(); g.roundRect ? g.roundRect(x, y, tw, 190, 28) : g.rect(x, y, tw, 190); g.fill(); g.fillStyle = i === 2 && prs ? AC : '#f1efe9'; g.font = F(700, 96, 'c'); g.fillText(v, x + 32, y + 108); g.fillStyle = '#9a9ca3'; g.font = F(500, 34, 'b'); g.fillText(l, x + 32, y + 158); });
   y += 250;
-  const [fr, bk] = await Promise.all([bodyImg(FRONT, f, mx, AC), bodyImg(BACK, f, mx, AC)]);
-  const bh = 500, bw = bh * 120 / 340; const cx = W / 2;
+  const [fr, bk] = await Promise.all([bodyImg('front', f, mx, AC), bodyImg('back', f, mx, AC)]);
+  const bh = 500, bw = bh * 200 / 420; const cx = W / 2;
   if (fr) g.drawImage(fr, cx - bw - 50, y, bw, bh); if (bk) g.drawImage(bk, cx + 50, y, bw, bh);
   g.fillStyle = '#7d8088'; g.font = F(500, 30, 'b'); g.textAlign = 'center'; g.fillText('naprijed', cx - bw / 2 - 50, y + bh + 44); g.fillText('straga', cx + bw / 2 + 50, y + bh + 44); g.textAlign = 'left';
-  y += bh + 96; { const lg = [[BC.y, 'lagano'], [BC.o, 'solidno'], [BC.r, 'ubijeno']]; g.font = F(500, 30, 'b'); const wd = lg.map(([, t]) => 44 + g.measureText(t).width); const tot = wd.reduce((a, b) => a + b, 0) + 36 * (lg.length - 1); let x = (W - tot) / 2; lg.forEach(([c, t], i) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y - 24, 28, 28, 6) : g.rect(x, y - 24, 28, 28); g.fill(); g.fillStyle = '#b9bbc1'; g.fillText(t, x + 40, y); x += wd[i] + 36; }); }
+  y += bh + 96; { const lg = [[mixHex(AC, '#3a3c42', .46), 'lagano'], [mixHex(AC, '#3a3c42', .78), 'solidno'], [AC, 'ubijeno']]; g.font = F(500, 30, 'b'); const wd = lg.map(([, t]) => 44 + g.measureText(t).width); const tot = wd.reduce((a, b) => a + b, 0) + 36 * (lg.length - 1); let x = (W - tot) / 2; lg.forEach(([c, t], i) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y - 24, 28, 28, 6) : g.rect(x, y - 24, 28, 28); g.fill(); g.fillStyle = '#b9bbc1'; g.fillText(t, x + 40, y); x += wd[i] + 36; }); }
   y += 74;
   if (top.length) { g.fillStyle = '#9a9ca3'; g.font = F(500, 38, 'b'); const pre = 'Najviše rada: '; g.fillText(pre, L, y); g.fillStyle = '#f1efe9'; g.font = F(700, 38, 'b'); g.fillText(top.join(', '), L + g.measureText(pre).width, y); }
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
@@ -1491,8 +1554,8 @@ async function periodCard(kind, back) {
   const tw = (W - 2 * L - 40) / 3;
   tiles.forEach(([v, l], i) => { const x = L + (i % 3) * (tw + 20), yy = y + Math.floor(i / 3) * 190; g.fillStyle = '#141920'; g.fillRect(x, yy, tw, 170); g.strokeStyle = '#2a323c'; g.lineWidth = 2; g.strokeRect(x, yy, tw, 170); g.fillStyle = i === 2 && A.prs ? AC : '#e8edf2'; g.font = F(600, 80, 'm'); g.fillText(v.replace('.', ','), x + 28, yy + 96); g.fillStyle = '#8b96a3'; g.font = F(500, 30, 'b'); g.fillText(l, x + 28, yy + 144); });
   y += 400;
-  const mx = Math.max(.01, ...Object.values(A.f)); const [fr, bk] = await Promise.all([bodyImg(FRONT, A.f, mx, AC), bodyImg(BACK, A.f, mx, AC)]);
-  const bh = 440, bw = bh * 120 / 340, cx = W / 2; if (fr) g.drawImage(fr, cx - bw - 50, y, bw, bh); if (bk) g.drawImage(bk, cx + 50, y, bw, bh);
+  const mx = Math.max(.01, ...Object.values(A.f)); const [fr, bk] = await Promise.all([bodyImg('front', A.f, mx, AC), bodyImg('back', A.f, mx, AC)]);
+  const bh = 440, bw = bh * 200 / 420, cx = W / 2; if (fr) g.drawImage(fr, cx - bw - 50, y, bw, bh); if (bk) g.drawImage(bk, cx + 50, y, bw, bh);
   y += bh + 80;
   const top = Object.keys(A.f).filter(k => A.f[k] > 0).sort((x, z) => A.f[z] - A.f[x]).slice(0, 3).map(k => MUS[k]);
   if (A.gains.length) { g.fillStyle = '#8b96a3'; g.font = F(500, 36, 'b'); g.fillText('Najveći napredak', L, y); A.gains.slice(0, 3).forEach(([id, gn]) => { y += 54; g.fillStyle = '#e8edf2'; g.font = F(600, 38, 'b'); let n = exName(id); while (g.measureText(n).width > W - 2 * L - 200 && n.length > 8) n = n.slice(0, -2); if (n !== exName(id)) n += '…'; g.fillText(n, L, y); g.fillStyle = AC; g.font = F(600, 38, 'm'); g.textAlign = 'right'; g.fillText('+' + Math.round(gn) + ' %', W - L, y); g.textAlign = 'left'; }); y += 70; }
@@ -1944,8 +2007,9 @@ function partnerLinkCheck() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-17f';
+const WN_VER = '2026-12-17g';
 const WHATS_NEW = [
+  ['2026-12-17g', 'Novi ekran Tijelo: nova figura, dodir na mišić daje podatke i „Treniraj ovo”, uvidi o ravnoteži, oporavak i zadnja 4 tjedna'],
   ['2026-12-17f', 'Mekši izgled: zaobljene kartice i novo pismo. U Postavkama › Izgled biraš svijetlu, tamnu ili automatsku temu'],
   ['2026-12-17b', 'Novi izgled cijele aplikacije i izbor boje u Postavkama › Izgled'],
   ['2026-12-17b', 'Početni ekran: kartica s današnjim treningom, sažetak tjedna u jednoj traci, a sve ostalo pod „+” u donjoj traci'],
