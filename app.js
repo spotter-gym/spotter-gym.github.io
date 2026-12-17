@@ -99,10 +99,12 @@ window.LOGO_SVG = LOGO;
 let tt;
 function toast(msg, pr) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (pr ? ' pr' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast', pr ? 3500 : 2200); }
 function modal(title, html, onMount) {
+  const prev = document.querySelector('#mod .sheet'); const keep = prev && prev.getAttribute('aria-label') === title ? prev.scrollTop : 0;
   $('#mod').innerHTML = `<div class="modal" id="mbg"><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="hd"><h3>${esc(title)}</h3><button class="x" id="mx" aria-label="Zatvori">×</button></div><div id="mb">${html}</div></div></div>`;
   $('#mx').onclick = closeModal;
   $('#mbg').onclick = e => { if (e.target.id === 'mbg') closeModal(); };
   if (onMount) onMount($('#mb'));
+  if (keep) { const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = keep; }
 }
 function closeModal() { $('#mod').innerHTML = ''; }
 function confirmBox(title, text, yes, fn, danger) {
@@ -301,7 +303,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17g';
+const APP_VERSION = '2026-12-17h';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
