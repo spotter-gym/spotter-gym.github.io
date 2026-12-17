@@ -271,7 +271,7 @@ async function createProfile(name) {
   const plan = buildPlan(OB.days, OB.exp, OB.goals[0]);
   for (let i = 0; i < plan.length; i++) {
     const t = plan[i], rid = 'r_' + uid();
-    const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: t.items};
+    const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: t.items, folder: OB.days + ' day split'};
     S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r);
   }
   ls.set('tl_seen_ver', WN_VER); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); if (!partnerLinkCheck()) unitsModal(true);
@@ -309,7 +309,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17r';
+const APP_VERSION = '2026-12-17s';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -388,10 +388,11 @@ async function usersModal() {
   });
 }
 /* ---------- Trening tab ---------- */
-const MAIN_F = 'Predloženi plan';
+const MAIN_F = '3 day split';
 const ownFolder = r => r.folder || (r.locked ? MAIN_F : 'Moji treninzi');
 const folderOf = r => !Cloud.isMine('routines', r.id, r) ? ((partnerProf() || {}).name || 'Partner') + ' · ' + ownFolder(r) : ownFolder(r);
 function foldOpen(k, st) { st = st || ls.get('tl_fold', {}) || {}; if (k in st) return !!st[k]; return k === '★ Favoriti' || k === MAIN_F; }
+const readyOrd = k => { const L = ['Full body', 'Gornji / donji dio', 'Push / Pull / Noge', 'Snaga', 'Gubitak masnoće', 'Kondicija', 'Održavanje', 'Kardio', 'Cross', 'Kod kuće bez opreme']; const i = L.indexOf(k.slice(READY_P.length)); return i < 0 ? 99 : i; };
 function folderView(rs, card) {
   const fav = new Set((prof() || {}).fav || []); const groups = {}, pgroups = {};
   const favs = rs.filter(r => fav.has(r.id)); if (favs.length) groups['★ Favoriti'] = favs;
@@ -399,10 +400,12 @@ function folderView(rs, card) {
   const PO = (prof() || {}).planOrder || []; const po = k => { const i = PO.indexOf(k); return i < 0 ? 999 : i; };
   const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moji treninzi' ? 3 : 2; return (a === '★ Favoriti' ? -1 : b === '★ Favoriti' ? 1 : 0) || po(a) - po(b) || o(a) - o(b) || a.localeCompare(b, 'hr'); };
   const fold = (k, label, list, inner, sub) => { const op = foldOpen(k); const until = !inner && k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
-    const own = !inner && !sub && k !== '★ Favoriti' && k !== 'partner'; const act = own && k === (prof() || {}).planFolder;
+    const own = !inner && k !== '★ Favoriti' && k !== 'partner' && !k.startsWith('partner:'); const act = own && k === (prof() || {}).planFolder;
     return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><div class="foldr">${own ? `<button class="pchk${act ? ' on' : ''}" data-plan="${esc(k)}" aria-pressed="${act}" aria-label="${act ? 'Ovo je moj tjedni plan' : 'Označi kao moj tjedni plan'}">${act ? '✓' : ''}</button>` : ''}<button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${own && S.editPlans ? `<span class="ectl"><button class="btn sm" data-pmv="${esc(k)}" data-d="-1" aria-label="Plan gore">↑</button><button class="btn sm" data-pmv="${esc(k)}" data-d="1" aria-label="Plan dolje">↓</button><button class="btn sm d" data-pdel="${esc(k)}" aria-label="Obriši plan">🗑</button></span>` : ''}</div>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
   const pfn = (prof() || {}).planFolder;
-  let html = Object.keys(groups).sort(ord).map(k => fold(k, k, groups[k])).join('');
+  const rk = Object.keys(groups).filter(k => k.startsWith(READY_P)).sort((a, b) => po(a) - po(b) || readyOrd(a) - readyOrd(b));
+  let html = Object.keys(groups).filter(k => !k.startsWith(READY_P)).sort(ord).map(k => fold(k, k, groups[k])).join('');
+  if (rk.length) html += fold('ready', 'Gotovi planovi', rk.flatMap(k => groups[k]), rk.map(k => fold(k, k.slice(READY_P.length), groups[k], null, true)).join(''));
   const pk = Object.keys(pgroups).sort(ord);
   if (pk.length) { const pn = (partnerProf() || {}).name || 'Partner'; const all = pk.flatMap(k => pgroups[k]);
     html += fold('partner', pn, all, pk.map(k => fold('partner:' + k, k, pgroups[k], null, true)).join('')); }
@@ -553,6 +556,7 @@ function startWorkout(r, opts) {
   opts = opts || {};
   if (!S.active) Usage.hit(opts.challenge ? 'start_challenge' : opts.partner ? 'start_duo' : opts.quick ? 'start_quick' : r ? 'start_routine' : 'start_empty');
   if (S.active) { toast('Već imaš trening u tijeku'); S.active.open = true; render(); return; }
+  if (r && r.wod && !opts.items) { wodModal(r.wod); return; }
   const items = opts.items || (r ? r.items : []);
   const partner = opts.partner || null;
   S.active = {id: 'w_' + uid(), profile: S.pid, partner, id2: partner ? 'w_' + uid() : null, routine: opts.items ? null : (r ? r.id : null), quick: !!opts.quick, challenge: !!opts.challenge, name: opts.name || (r ? r.name : 'Prazan trening'), start: Date.now(), open: true, entries: []};
@@ -1934,11 +1938,11 @@ function routineSheet(r) {
   <div class="row xs mut" style="gap:14px;margin:0 0 10px"><span>${r.items.filter(i => !i.opt).length} vježbi</span><span>≈ ${estMin(r)} min</span><span>${last ? 'zadnji put ' + relDay(last.start) : 'još nije odrađen'}</span></div>
   <div class="card" style="padding:4px 12px">${r.items.map(i => `<div class="mrow" style="flex-wrap:wrap"><span class="n" style="flex:1;width:auto">${i.g ? `<span class="ssl">${esc(i.g)}</span>` : ''}${esc(exName(i.ex))}${i.opt ? ' <span class="xs mut">(neobavezno)</span>' : ''}</span><span class="v num" style="width:auto;font-size:13px">${i.sets} × ${i.rmin}–${i.rmax}${isTime(i.ex) ? ' s' : ''}</span></div>`).join('')}</div>
   <button class="btn p w" id="rsgo">Započni</button><div style="height:8px"></div>
-  <div class="row">${S.profiles.length > 1 ? `<button class="btn sm" id="rsduo" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" id="rsq" style="flex:1">Imam 30 min</button></div><div style="height:8px"></div>
+  ${r.wod ? '' : `<div class="row">${S.profiles.length > 1 ? `<button class="btn sm" id="rsduo" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" id="rsq" style="flex:1">Imam 30 min</button></div>`}<div style="height:8px"></div>
   ${!owner && !isPlan && !r.until ? `<button class="btn sm w" id="rsplan" style="margin-bottom:8px">Postavi „${esc(fd)}” kao moj tjedni plan</button>` : ''}<div class="row">${canEditR(r) ? '<button class="btn sm" id="rsed" style="flex:1">Uredi</button>' : ''}<button class="btn sm" id="rsfav" style="flex:1">${fav ? '★ Makni iz favorita' : '☆ Dodaj u favorite'}</button></div>`, b => {
     b.querySelector('#rsgo').onclick = () => { closeModal(); startWorkout(r); };
     const d = b.querySelector('#rsduo'); if (d) d.onclick = () => pickPartner(pp => { closeModal(); startWorkout(r, {partner: pp}); });
-    b.querySelector('#rsq').onclick = () => quickModal(r);
+    const rq = b.querySelector('#rsq'); if (rq) rq.onclick = () => quickModal(r);
     const e = b.querySelector('#rsed'); if (e) e.onclick = () => editRoutine(r);
     const sp = b.querySelector('#rsplan'); if (sp) sp.onclick = async () => { p.planFolder = fd; await saveProf(p); closeModal(); toast(fd + ' je sad tvoj tjedni plan'); render(); };
     b.querySelector('#rsfav').onclick = async () => { const f = (p.fav || []).slice(); const i = f.indexOf(r.id); if (i >= 0) f.splice(i, 1); else f.push(r.id); p.fav = f; await saveProf(p); closeModal(); toast(i >= 0 ? 'Maknuto iz favorita' : 'Dodano u favorite ★'); render(); };
@@ -2232,7 +2236,7 @@ function cardioModal(w0) {
 function cardioBlock(e, i) {
   const c = e.cardio, it = e.item || {};
   return `<div class="info"><span class="xs" style="font-weight:800;color:var(--acct)">VJEŽBA ${i + 1} OD ${S.active.entries.length} · KARDIO</span>${it.note || it.cmin ? `<br>Cilj: <b>${esc(it.note || it.cmin + ' min')}</b>` : ''}</div>
-  <div class="fblock"><div class="row" style="flex-wrap:nowrap;gap:10px"><label class="cfl"><span>MINUTE</span><input class="in" data-cmin="${i}" inputmode="numeric" value="${esc(c.min ?? '')}" placeholder="${esc(it.cmin || '')}"></label><label class="cfl"><span>KM</span><input class="in" data-ckm="${i}" inputmode="decimal" value="${esc(c.km ?? '')}" placeholder="—"></label></div>
+  <div class="fblock"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${CARDIO_IDS.map(id => `<button class="btn sm${e.ex === id ? ' p' : ''}" data-ctyp="${i}:${id}">${CSHORT[id]}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap;gap:10px"><label class="cfl"><span>MINUTE</span><input class="in" data-cmin="${i}" inputmode="numeric" value="${esc(c.min ?? '')}" placeholder="${esc(it.cmin || '')}"></label><label class="cfl"><span>KM</span><input class="in" data-ckm="${i}" inputmode="decimal" value="${esc(c.km ?? '')}" placeholder="—"></label></div>
   <div class="seg" style="margin:10px 0">${[1, 2, 3].map(v => `<button data-cint2="${i}:${v}" class="${(c.int || 2) === v ? 'on' : ''}">${INT_L[v]}</button>`).join('')}</div>
   ${c.done ? `<button class="btn w" data-cdone="${i}">Poništi</button>` : `<button class="btn p w fgo" data-cdone="${i}">✓ Gotovo</button>`}</div></div>`;
 }
@@ -2240,6 +2244,7 @@ function bindCardio() {
   const A = S.active; if (!A) return;
   document.querySelectorAll('[data-cmin]').forEach(x => x.onchange = () => { A.entries[+x.dataset.cmin].cardio.min = num(x.value) ?? ''; saveDraft(); });
   document.querySelectorAll('[data-ckm]').forEach(x => x.onchange = () => { A.entries[+x.dataset.ckm].cardio.km = num(x.value) ?? ''; saveDraft(); });
+  document.querySelectorAll('[data-ctyp]').forEach(x => x.onclick = () => { const [i, id] = x.dataset.ctyp.split(':'); A.entries[+i].ex = id; saveDraft(); render(); });
   document.querySelectorAll('[data-cint2]').forEach(x => x.onclick = () => { const [i, v] = x.dataset.cint2.split(':').map(Number); A.entries[i].cardio.int = v; saveDraft(); render(); });
   document.querySelectorAll('[data-cdone]').forEach(x => x.onclick = () => { const e = A.entries[+x.dataset.cdone]; const inp = document.querySelector(`[data-cmin="${x.dataset.cdone}"]`); if (inp) e.cardio.min = num(inp.value) ?? ''; if (!e.cardio.done && !num(e.cardio.min)) e.cardio.min = num((e.item || {}).cmin) || ''; if (!e.cardio.done && !num(e.cardio.min)) { toast('Upiši minute'); return; } e.cardio.done = !e.cardio.done; saveDraft(); render(); });
 }
@@ -2443,6 +2448,46 @@ function homeModal() {
   };
   draw();
 }
+/* ---------- Gotovi planovi u Mojim planovima (17. 12.): jedna grupa s podplanovima, svaki korisnik ima svoju kopiju ---------- */
+const READY_P = 'Gotovi planovi › ';
+const READY_V = 1;
+const RD_CARDIO = [
+  {name: 'Zona 2', sub: 'Lagani kardio · 35 min', items: [{ex: 'c_run', sets: 1, cmin: 35, int: 1, note: '35 min lagano: možeš pričati u punim rečenicama'}]},
+  {name: 'Intervali', sub: 'Kardio · 20 min', items: [{ex: 'c_bike', sets: 1, cmin: 20, int: 3, note: '5 min lagano, pa 8 × 30 s jako / 90 s lagano, pa 3 min lagano'}]},
+  {name: 'Duži kardio', sub: 'Umjereno · 45 min', items: [{ex: 'c_run', sets: 1, cmin: 45, int: 2, note: '45 min umjereno (trčanje, bicikl vani, veslanje…)'}, {ex: 'wgs', sets: 2, rmin: 5, rmax: 5, rest: 30, note: 'po strani'}]}
+];
+const RD_CROSS = [
+  {name: 'WOD A · AMRAP 15', sub: 'Cross · Zamah · Burpee · Skok na kutiju', wod: {name: 'WOD A · AMRAP 15', fmt: 'amrap', min: 15, moves: [{ex: 'kb_swing', reps: 12, w: 16}, {ex: 'burpee', reps: 9}, {ex: 'box_jump', reps: 12}]}},
+  {name: 'WOD B · EMOM 12', sub: 'Cross · neparne min medicinka, parne zgibovi', wod: {name: 'WOD B · EMOM 12', fmt: 'emom', min: 12, moves: [{ex: 'wall_ball', reps: 12}, {ex: 'pullup', reps: 8}]}},
+  {name: 'WOD C · 21-15-9', sub: 'Cross · na vrijeme', wod: {name: 'WOD C · 21-15-9', fmt: 'time', scheme: '21-15-9', moves: [{ex: 'kb_swing', reps: 0, w: 16}, {ex: 'burpee', reps: 0}, {ex: 'situp', reps: 0}]}}
+];
+function readyPlans() {
+  const C = typeof CATALOG !== 'undefined' ? CATALOG : {}; const exp = (prof() || {}).exp;
+  const cat = (g, d, n) => C[g] && C[g][d] ? buildPlan(d, exp, g).slice(0, n || 9) : [];
+  const wodItems = W => W.moves.map(m => ({ex: m.ex, sets: 1, rmin: m.reps || 10, rmax: m.reps || 10, rest: 0, g: 'Krug'}));
+  return [
+    ['Full body', cat('mass', 3)], ['Gornji / donji dio', cat('mass', 4)], ['Push / Pull / Noge', cat('mass', 5, 3)], ['Snaga', cat('str', 3)],
+    ['Gubitak masnoće', cat('cut', 3)], ['Kondicija', cat('fit', 3)], ['Održavanje', cat('keep', 3)],
+    ['Kardio', JSON.parse(JSON.stringify(RD_CARDIO))], ['Cross', RD_CROSS.map(x => ({name: x.name, sub: x.sub, wod: x.wod, items: wodItems(x.wod)}))],
+    ['Kod kuće bez opreme', buildHome(new Set(), 'mass', 3)]
+  ].filter(x => x[1].length);
+}
+async function seedReady() {
+  const p = prof(); if (!p || S.offline || (p.readyV || 0) >= READY_V) return;
+  // 1) „Predloženi plan” → „3 day split”
+  if (p.planFolder === 'Predloženi plan') p.planFolder = MAIN_F;
+  if (p.planOrder) p.planOrder = p.planOrder.map(x => x === 'Predloženi plan' ? MAIN_F : x);
+  for (const r of S.routines.filter(r => r.profile === S.pid && r.folder === 'Predloženi plan' && Cloud.isMine('routines', r.id, r))) { r.folder = MAIN_F; const {id, ...d} = r; await Store.put('routines', id, d); }
+  { const st = ls.get('tl_fold', {}) || {}; if ('Predloženi plan' in st) { st[MAIN_F] = st['Predloženi plan']; delete st['Predloženi plan']; ls.set('tl_fold', st); } }
+  // 2) gotovi planovi, zatvoreni
+  let base = myR().length;
+  for (const [name, days] of readyPlans()) {
+    const folder = READY_P + name; if (S.routines.some(r => r.profile === S.pid && r.folder === folder)) continue;
+    for (const t of days) { const rid = 'r_' + uid(); const r = {profile: S.pid, name: t.name, sub: t.sub || '', order: base++, items: t.items || [], folder}; if (t.wod) r.wod = t.wod; S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r); }
+  }
+  p.readyV = READY_V; await saveProf(p);
+  if (S.tab === 'train' && !(S.active && S.active.open) && !document.querySelector('#mod .sheet')) render();
+}
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -2637,8 +2682,10 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-17r';
+const WN_VER = '2026-12-17s';
 const WHATS_NEW = [
+  ['2026-12-17s', 'Moji planovi › Gotovi planovi: Full body, Gornji/donji, Push/Pull/Noge, Snaga, Gubitak masnoće, Kondicija, Održavanje, Kardio, Cross i Kod kuće. Svoje kopije možeš mijenjati, označiti kvačicom ili obrisati'],
+  ['2026-12-17s', '„Predloženi plan” se sad zove „3 day split”'],
   ['2026-12-17r', 'Kardio: + › Kardio za trčanje, bicikl, veslanje i ostalo. Napredak › Kardio pokazuje minute tjedno prema cilju i rekorde'],
   ['2026-12-17r', 'Cross trening: + › Cross trening (WOD) s AMRAP, EMOM, For Time, Tabata i poznatim WOD-ovima (Cindy, Fran, Murph…), rezultati i rekordi'],
   ['2026-12-17r', 'Gotovi planovi: 15 planova (5 ciljeva × 3/4/5 dana) i plan za kod kuće prema opremi. + › Gotovi planovi'],
@@ -2764,6 +2811,7 @@ async function load() {
   render(); snapSave();
   if (!partnerLinkCheck() && !teamLinkCheck()) whatsNewCheck();
   Team.refresh();
+  seedReady().catch(e => console.error(e));
 }
 async function boot() {
   { const q = new URLSearchParams(location.search); const pc = q.get('pc'); if (pc && /^[A-Z0-9]{6}$/i.test(pc)) { ls.set('tl_pc', pc.toUpperCase()); history.replaceState(null, '', location.pathname); } const tc = q.get('t'); if (tc && /^[A-Z0-9]{6,16}$/i.test(tc)) { ls.set('tl_tc', tc.toUpperCase()); history.replaceState(null, '', location.pathname); } }
