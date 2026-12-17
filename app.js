@@ -95,6 +95,7 @@ const working = s => s.t !== 'w';
 
 const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)"/><circle cx="16" cy="9" r="3.2" fill="var(--on)"/><path d="M10.5 14.5 L16 12.6 L21.5 14.5" stroke="var(--on)" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="4" y="19" width="24" height="2.6" rx="1.3" fill="var(--on)"/><rect x="6" y="15.5" width="3" height="9.6" rx="1.2" fill="var(--on)"/><rect x="23" y="15.5" width="3" height="9.6" rx="1.2" fill="var(--on)"/><rect x="2.6" y="17" width="2" height="6.6" rx="1" fill="var(--on)"/><rect x="27.4" y="17" width="2" height="6.6" rx="1" fill="var(--on)"/></svg>';
 window.LOGO_SVG = LOGO;
+window.__spotterBusy = () => !!(S.active && S.active.open) || !!document.querySelector('#mod .sheet input:focus, #mod .sheet textarea:focus');
 /* ---------- toast / modal ---------- */
 let tt;
 function toast(msg, pr) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (pr ? ' pr' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast', pr ? 3500 : 2200); }
@@ -303,7 +304,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17h';
+const APP_VERSION = '2026-12-17i';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {

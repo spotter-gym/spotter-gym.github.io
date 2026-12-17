@@ -136,6 +136,13 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
+  /* nova verzija se aktivira sama; ako je trening otvoren, čeka da ga zatvoriš ili izađeš iz aplikacije */
   let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) return; reloading = true; location.reload(); });
+  const doReload = () => { if (reloading) return; reloading = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const busy = window.__spotterBusy && window.__spotterBusy();
+    if (!busy) return doReload();
+    const b = document.createElement('button'); b.className = 'updbar'; b.textContent = 'Nova verzija je spremna. Dodirni za osvježavanje (trening ostaje spremljen)'; b.onclick = doReload; document.body.appendChild(b);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') doReload(); });
+  });
 }
