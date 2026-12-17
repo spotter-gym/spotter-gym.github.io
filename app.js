@@ -309,7 +309,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17u';
+const APP_VERSION = '2026-12-17v';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -365,7 +365,7 @@ function renderPending(st) {
   if ($('#pre')) $('#pre').onclick = () => location.reload();
   $('#plo').onclick = () => Cloud.signOut();
 }
-const USAGE_N = {tab_train: 'Kartica Trening', tab_hist: 'Kartica Povijest', tab_body: 'Kartica Tijelo', tab_prog: 'Kartica Napredak', start_routine: 'Trening iz plana', start_duo: 'Zajednički trening', start_quick: 'Imam 30 min / dodatni', start_empty: 'Prazan trening', start_challenge: 'Dnevni izazov', finish_workout: 'Završen trening', test_day: 'Test dan', backfill: 'Upis odrađenog', img_record: 'Slika rekorda', img_workout: 'Slika treninga', img_week: 'Slika tjedna', img_month: 'Slika mjeseca', extra_day: 'Dodatni dan', busy: 'Sprava zauzeta', settings: 'Postavke', gym: 'Moj gym', vacation: 'Godišnji odmor', challenge_settings: 'Postavke izazova', new_plan: 'Novi plan', my_profile: 'Moj profil', routine_sheet: 'Pregled treninga', team: 'Tim', cardio: 'Kardio', wod: 'Cross WOD', catalog: 'Gotovi planovi', share_plan: 'Dijeljenje plana'};
+const USAGE_N = {tab_train: 'Kartica Trening', tab_hist: 'Kartica Povijest', tab_body: 'Kartica Tijelo', tab_prog: 'Kartica Napredak', start_routine: 'Trening iz plana', start_duo: 'Zajednički trening', start_quick: 'Imam 30 min / dodatni', start_empty: 'Prazan trening', start_challenge: 'Dnevni izazov', finish_workout: 'Završen trening', test_day: 'Test dan', backfill: 'Upis odrađenog', img_record: 'Slika rekorda', img_workout: 'Slika treninga', img_week: 'Slika tjedna', img_month: 'Slika mjeseca', extra_day: 'Dodatni dan', busy: 'Sprava zauzeta', settings: 'Postavke', gym: 'Moj gym', vacation: 'Godišnji odmor', challenge_settings: 'Postavke izazova', new_plan: 'Novi plan', my_profile: 'Moj profil', routine_sheet: 'Pregled treninga', team: 'Tim', cardio: 'Kardio', wod: 'Cross WOD', catalog: 'Gotovi planovi', share_plan: 'Dijeljenje plana', plan_settings: 'Postavke plana'};
 async function usageModal() {
   const since = new Date(); since.setDate(since.getDate() - 30);
   const {data, error} = await Cloud.sb.from('usage').select('event,n').gte('day', dstr(since));
@@ -401,7 +401,7 @@ function folderView(rs, card) {
   const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moji treninzi' ? 3 : 2; return (a === '★ Favoriti' ? -1 : b === '★ Favoriti' ? 1 : 0) || po(a) - po(b) || o(a) - o(b) || a.localeCompare(b, 'hr'); };
   const fold = (k, label, list, inner, sub) => { const op = foldOpen(k); const until = !inner && k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
     const own = !inner && k !== '★ Favoriti' && k !== 'partner' && !k.startsWith('partner:'); const act = own && k === (prof() || {}).planFolder;
-    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><div class="foldr">${own ? `<button class="pchk${act ? ' on' : ''}" data-plan="${esc(k)}" aria-pressed="${act}" aria-label="${act ? 'Ovo je moj tjedni plan' : 'Označi kao moj tjedni plan'}">${act ? '✓' : ''}</button>` : ''}<button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${own && S.editPlans ? `<span class="ectl"><button class="btn sm" data-pmv="${esc(k)}" data-d="-1" aria-label="Plan gore">↑</button><button class="btn sm" data-pmv="${esc(k)}" data-d="1" aria-label="Plan dolje">↓</button><button class="btn sm d" data-pdel="${esc(k)}" aria-label="Obriši plan">🗑</button></span>` : ''}</div>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
+    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><div class="foldr">${own ? `<button class="pchk${act ? ' on' : ''}" data-plan="${esc(k)}" aria-pressed="${act}" aria-label="${act ? 'Ovo je moj tjedni plan' : 'Označi kao moj tjedni plan'}">${act ? '✓' : ''}</button>` : ''}<button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${own && planMode(k) ? `<em class="pmtag">${PM_L[planMode(k).mode]}</em> ` : ''}${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${own && S.editPlans ? `<span class="ectl"><button class="btn sm" data-pmset="${esc(k)}" aria-label="Postavke plana">⚙</button><button class="btn sm" data-pmv="${esc(k)}" data-d="-1" aria-label="Plan gore">↑</button><button class="btn sm" data-pmv="${esc(k)}" data-d="1" aria-label="Plan dolje">↓</button><button class="btn sm d" data-pdel="${esc(k)}" aria-label="Obriši plan">🗑</button></span>` : ''}</div>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
   const pfn = (prof() || {}).planFolder;
   const rk = Object.keys(groups).filter(k => k.startsWith(READY_P)).sort((a, b) => po(a) - po(b) || readyOrd(a) - readyOrd(b));
   let html = Object.keys(groups).filter(k => !k.startsWith(READY_P)).sort(ord).map(k => fold(k, k, groups[k])).join('');
@@ -561,9 +561,11 @@ function startWorkout(r, opts) {
   const partner = opts.partner || null;
   S.active = {id: 'w_' + uid(), profile: S.pid, partner, id2: partner ? 'w_' + uid() : null, routine: opts.items ? null : (r ? r.id : null), quick: !!opts.quick, challenge: !!opts.challenge, name: opts.name || (r ? r.name : 'Prazan trening'), start: Date.now(), open: true, entries: []};
   if (r && r.deload) S.active.deload = true; if (inDeload()) S.active.deload = true;
-  S.active.entries = items.map(it => mkEntry(inDeload() ? deloadItem(it) : it, null, partner));
+  const pmd = r && !opts.items && planMode(ownFolder(r)) && planMode(ownFolder(r)).mode === 'deload';
+  S.active.entries = items.map(it => mkEntry(inDeload() || pmd ? deloadItem(it) : it, null, partner));
   S.active.entries.forEach((e, i) => { if (e.item && e.item.warm) { e.sets = autoWarm(e, e.sets, i, 'a'); if (e.sets2) e.sets2 = autoWarm(e, e.sets2, i, 'b'); } });
   if (inDeload() && !opts.name) S.active.name += ' (deload)';
+  { const pm = r && !opts.items && !inDeload() ? applyPlanMode(r, S.active.entries) : null; if (pm && !opts.name) S.active.name += ' (' + PM_L[pm.mode] + ')'; }
   if (!inDeload() && !opts.challenge && (inIntense() || opts.quick)) { addDrops(S.active.entries); if (inIntense() && !opts.name) S.active.name += ' (intenzivno)'; }
   saveDraft(); render(); window.scrollTo(0, 0);
 }
@@ -1202,7 +1204,7 @@ function stalls() {
 }
 function lastTest() { const t = myW().filter(w => w.test); return t.length ? t[0].start : 0; }
 function coachBanners() {
-  const p = prof(); let h = intenseBanner();
+  const p = prof(); let h = planModeBanner() + intenseBanner();
   if (inDeload()) h += `<div class="banner"><b>Deload tjedan do ${fmtD(p.deload.end)}</b><div class="sm" style="margin-top:4px">Iste vježbe i težine, pola serija, 3–4 ponavljanja daleko od otkaza. Treninzi se sami skrate kad ih pokreneš.</div><div class="row" style="margin-top:8px"><button class="btn sm" id="dlend">Završi deload</button></div></div>`;
   else {
     const wks = weeksSinceDeload(), fat = fatigueSigns();
@@ -1214,7 +1216,7 @@ function coachBanners() {
   return h;
 }
 function bindCoach() {
-  bindIntense();
+  bindIntense(); bindPlanMode();
   const p = prof(); const g = id => document.getElementById(id);
   if (g('dlgo')) g('dlgo').onclick = async () => { p.deload = {start: Date.now(), end: Date.now() + 7 * 864e5}; await saveProf(p); toast('Deload tjedan je počeo'); render(); };
   if (g('dlsn')) g('dlsn').onclick = async () => { p.deloadRemind = Date.now() + 7 * 864e5; await saveProf(p); toast('Podsjetit ću te za tjedan dana'); render(); };
@@ -1889,7 +1891,7 @@ function renderTrain() {
   const lists = folderView(rs, row);
   const pend = S.pendingN || '';
   $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" title="Promjene čekaju signal" style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${avatar(p, 'av', 'pbtn', pend)}</div>
-  <div class="wrap" style="padding-top:4px">${installCard()}${guideCard()}${strip}${resume}${today}${teamCard()}${chCard() || chIntroCard()}${coachBanners()}
+  <div class="wrap" style="padding-top:4px">${installCard()}${guideCard()}${strip}${resume}${today}${weekReportCard()}${teamCard()}${chCard() || chIntroCard()}${coachBanners()}
   <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, 🗑 briše. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(S.routines.find(r => r.id === b.dataset.start)));
@@ -1945,7 +1947,8 @@ function routineSheet(r) {
   <div class="card" style="padding:4px 12px">${r.items.map(i => `<div class="mrow" style="flex-wrap:wrap"><span class="n" style="flex:1;width:auto">${i.g ? `<span class="ssl">${esc(i.g)}</span>` : ''}${esc(exName(i.ex))}${i.opt ? ' <span class="xs mut">(neobavezno)</span>' : ''}</span><span class="v num" style="width:auto;font-size:13px">${i.sets} × ${i.rmin}–${i.rmax}${isTime(i.ex) ? ' s' : ''}</span></div>`).join('')}</div>
   <button class="btn p w" id="rsgo">Započni</button><div style="height:8px"></div>
   ${r.wod ? '' : `<div class="row">${S.profiles.length > 1 ? `<button class="btn sm" id="rsduo" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" id="rsq" style="flex:1">Imam 30 min</button></div>`}<div style="height:8px"></div>
-  ${!owner && !isPlan && !r.until ? `<button class="btn sm w" id="rsplan" style="margin-bottom:8px">Postavi „${esc(fd)}” kao moj tjedni plan</button>` : ''}<div class="row">${canEditR(r) ? '<button class="btn sm" id="rsed" style="flex:1">Uredi</button>' : ''}<button class="btn sm" id="rsfav" style="flex:1">${fav ? '★ Makni iz favorita' : '☆ Dodaj u favorite'}</button></div><div class="row" style="margin-top:8px"><button class="btn sm" id="rssh1" style="flex:1">Podijeli trening</button><button class="btn sm" id="rssh2" style="flex:1">Podijeli cijeli plan</button></div>`, b => {
+  ${!owner && !isPlan && !r.until ? `<button class="btn sm w" id="rsplan" style="margin-bottom:8px">Postavi „${esc(fd)}” kao moj tjedni plan</button>` : ''}<div class="row">${canEditR(r) ? '<button class="btn sm" id="rsed" style="flex:1">Uredi</button>' : ''}<button class="btn sm" id="rsfav" style="flex:1">${fav ? '★ Makni iz favorita' : '☆ Dodaj u favorite'}</button></div>${!owner ? '<button class="btn sm w" id="rsps" style="margin-top:8px">⚙ Postavke plana: drop, jači ili lakši tjedan</button>' : ''}<div class="row" style="margin-top:8px"><button class="btn sm" id="rssh1" style="flex:1">Podijeli trening</button><button class="btn sm" id="rssh2" style="flex:1">Podijeli cijeli plan</button></div>`, b => {
+    const rps = b.querySelector('#rsps'); if (rps) rps.onclick = () => planSettings(fd);
     b.querySelector('#rssh1').onclick = () => shareRoutines([r], r.name, 'routine');
     b.querySelector('#rssh2').onclick = () => { const list = S.routines.filter(x => x.profile === r.profile && ownFolder(x) === fd).sort((a, c) => (a.order || 0) - (c.order || 0)); shareRoutines(list, fd.startsWith(READY_P) ? fd.slice(READY_P.length) : fd, 'plan'); };
     b.querySelector('#rsgo').onclick = () => { closeModal(); startWorkout(r); };
@@ -2027,7 +2030,7 @@ function settingsModal() {
   <div>${gyms.map(g => `<button class="mi" data-gym="${esc(g.id)}"><span class="ic" style="${p.gym === g.id ? 'background:var(--acc);color:var(--on)' : ''}">${ico('dumb')}</span><span class="l">${esc(g.name)}<span class="exen">${p.gym === g.id ? 'aktivan · ' : ''}${(g.db || []).length ? 'bučice ' + g.db.length + ' težina u ' + g.dbUnit : 'bučice nisu upisane'}</span></span><span class="mut">${ico('chev', 16)}</span></button>`).join('')}
   <button class="btn w" id="st_gadd" style="border-style:dashed;color:var(--acct);margin-top:6px">+ Dodaj gym</button></div>
   <p class="xs mut">Upiši koje bučice, pločice i sprave tvoja teretana ima. Prijedlozi sljedeće težine tada idu samo na težine koje stvarno postoje.</p>
-  <div class="sec">Trening</div>${mi('st_plan', 'list', 'Moj tjedni plan', esc(p.planFolder || 'nije odabran'))}${mi('st_ch', 'bolt', 'Dnevni izazov', p.chOn ? 'uključen' : 'isključen')}<div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Automatski odmor</b><span class="exen">nakon serije se sam pokrene odmor; ručno uvijek tipkom ⏱</span></span><button class="tgl${p.restOff ? '' : ' on'}" id="st_rest" aria-pressed="${!p.restOff}" aria-label="Automatski odmor"></button></div><div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Procjena kalorija</b><span class="exen">≈ okvirno, iz vrste, trajanja i tvoje tjelesne težine; može odstupati 20–30 %</span></span><button class="tgl${p.kcalOn ? ' on' : ''}" id="st_kcal" aria-pressed="${!!p.kcalOn}" aria-label="Procjena kalorija"></button></div>${p.kcalOn && !(S.bw || []).some(x => x.profile === S.pid && x.kg) ? `<div class="row" style="flex-wrap:nowrap;padding:4px 2px 10px"><span style="flex:1" class="sm">Tvoja tjelesna težina (nema je na vagi)</span><input class="in" id="st_kg" inputmode="decimal" style="width:90px" value="${esc(p.kcalKg || '')}" placeholder="kg"></div>` : ''}<div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Tjedni cilj kardija</b><span class="exen">minuta umjerene aktivnosti (jaki kardio broji se dvostruko)</span></span><select class="in" id="st_cg" style="width:100px">${[0, 15, 30, 60, 90, 120, 150, 200, 300].map(v => `<option value="${v}"${(p.cardioGoal ?? 150) === v ? ' selected' : ''}>${v ? v + ' min' : 'bez cilja'}</option>`).join('')}</select></div>${mi('st_int', 'bolt', 'Intenzivni tjedan', inIntense() ? 'do ' + fmtD(p.intense.end) : 'drop setovi 7 dana')}${mi('st_vac', 'sun', 'Godišnji odmor', vac.length ? 'od ' + fmtDs(vac[0].f) : '')}${mi('st_pl', 'disc', 'Pločice i zagrijavanje')}
+  <div class="sec">Trening</div>${mi('st_plan', 'list', 'Moj tjedni plan', esc(p.planFolder || 'nije odabran'))}${mi('st_ch', 'bolt', 'Dnevni izazov', p.chOn ? 'uključen' : 'isključen')}<div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Automatski odmor</b><span class="exen">nakon serije se sam pokrene odmor; ručno uvijek tipkom ⏱</span></span><button class="tgl${p.restOff ? '' : ' on'}" id="st_rest" aria-pressed="${!p.restOff}" aria-label="Automatski odmor"></button></div><div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Procjena kalorija</b><span class="exen">≈ okvirno, iz vrste, trajanja i tvoje tjelesne težine; može odstupati 20–30 %</span></span><button class="tgl${p.kcalOn ? ' on' : ''}" id="st_kcal" aria-pressed="${!!p.kcalOn}" aria-label="Procjena kalorija"></button></div>${p.kcalOn && !(S.bw || []).some(x => x.profile === S.pid && x.kg) ? `<div class="row" style="flex-wrap:nowrap;padding:4px 2px 10px"><span style="flex:1" class="sm">Tvoja tjelesna težina (nema je na vagi)</span><input class="in" id="st_kg" inputmode="decimal" style="width:90px" value="${esc(p.kcalKg || '')}" placeholder="kg"></div>` : ''}<div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Tjedni cilj kardija</b><span class="exen">minuta umjerene aktivnosti (jaki kardio broji se dvostruko)</span></span><select class="in" id="st_cg" style="width:100px">${[0, 15, 30, 60, 90, 120, 150, 200, 300].map(v => `<option value="${v}"${(p.cardioGoal ?? 150) === v ? ' selected' : ''}>${v ? v + ' min' : 'bez cilja'}</option>`).join('')}</select></div>${mi('st_vac', 'sun', 'Godišnji odmor', vac.length ? 'od ' + fmtDs(vac[0].f) : '')}${mi('st_pl', 'disc', 'Pločice i zagrijavanje')}
   ${Cloud.partner ? `<div class="sec">Privatnost</div><div class="row" style="flex-wrap:nowrap;padding:6px 0"><span style="flex:1" class="sm">Partner smije vidjeti moje osnovne podatke (spol, dob, visina)</span><button class="tgl${p.shareBasics ? ' on' : ''}" id="st_shb" aria-label="Partner vidi osnovne podatke" aria-pressed="${!!p.shareBasics}"></button></div>` : ''}
   <div class="sec">Podaci</div>${mi('st_bak', 'dl', 'Preuzmi sigurnosnu kopiju', 'JSON')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a>${mi('st_del', 'trash', 'Obriši račun', '', 'dg')}`, b => {
     b.querySelector('#len').onclick = () => toast('English is coming soon. Za sada je sve na hrvatskom.');
@@ -2039,7 +2042,6 @@ function settingsModal() {
     b.querySelector('#st_plan').onclick = () => planPicker();
     b.querySelector('#st_ch').onclick = () => chSettingsModal();
     b.querySelector('#st_vac').onclick = () => vacationModal();
-    b.querySelector('#st_int').onclick = () => intenseModal();
     b.querySelector('#st_kcal').onclick = async () => { p.kcalOn = !p.kcalOn; await saveProf(p); toast(p.kcalOn ? 'Procjena kalorija uključena' : 'Procjena kalorija isključena'); settingsModal(); };
     const skg = b.querySelector('#st_kg'); if (skg) skg.onchange = async () => { p.kcalKg = num(skg.value) || undefined; await saveProf(p); toast('Spremljeno'); };
     b.querySelector('#st_cg').onchange = async e => { p.cardioGoal = +e.target.value; await saveProf(p); toast('Spremljeno'); };
@@ -2565,6 +2567,87 @@ function shareLinkCheck() {
   })();
   return true;
 }
+/* ---------- Postavke plana: način tjedna (drop / jači / lakši), odabir vježbi za drop, serije po mišiću (17. 12.) ---------- */
+const PM_L = {drop: 'drop tjedan', hard: 'jači tjedan', deload: 'lakši tjedan'};
+function planMode(folder, pid) { const p = prof(pid || S.pid) || {}; const m = (p.planMode || {})[folder]; return m && m.end > Date.now() ? m : null; }
+function planDropSet(folder) { const p = prof() || {}; return (p.planDrop || {})[folder] || {sel: 'auto', ex: []}; }
+const isoAuto = it => !it.warm && dropOk(it.ex);
+function applyPlanMode(r, entries) {
+  const fd = ownFolder(r); const m = planMode(fd); if (!m) return null;
+  if (m.mode === 'drop') { const D = planDropSet(fd); const pick = it => D.sel === 'manual' ? (D.ex || []).includes(it.ex) : isoAuto(it); entries.forEach(e => { if (e.cardio || !pick(e.item || {ex: e.ex}) || !dropOk(e.ex)) return; [e.sets, e.sets2].forEach(ss => { if (ss && ss.length && !ss.some(s => s.t === 'd')) ss.push({t: 'd', w: '', r: '', done: false}); }); }); }
+  if (m.mode === 'hard') entries.forEach(e => { if (e.cardio) return; [e.sets, e.sets2].forEach(ss => { if (!ss || !ss.length) return; const wk = ss.filter(s => s.t !== 'w'); if ((e.item || {}).warm && wk.length) { const l = wk[wk.length - 1]; ss.push({t: 'n', w: l.w, r: '', done: false}); } const w2 = ss.filter(s => s.t !== 'w'); if (w2.length && !isTime(e.ex)) w2[w2.length - 1].t = 'f'; }); });
+  return m;
+}
+function planMuscleSets(list) { const t = {}; Object.keys(MUS).forEach(m => t[m] = 0); list.forEach(r => (r.items || []).forEach(it => { const x = EX[it.ex]; if (!x || isCardio(it.ex)) return; const n = it.sets || 0; x.p.forEach(m => t[m] += n); x.s.forEach(m => t[m] += n * .5); })); return t; }
+function planSettings(folder) {
+  const p = prof(); const list = S.routines.filter(r => r.profile === S.pid && ownFolder(r) === folder);
+  const cur = (p.planMode || {})[folder]; const act = planMode(folder);
+  const st = {mode: act ? act.mode : 'normal', weeks: act && act.weeks || 1}; const D = JSON.parse(JSON.stringify(planDropSet(folder)));
+  const exs = []; const seen = new Set(); list.forEach(r => (r.items || []).forEach(it => { if (dropOk(it.ex) && !seen.has(it.ex)) { seen.add(it.ex); exs.push(it); } }));
+  if (!D.ex || !D.ex.length) D.ex = exs.filter(isoAuto).map(it => it.ex);
+  const label = folder.startsWith(READY_P) ? folder.slice(READY_P.length) : folder;
+  const draw = () => {
+    const ms = planMuscleSets(list);
+    const mrow = Object.entries(ms).filter(([, v]) => v > 0 || true).map(([m, v]) => { const c = v < 6 ? 'var(--fail)' : v < 10 ? 'var(--warm)' : v <= 20 ? 'var(--ok)' : 'var(--ss)'; return `<div class="mrow"><span class="n">${MUS[m]}</span><span class="bar"><i style="width:${Math.min(100, v / 24 * 100)}%;background:${c}"></i></span><span class="v">${Math.round(v * 2) / 2}</span></div>`; }).join('');
+    modal('Postavke plana', `<p class="sm mut" style="margin-top:-6px"><b>${esc(label)}</b> · ${plural(list.length, 'trening', 'treninga', 'treninga')}</p>
+    <div class="xs mut" style="font-weight:900;margin:6px 0">KAKAV JE OVAJ TJEDAN</div>
+    <div class="pmg">${[['normal', 'Normalan', 'kao i inače'], ['drop', 'Drop tjedan', 'drop set na odabranim vježbama'], ['hard', 'Jači tjedan', '+1 serija na glavnim, zadnja do otkaza'], ['deload', 'Lakši tjedan', 'pola serija, daleko od otkaza']].map(([k, a, b]) => `<button class="wf${st.mode === k ? ' on' : ''}" data-pmm="${k}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>
+    ${st.mode !== 'normal' ? `<div class="xs mut" style="font-weight:900;margin:12px 0 6px">TRAJANJE</div><div class="seg">${[1, 2].map(w => `<button data-pmw="${w}" class="${st.weeks === w ? 'on' : ''}">${w === 1 ? '1 tjedan' : '2 tjedna'}</button>`).join('')}</div>` : ''}
+    ${st.mode === 'drop' ? `<div class="xs mut" style="font-weight:900;margin:6px 0">KOJE VJEŽBE DOBIJU DROP SET</div><div class="seg"><button data-pms="auto" class="${D.sel === 'auto' ? 'on' : ''}">Automatski</button><button data-pms="manual" class="${D.sel === 'manual' ? 'on' : ''}">Ručno</button></div>
+      ${D.sel === 'auto' ? `<p class="xs mut" style="margin:-4px 0 8px">Izolacijske vježbe (bučice, sajla, sprave), bez glavnih višezglobnih: ${esc(exs.filter(isoAuto).map(it => exName(it.ex)).join(', ') || 'nema ih u ovom planu')}.</p>` : `<div class="card" style="padding:8px 12px">${exs.map(it => `<label class="row" style="flex-wrap:nowrap;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-pme="${esc(it.ex)}"${D.ex.includes(it.ex) ? ' checked' : ''}><span style="flex:1">${esc(exName(it.ex))}</span>${it.warm ? '<span class="xs mut">glavna</span>' : ''}</label>`).join('') || '<p class="sm mut">Nema vježbi za drop set.</p>'}</div><p class="xs mut">Izbor se pamti za sljedeći drop tjedan.</p>`}` : ''}
+    ${st.mode === 'drop' || st.mode === 'hard' ? '<p class="xs mut">Nakon ovog tjedna Spotter predloži lakši tjedan.</p>' : ''}
+    <button class="btn p w" id="pmsv" style="margin-top:6px">Spremi</button>
+    <div class="card" style="margin-top:14px"><b>Serije po mišiću tjedno</b><p class="xs mut" style="margin:4px 0 8px">Koliko radnih serija ovaj plan daje svakom mišiću u tjednu (pomoćni mišić broji se kao pola serije). Za rast se obično preporučuje 10–20.</p>${mrow}<div class="row xs" style="gap:12px;margin-top:8px;font-weight:800"><span style="color:var(--fail)">● ispod 6</span><span style="color:var(--warm)">● 6–9</span><span style="color:var(--ok)">● 10–20</span><span style="color:var(--ss)">● više</span></div></div>`, b => {
+      b.querySelectorAll('[data-pmm]').forEach(x => x.onclick = () => { st.mode = x.dataset.pmm; draw(); });
+      b.querySelectorAll('[data-pmw]').forEach(x => x.onclick = () => { st.weeks = +x.dataset.pmw; draw(); });
+      b.querySelectorAll('[data-pms]').forEach(x => x.onclick = () => { D.sel = x.dataset.pms; draw(); });
+      b.querySelectorAll('[data-pme]').forEach(x => x.onchange = () => { const e = x.dataset.pme; D.ex = x.checked ? D.ex.concat(e) : D.ex.filter(y => y !== e); });
+      b.querySelector('#pmsv').onclick = async () => {
+        p.planMode = p.planMode || {}; p.planDrop = p.planDrop || {};
+        if (st.mode === 'normal') { if (p.planMode[folder]) { p.planMode[folder].end = Math.min(p.planMode[folder].end, Date.now()); p.planMode[folder].ack = true; } }
+        else p.planMode[folder] = {mode: st.mode, weeks: st.weeks, start: Date.now(), end: Date.now() + st.weeks * 7 * 864e5};
+        if (st.mode === 'drop') p.planDrop[folder] = D;
+        await saveProf(p); closeModal(); Usage.hit('plan_settings'); toast(st.mode === 'normal' ? 'Plan je opet normalan' : label + ': ' + PM_L[st.mode] + ' do ' + fmtD(p.planMode[folder].end)); render();
+      };
+    });
+  };
+  draw();
+}
+function planModeBanner() {
+  const p = prof(); if (!p || !p.planMode) return ''; let h = '';
+  Object.entries(p.planMode).forEach(([f, m]) => { const lab = f.startsWith(READY_P) ? f.slice(READY_P.length) : f;
+    if (m.end > Date.now()) h += `<div class="banner"><b>${esc(lab)}: ${PM_L[m.mode]} do ${fmtD(m.end)}</b><div class="sm" style="margin-top:4px">${m.mode === 'drop' ? 'Odabrane vježbe imaju drop set (D): odmah nakon zadnje serije ~20 % lakše, do otkaza.' : m.mode === 'hard' ? 'Glavne vježbe imaju seriju više, a zadnja serija svake vježbe ide do otkaza.' : 'Pola serija, 3–4 ponavljanja daleko od otkaza.'}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-pmset="${esc(f)}">Postavke plana</button></div></div>`;
+    else if ((m.mode === 'drop' || m.mode === 'hard') && !m.ack && Date.now() - m.end < 10 * 864e5) h += `<div class="banner"><b>${esc(lab)}: ${PM_L[m.mode]} je gotov</b><div class="sm" style="margin-top:4px">Tijelu sad treba odmor. Predlažem lakši tjedan: iste vježbe, pola serija, daleko od otkaza.</div><div class="row" style="margin-top:8px"><button class="btn sm p" data-pmdl="${esc(f)}">Započni lakši tjedan</button><button class="btn sm" data-pmno="${esc(f)}">Ne sad</button></div></div>`; });
+  return h;
+}
+function bindPlanMode() {
+  const p = prof();
+  document.querySelectorAll('[data-pmset]').forEach(x => x.onclick = () => planSettings(x.dataset.pmset));
+  document.querySelectorAll('[data-pmdl]').forEach(x => x.onclick = async () => { const f = x.dataset.pmdl; p.planMode[f].ack = true; p.planMode[f] = {mode: 'deload', weeks: 1, start: Date.now(), end: Date.now() + 7 * 864e5}; await saveProf(p); toast('Lakši tjedan je počeo'); render(); });
+  document.querySelectorAll('[data-pmno]').forEach(x => x.onclick = async () => { p.planMode[x.dataset.pmno].ack = true; await saveProf(p); render(); });
+}
+/* ---------- tjedni izvještaj (nedjelja: ovaj tjedan, ponedjeljak: prošli) ---------- */
+function weekReportCard() {
+  const p = prof(); if (!p) return ''; const d = new Date().getDay(); if (d !== 0 && d !== 1) return '';
+  const off = d === 0 ? 0 : -1; const ws0 = weekStart(new Date()); ws0.setDate(ws0.getDate() + 7 * off); const a = ws0.getTime(), b = a + 7 * 864e5; const key = dstr(ws0);
+  if (p.wrSeen === key) return '';
+  const all = myW(); const W = all.filter(w => w.start >= a && w.start < b), P = all.filter(w => w.start >= a - 7 * 864e5 && w.start < a);
+  if (!W.length) return '';
+  const st = ws => { const tr = ws.filter(w => !w.challenge && !w.cardio).length; const sets = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(working).length, 0), 0); const vol = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(working).reduce((z, s) => z + (s.w || 0) * (s.r || 0), 0), 0), 0); const pr = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(s => s.pr).length, 0), 0); return {tr, sets, vol, pr, cm: ws.reduce((n, w) => n + cardioMin(w), 0), ch: ws.filter(w => w.challenge).length}; };
+  const A = st(W), B = st(P); const dif = (x, y) => y && Math.round((x - y) / y * 100) === 0 ? '<span>=</span>' : y ? (x >= y ? '<span style="color:var(--ok)">▲ ' : '<span style="color:var(--fail)">▼ ') + Math.abs(Math.round((x - y) / y * 100)) + ' %</span>' : '';
+  const fs = fracSets(W.filter(w => !w.cardio)); const grp = GROUPS.map(([g, ms]) => [g, ms.reduce((n, m) => n + (fs[m] || 0), 0)]).sort((x, y) => y[1] - x[1]);
+  const low = grp.filter(([, v]) => v < 4).map(([g]) => g);
+  let team = ''; if (Team.data && Team.st && Team.st.team) { const TB = tmBoard('w', off); const i = TB.findIndex(x => x.m.uid === Cloud.user.id); if (i >= 0) team = `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>${esc(Team.st.team.name)}</span><b>${i + 1}. mjesto · ${TB[i].pts} bodova</b></div>`; }
+  return `<div class="card wrep"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${off ? 'Prošli tjedan' : 'Tvoj tjedan'} · ${ws0.getDate()}.–${new Date(b - 1).getDate()}. ${new Date(b - 1).getMonth() + 1}.</b><button class="x" id="wrx" aria-label="Zatvori">×</button></div>
+  <div class="wrg"><div><b>${A.tr}</b><span>treninga ${dif(A.tr, B.tr)}</span></div><div><b>${A.sets}</b><span>serija ${dif(A.sets, B.sets)}</span></div><div><b>${skR(A.vol)}</b><span>volumen ${dif(A.vol, B.vol)}</span></div></div>
+  ${A.pr ? `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>Novi rekordi</span><b>${A.pr}</b></div>` : ''}${A.cm ? `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>Kardio</span><b>${A.cm} min</b></div>` : ''}${A.ch ? `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>Dnevni izazov</span><b>${plural(A.ch, 'dan', 'dana', 'dana')}</b></div>` : ''}${team}
+  <div class="row sm" style="justify-content:space-between;margin-top:6px"><span>Najviše rada</span><b>${esc(grp.slice(0, 2).map(x => x[0]).join(', '))}</b></div>${low.length ? `<div class="row sm" style="justify-content:space-between;margin-top:6px;gap:10px"><span>Malo ili nimalo</span><b style="color:var(--warm);text-align:right">${esc(low.join(', '))}</b></div>` : ''}
+  <button class="btn sm w" id="wrimg" style="margin-top:10px">Slika ${off ? 'prošlog' : 'ovog'} tjedna</button></div>`;
+}
+function bindWeekReport() {
+  const x = $('#wrx'); if (x) x.onclick = async () => { const p = prof(); const d = new Date().getDay(); const ws0 = weekStart(new Date()); if (d === 1) ws0.setDate(ws0.getDate() - 7); p.wrSeen = dstr(ws0); await saveProf(p); render(); };
+  const i = $('#wrimg'); if (i) i.onclick = () => periodCard('week', new Date().getDay() === 1 ? 1 : 0);
+}
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -2615,7 +2698,7 @@ function teamCard() {
 }
 function teamChip() { const T = Team.st; if (!T || !T.team || !Team.data) return ''; const B = tmBoard('w'); const i = B.findIndex(x => x.m.uid === Cloud.user.id); return `<button class="tchip" id="tmchip" aria-label="Tim ${esc(T.team.name)}: ${i + 1}. mjesto">${ico('trophy', 18)}<b>${i + 1}.</b></button>`; }
 function teamBind() {
-  const o = $('#tmopen'); if (o) o.onclick = () => teamModal(); const ch = $('#tmchip'); if (ch) ch.onclick = () => teamModal();
+  const o = $('#tmopen'); if (o) o.onclick = () => teamModal(); bindPlanMode(); bindWeekReport(); const ch = $('#tmchip'); if (ch) ch.onclick = () => teamModal();
   document.querySelectorAll('[data-tacc]').forEach(b => b.onclick = async () => { try { await Team.rpc('team_respond', {p_team: b.dataset.tacc, p_accept: true}); toast('Dobrodošao u tim!'); await Team.refresh(); teamModal(); } catch (e) { Team.err(e); } });
   document.querySelectorAll('[data-tno]').forEach(b => b.onclick = async () => { try { await Team.rpc('team_respond', {p_team: b.dataset.tno, p_accept: false}); await Team.refresh(); } catch (e) { Team.err(e); } });
 }
@@ -2761,6 +2844,8 @@ function installCard() {
 /* ---------- što je novo (#25) ---------- */
 const WN_VER = '2026-12-17s';
 const WHATS_NEW = [
+  ['2026-12-17v', 'Postavke plana (⚙ u pregledu treninga ili u Uredi): drop tjedan (automatski ili ručno odabrane vježbe), jači tjedan ili lakši tjedan, 1 ili 2 tjedna, i koliko serija plan daje svakom mišiću'],
+  ['2026-12-17v', 'Tjedni izvještaj na početnoj u nedjelju i ponedjeljak: usporedba s prošlim tjednom, mišići, rekordi, kardio i mjesto u timu'],
   ['2026-12-17u', 'Drop set (D): tipka „+ Drop set” u treningu doda seriju ~20 % lakšu, bez odmora. „Imam 30 min” sad koristi drop setove na izolacijama'],
   ['2026-12-17u', 'Intenzivni tjedan (Postavke): 7 dana drop setova, pa prijedlog lakšeg tjedna'],
   ['2026-12-17u', 'Podijeli trening ili cijeli plan poveznicom: primatelj stisne „Dodaj u moje planove”'],
