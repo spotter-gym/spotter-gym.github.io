@@ -9,3 +9,6 @@ Dnevnik treninga u teretani za dvoje. Web aplikacija (PWA) na https://spotter-gy
 - `vendor/supabase.js` – Supabase JS klijent
 
 Podaci su u Supabaseu (projekt `spotter`, Frankfurt), zaštićeni pravilima pristupa (RLS).
+
+## Slike vježbi
+Dio slika vježbi preuzet je iz [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (javna domena, Unlicense).
