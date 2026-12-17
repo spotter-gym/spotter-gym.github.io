@@ -17,44 +17,36 @@ const COLORS = ['#ff5a1f', '#3d7bfd', '#2fa35a', '#b44dff', '#f2b134', '#e5484d'
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ---------- storage ---------- */
-let db = null, local = false;
 const queues = {};
 const Store = {
-  async list(col) {
-    if (local) { const all = ls.get('tl_' + col, {}); return Object.entries(all).map(([id, d]) => ({id, ...d})); }
-    const s = await db.collection(col).get();
-    return s.docs.map(d => ({id: d.id, ...d.data()}));
-  },
+  list: col => Cloud.list(col),
   put(col, id, data) {
     const key = col + '/' + id;
     const run = async () => {
-      if (local) { const all = ls.get('tl_' + col, {}); all[id] = data; ls.set('tl_' + col, all); return; }
-      try { await db.doc(key).set(data); }
-      catch (e) { if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); await db.doc(key).set(data); } else { toast(e && e.code === 'invalid_argument' && !S.isAdmin ? 'Spremanje nije uspjelo: nemaš dozvolu za uređivanje. Vlasnik ti u dijeljenju treba dati ulogu Editor.' : 'Spremanje nije uspjelo: ' + (e && e.code || 'greška')); throw e; } }
+      try { await Cloud.put(col, id, data); }
+      catch (e) { if (e && /fetch|network/i.test(e.message || '')) { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); await Cloud.put(col, id, data); } else { toast(e && e.code === '42501' ? 'Spremanje nije uspjelo: nemaš dozvolu za ovo.' : 'Spremanje nije uspjelo. Provjeri internet.'); throw e; } }
     };
     queues[key] = (queues[key] || Promise.resolve()).then(run, run);
     return queues[key];
   },
   del(col, id) {
     const key = col + '/' + id;
-    const run = async () => {
-      if (local) { const all = ls.get('tl_' + col, {}); delete all[id]; ls.set('tl_' + col, all); return; }
-      await db.doc(key).delete();
-    };
+    const run = () => Cloud.del(col, id);
     queues[key] = (queues[key] || Promise.resolve()).then(run, run);
     return queues[key];
   }
 };
+const local = false;
 
 /* ---------- state ---------- */
-const S = {isAdmin: true, me: null, profiles: [], routines: [], custom: [], workouts: [], bw: [], drafts: {}, progMode: 'mine', repMonth: 0, pid: null, tab: 'train', active: null, bodyMode: 'vol', progQ: '', progAll: false};
+const S = {isAdmin: false, basics: null, me: null, profiles: [], routines: [], custom: [], workouts: [], bw: [], drafts: {}, progMode: 'mine', repMonth: 0, pid: null, tab: 'train', active: null, bodyMode: 'vol', progQ: '', progAll: false};
 let EX = {};
 const rebuildEx = () => { EX = {}; LIB.forEach(e => EX[e.id] = e); S.custom.forEach(e => EX[e.id] = e); };
 const exName = id => EX[id] ? EX[id].n : 'Obrisana vježba';
 const prof = (pid = S.pid) => S.profiles.find(p => p.id === pid);
 const myW = (pid = S.pid) => S.workouts.filter(w => w.profile === pid).sort((a, b) => (b.start || 0) - (a.start || 0));
 const myR = () => { const t = dstr(new Date()); return S.routines.filter(r => !r.until || r.until >= t).sort((a, b) => (b.until ? 1 : 0) - (a.until ? 1 : 0) || (b.locked ? 1 : 0) - (a.locked ? 1 : 0) || (a.order || 0) - (b.order || 0)); };
-const canEditR = r => !!r && (S.isAdmin || (!r.locked && r.profile === S.pid));
+const canEditR = r => !!r && Cloud.isMine('routines', r.id, r);
 const imgOf = id => EX[id] && EX[id].img ? 'img/' + id + '_' : null;
 const isTime = id => EX[id] && EX[id].eq === 'time';
 const inc = (id, pid) => { const q = EX[id] ? EX[id].eq : 'bb'; if (q === 'bw' || q === 'time') return 0; const sm = (prof(pid || S.pid) || {}).smallStep; if (unitOf(id, pid) === 'lb') return (sm ? 2.5 : 5) * LB; return q === 'db' ? (sm ? 1 : 2) : (sm ? 1.25 : 2.5); };
@@ -72,6 +64,7 @@ const e1 = (w, r) => !w || !r ? 0 : w * (1 + Math.min(r, 15) / 30);
 const working = s => s.t !== 'w';
 
 const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)"/><circle cx="16" cy="9" r="3.2" fill="#fff"/><path d="M10.5 14.5 L16 12.6 L21.5 14.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="4" y="19" width="24" height="2.6" rx="1.3" fill="#fff"/><rect x="6" y="15.5" width="3" height="9.6" rx="1.2" fill="#fff"/><rect x="23" y="15.5" width="3" height="9.6" rx="1.2" fill="#fff"/><rect x="2.6" y="17" width="2" height="6.6" rx="1" fill="#fff"/><rect x="27.4" y="17" width="2" height="6.6" rx="1" fill="#fff"/></svg>';
+window.LOGO_SVG = LOGO;
 /* ---------- toast / modal ---------- */
 let tt;
 function toast(msg, pr) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (pr ? ' pr' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast', pr ? 3500 : 2200); }
@@ -156,40 +149,76 @@ function render() {
   { const p = prof(); document.documentElement.style.setProperty('--acc', p && p.color ? p.color : '#ff5a1f'); }
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab && !(S.active && S.active.open)));
   $('#nav').style.display = S.active && S.active.open ? 'none' : '';
-  if (!S.isAdmin && !(prof() && prof().uid === S.me)) return renderClaim();
-  if (!S.pid) return S.isAdmin ? renderOnboard() : renderClaim();
+  if (!S.pid) return renderOnboard();
   if (S.active && S.active.open) return renderActive();
   ({train: renderTrain, hist: renderHist, body: renderBody, prog: renderProg})[S.tab]();
   bindTop();
 }
 
 /* ---------- onboarding / profiles ---------- */
-function renderClaim() {
-  $('#nav').style.display = 'none';
-  const free = S.profiles.filter(p => !p.uid && !p.admin);
-  $('#app').innerHTML = `<div class="wrap" style="padding-top:40px"><div style="margin-bottom:14px">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}</div><h1 class="cond" style="font-size:44px;line-height:1;margin:0 0 10px">Dobrodošao u Spotter</h1>
-  ${S.canWrite === false ? '<p class="mut">Možeš gledati Spotter, ali ne i spremati treninge. Zamoli vlasnika da ti u dijeljenju (Share) promijeni ulogu u <b>Editor</b>, pa otvori Spotter ponovno.</p>' : !S.me ? '<p class="mut">Ne mogu prepoznati tvoj Claude račun. Provjeri jesi li prijavljen pa otvori Spotter ponovno.</p>' : free.length ? `<p class="mut">Koji profil je tvoj? Kad ga odabereš, bit će povezan s tvojim Claude računom i samo ćeš ti upisivati treninge u njega.</p><div class="menu">${free.map(p => `<button data-cl="${esc(p.id)}"><span class="dot" style="display:inline-block;margin-right:8px;background:${esc(p.color)}"></span>${esc(p.name)}</button>`).join('')}</div>` : '<p class="mut">Još nema slobodnog profila za tebe. Zamoli vlasnika Spottera da ti napravi profil, pa otvori ponovno.</p>'}</div>`;
-  document.querySelectorAll('[data-cl]').forEach(x => x.onclick = () => { const p = S.profiles.find(y => y.id === x.dataset.cl); confirmBox('Ovo je tvoj profil?', 'Profil ' + p.name + ' bit će povezan s tvojim računom.', 'Da, moj je', async () => { p.uid = S.me; await saveProf(p); selectProfile(p.id); toast('Bok ' + p.name + '!'); }); });
+const OB = {step: 1, name: '', sex: '', birth: '', height: '', weight: '', exp: '', goal: '', days: 3};
+const SEXN = {m: 'Muško', f: 'Žensko'}, EXPN = {beg: 'Početnik (do 1 godine)', mid: 'Srednje (1–3 godine)', adv: 'Napredno (3+ godine)'}, GOALN = {mass: 'Mišićna masa', str: 'Snaga', cut: 'Gubitak masnoće', keep: 'Održavanje'};
+const ageOf = b => { if (!b) return null; const d = pdate(b), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--; return a; };
+function obSeg(k, opts) { return `<div class="seg" style="flex-wrap:wrap">${opts.map(([v, l]) => `<button type="button" data-ob="${k}" data-v="${v}" class="${String(OB[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
+function basicsFields(o) {
+  return `<label class="sm mut">Spol</label>${obSeg('sex', [['m', 'Muško'], ['f', 'Žensko']])}
+  <label class="sm mut" for="obb">Datum rođenja</label><input class="in" id="obb" type="date" max="${dstr(new Date())}" value="${esc(o.birth || '')}"><div style="height:10px"></div>
+  <div class="row"><div style="flex:1"><label class="sm mut" for="obh">Visina (cm)</label><input class="in" id="obh" inputmode="decimal" value="${esc(o.height || '')}"></div>
+  <div style="flex:1"><label class="sm mut" for="obw">Kilaža (kg)</label><input class="in" id="obw" inputmode="decimal" value="${esc(o.weight || '')}"></div></div>`;
+}
+function readBasics() {
+  const g = id => document.getElementById(id);
+  if (g('obb')) OB.birth = g('obb').value; if (g('obh')) OB.height = g('obh').value; if (g('obw')) OB.weight = g('obw').value;
+  const h = num(OB.height), w = num(OB.weight), a = ageOf(OB.birth);
+  if (OB.height && (h == null || h < 100 || h > 250)) return 'Visina izgleda pogrešno (cm).';
+  if (OB.weight && (w == null || w < 30 || w > 300)) return 'Kilaža izgleda pogrešno (kg).';
+  if (OB.birth && (a == null || a < 13 || a > 100)) return 'Datum rođenja izgleda pogrešno.';
+  return null;
 }
 function renderOnboard() {
   $('#nav').style.display = 'none';
-  $('#app').innerHTML = `<div class="wrap" style="padding-top:40px"><div style="margin-bottom:14px">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}</div><h1 class="cond" style="font-size:48px;line-height:1;margin:0 0 4px">Spotter</h1><p class="cond" style="color:var(--acc);margin:0 0 12px;font-size:18px;letter-spacing:1px">DNEVNIK TRENINGA ZA DVOJE</p><p class="mut">Napravi svoj profil. Dobit ćeš plan od 3 dana (ponedjeljak, srijeda, petak) koji poslije možeš mijenjati. Profil za kuma dodaješ kasnije preko gumba s imenom gore desno.</p>
-  <div class="card"><label class="sm mut" for="pn">Ime</label><input class="in" id="pn" value="Manuel" maxlength="30"><div style="height:12px"></div><button class="btn p w" id="pc">Kreni</button></div>
-  ${local ? '<p class="xs mut">Spremanje na Claude račun trenutno nije dostupno, pa se podaci spremaju samo u ovom pregledniku.</p>' : ''}</div>`;
-  $('#pc').onclick = () => createProfile($('#pn').value.trim() || 'Ja');
+  const dots = `<div class="row" style="gap:6px;margin:0 0 14px">${[1, 2, 3].map(i => `<span style="flex:1;height:4px;border-radius:2px;background:${i <= OB.step ? 'var(--acc)' : 'var(--line)'}"></span>`).join('')}</div>`;
+  const head = `<div class="wrap" style="padding-top:30px"><div style="margin-bottom:10px">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}</div>${dots}`;
+  let body = '';
+  if (OB.step === 1) body = `<h1 class="cond" style="font-size:40px;line-height:1;margin:0 0 8px">Dobrodošao u Spotter</h1><p class="mut">Kako da te zovemo? Nadimak vidi i partner s kojim se povežeš.</p>
+    <div class="card"><label class="sm mut" for="obn">Nadimak / ime</label><input class="in" id="obn" maxlength="30" value="${esc(OB.name)}" autocomplete="nickname"><div style="height:12px"></div><button class="btn p w" id="obnext">Dalje</button></div>`;
+  if (OB.step === 2) body = `<h1 class="cond" style="font-size:36px;line-height:1;margin:0 0 8px">Osnovni podaci</h1><p class="mut">Služe za usporedbu snage, procjene i graf kilaže. Vidiš ih samo ti, osim ako ih kasnije ne odlučiš pokazati partneru.</p>
+    <div class="card">${basicsFields(OB)}<div style="height:12px"></div><button class="btn p w" id="obnext">Dalje</button><div style="height:8px"></div><div class="row"><button class="btn sm" id="obback" style="flex:1">Natrag</button><button class="btn sm" id="obskip" style="flex:1">Preskoči</button></div></div>`;
+  if (OB.step === 3) body = `<h1 class="cond" style="font-size:36px;line-height:1;margin:0 0 8px">Tvoj trening</h1><p class="mut">Prema ovome dobiješ početni plan. Kasnije ga možeš mijenjati kako god želiš.</p>
+    <div class="card"><label class="sm mut">Iskustvo</label>${obSeg('exp', [['beg', 'Početnik'], ['mid', 'Srednje'], ['adv', 'Napredno']])}
+    <p class="xs mut" style="margin:-6px 0 12px">Početnik: do 1 godine · Srednje: 1–3 godine · Napredno: 3+ godine</p>
+    <label class="sm mut">Cilj</label>${obSeg('goal', [['mass', 'Masa'], ['str', 'Snaga'], ['cut', 'Gubitak masnoće'], ['keep', 'Održavanje']])}
+    <label class="sm mut">Dana treninga tjedno</label>${obSeg('days', [[2, '2'], [3, '3'], [4, '4'], [5, '5']])}
+    <button class="btn p w" id="obnext">Napravi moj plan</button><div style="height:8px"></div><button class="btn sm w" id="obback">Natrag</button></div>`;
+  $('#app').innerHTML = head + body + `<p class="xs mut" style="text-align:center"><a href="#" id="oblo" style="color:var(--mut)">Odjava</a></p></div>`;
+  const g = id => document.getElementById(id);
+  document.querySelectorAll('[data-ob]').forEach(b => b.onclick = () => { readBasics(); const k = b.dataset.ob; OB[k] = k === 'days' ? Number(b.dataset.v) : b.dataset.v; renderOnboard(); });
+  g('oblo').onclick = e => { e.preventDefault(); Cloud.signOut(); };
+  if (g('obback')) g('obback').onclick = () => { readBasics(); OB.step--; renderOnboard(); };
+  if (g('obskip')) g('obskip').onclick = () => { OB.sex = OB.birth = OB.height = OB.weight = ''; OB.step = 3; renderOnboard(); };
+  g('obnext').onclick = async () => {
+    if (OB.step === 1) { OB.name = g('obn').value.trim(); if (!OB.name) { toast('Upiši nadimak'); return; } OB.step = 2; return renderOnboard(); }
+    if (OB.step === 2) { const er = readBasics(); if (er) { toast(er); return; } OB.step = 3; return renderOnboard(); }
+    if (!OB.exp || !OB.goal) { toast('Odaberi iskustvo i cilj'); return; }
+    g('obnext').disabled = true;
+    try { await createProfile(OB.name); } catch (e) { g('obnext').disabled = false; }
+  };
 }
+function basicsObj(o) { const b = {}; if (o.sex) b.sex = o.sex; if (o.birth) b.birth = o.birth; if (num(o.height) != null) b.height = num(o.height); return b; }
 async function createProfile(name) {
   const id = 'p_' + uid();
-  const p = {name, color: COLORS[S.profiles.length % COLORS.length], created: Date.now(), order: S.profiles.length, notes: {}, unit: 'kg', dbLb: false, statU: 'kg'};
-  S.profiles.push({id, ...p});
+  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, goal: OB.goal, days: OB.days, shareBasics: false};
   await Store.put('profiles', id, p);
-  if (!S.profiles.some(x => x.admin)) { p.admin = true; S.profiles[S.profiles.length - 1].admin = true; await Store.put('profiles', id, p); }
-  if (!S.routines.length) for (let i = 0; i < TEMPLATE.length; i++) {
-    const t = TEMPLATE[i], rid = 'r_' + uid();
-    const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: JSON.parse(JSON.stringify(t.items))};
+  S.profiles.push({id, ...p});
+  S.basics = basicsObj(OB); await Store.put('private', id, S.basics);
+  if (num(OB.weight) != null) { const bid = 'b_' + uid(), o = {profile: id, kg: num(OB.weight), t: Date.now()}; S.bw.push({id: bid, ...o}); await Store.put('bodyweight', bid, o); }
+  const plan = buildPlan(OB.days, OB.exp, OB.goal);
+  for (let i = 0; i < plan.length; i++) {
+    const t = plan[i], rid = 'r_' + uid();
+    const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: t.items};
     S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r);
   }
-  selectProfile(id); closeModal(); toast('Profil ' + name + ' je spreman'); unitsModal(true);
+  selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); unitsModal(true);
 }
 function unitsModal(first) {
   const p = prof(); if (!p) return;
@@ -207,26 +236,55 @@ function unitsModal(first) {
   modal(first ? 'Jedinice' : 'Jedinice i korak kile', body(), b => mount(document));
 }
 function selectProfile(id) { S.pid = id; ls.set('tl_pid', id); S.active = null; const d = S.drafts[id]; if (d && d.entries) { S.active = d; S.active.open = false; } render(); }
+function partnerProf() { return Cloud.partner ? S.profiles.find(p => Cloud.owners['profiles/' + p.id] === Cloud.partner) : null; }
+function basicsModal() {
+  const b0 = S.basics || {}; Object.assign(OB, {sex: b0.sex || '', birth: b0.birth || '', height: b0.height != null ? String(b0.height).replace('.', ',') : '', weight: ''});
+  const body = () => `${basicsFields(OB).replace(/<div style="flex:1"><label class="sm mut" for="obw">[\s\S]*?<\/div><\/div>$/, '</div>')}<p class="xs mut">Kilažu upisuješ u kartici Tijelo kao mjerenje.</p><button class="btn p w" id="bsv">Spremi</button>`;
+  const mount = () => {
+    document.querySelectorAll('[data-ob]').forEach(x => x.onclick = () => { readBasics(); OB[x.dataset.ob] = x.dataset.v; $('#mb').innerHTML = body(); mount(); });
+    $('#bsv').onclick = async () => { const er = readBasics(); if (er) { toast(er); return; } S.basics = basicsObj(OB); await Store.put('private', S.pid, S.basics); closeModal(); toast('Spremljeno'); };
+  };
+  modal('Osnovni podaci', body(), mount);
+}
+function partnerModal() {
+  const pp = partnerProf();
+  if (Cloud.partner) return modal('Partner', `<p>Povezan si s <b>${esc(pp ? pp.name : 'partnerom')}</b>.</p>
+    <p class="sm mut">Partner vidi tvoje treninge, rutine i nadimak, može upisivati i uređivati treninge, ali ne i brisati. Vagu ne vidi${prof().shareBasics ? '' : ', a ni osnovne podatke'}.</p>
+    ${S.partnerBasics ? `<div class="card sm">${[S.partnerBasics.sex ? SEXN[S.partnerBasics.sex] : '', ageOf(S.partnerBasics.birth) != null ? ageOf(S.partnerBasics.birth) + ' god.' : '', S.partnerBasics.height ? fmt(S.partnerBasics.height) + ' cm' : ''].filter(Boolean).join(' · ') || 'Nema osnovnih podataka'}</div>` : ''}
+    <button class="btn d w" id="pun">Prekini vezu</button>`, b => {
+      b.querySelector('#pun').onclick = () => confirmBox('Prekinuti vezu?', 'Više nećete vidjeti treninge jedan drugoga. Svatko zadržava svoje podatke. Vezu možete ponovno napraviti novim kodom.', 'Prekini', async () => { try { await Cloud.unlink(); location.reload(); } catch (e) { toast('Nije uspjelo, pokušaj ponovno'); } }, true);
+    });
+  modal('Poveži partnera', `<p class="sm mut">Povezani partneri vide treninge i rutine jedan drugoga i mogu upisivati zajednički trening. Vagu i osnovne podatke partner ne vidi, osim ako to sam ne uključiš.</p>
+    <div class="card"><b>Imam kod od partnera</b><div class="row" style="margin-top:8px"><input class="in" id="pcode" maxlength="6" placeholder="npr. K7M2QX" style="flex:1;text-transform:uppercase;letter-spacing:2px" autocomplete="off"><button class="btn p" id="pred">Poveži</button></div></div>
+    <div class="card"><b>Partner nema kod</b><p class="sm mut" style="margin:4px 0 8px">Napravi kod i pošalji ga partneru. Vrijedi 24 sata.</p><div id="pout"></div><button class="btn w" id="pmk">Napravi kod</button></div>`, b => {
+    b.querySelector('#pmk').onclick = async () => { try { const c = await Cloud.makeCode(); b.querySelector('#pout').innerHTML = `<div class="cond" style="font-size:40px;letter-spacing:6px;text-align:center;margin:4px 0 10px">${esc(c)}</div>`; b.querySelector('#pmk').textContent = 'Podijeli kod'; b.querySelector('#pmk').onclick = async () => { const t = 'Poveži se sa mnom u Spotteru: ' + APP_URL + ' · kod: ' + c; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); toast('Kopirano'); } } catch (e) {} }; } catch (e) { toast('Nije uspjelo, pokušaj ponovno'); } };
+    b.querySelector('#pred').onclick = async () => { const c = b.querySelector('#pcode').value.trim().toUpperCase(); if (c.length !== 6) { toast('Kod ima 6 znakova'); return; } try { await Cloud.redeem(c); toast('Povezano!'); setTimeout(() => location.reload(), 600); } catch (e) { const m = (e && e.message) || ''; toast(/own_code/.test(m) ? 'To je tvoj kod. Pošalji ga partneru.' : /invalid_code/.test(m) ? 'Kod ne postoji ili je istekao' : 'Nije uspjelo, pokušaj ponovno'); } };
+  });
+}
 function profileMenu() {
-  const items = S.profiles.sort((a, b) => (a.order || 0) - (b.order || 0)).filter(p => S.isAdmin || p.id === S.pid).map(p => `<button data-p="${esc(p.id)}"><span class="dot" style="display:inline-block;margin-right:8px;background:${esc(p.color)}"></span>${esc(p.name)}${p.id === S.pid ? ' · aktivan' : ''}</button>`).join('');
-  modal('Profili', `<div class="menu">${items}</div><div style="height:12px"></div>
-  ${S.isAdmin ? `<div class="card"><label class="sm mut" for="np">Novi profil (npr. Kum)</label><div class="row"><input class="in" id="np" maxlength="30" placeholder="Ime" style="flex:1"><button class="btn p" id="npc">Dodaj</button></div><p class="xs mut" style="margin:8px 0 0">Svi profili koriste iste rutine, a svaki ima svoju povijest, kile i levele. Kad podijeliš Spotter, nova osoba pri prvom otvaranju odabere profil koji još nema vlasnika.</p></div>${S.profiles.filter(p => p.uid).map(p => `<div class="row xs mut" style="margin:-4px 0 8px"><span style="flex:1">${esc(p.name)} je povezan s računom</span><button class="btn sm" data-unl="${esc(p.id)}">Odspoji</button></div>`).join('')}` : ''}
-  <div class="row"><button class="btn sm" id="dblb">Bučice: ${prof().dbLb ? 'lb' : 'kg'}</button><button class="btn sm" id="unitsb">Jedinice</button><button class="btn sm" id="chtg">Dnevni izazov: ${prof().chOn ? 'uključen' : 'isključen'}</button><button class="btn sm" id="ren">Preimenuj aktivni</button><button class="btn sm" id="tools">Pločice i zagrijavanje</button><button class="btn sm" id="bak">Kopiraj sigurnosnu kopiju</button></div>`, b => {
-    b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { if (S.active && S.active.open) { toast('Prvo završi trening'); return; } closeModal(); selectProfile(x.dataset.p); });
-    b.querySelectorAll('[data-unl]').forEach(x => x.onclick = () => confirmBox('Odspojiti profil?', 'Osoba koja koristi ovaj profil morat će ga ponovno odabrati pri sljedećem otvaranju.', 'Odspoji', async () => { const p = S.profiles.find(y => y.id === x.dataset.unl); delete p.uid; await saveProf(p); closeModal(); toast('Profil odspojen'); }));
-    const npc = b.querySelector('#npc'); if (npc) npc.onclick = () => { const n = b.querySelector('#np').value.trim(); if (!n) return; if (S.active && S.active.open) { toast('Prvo završi trening'); return; } createProfile(n); };
-    b.querySelector('#ren').onclick = () => modal('Preimenuj profil', `<input class="in" id="rn" maxlength="30" value="${esc(prof().name)}"><div style="height:10px"></div><button class="btn p w" id="rs">Spremi</button>`, bb => bb.querySelector('#rs').onclick = async () => { const p = prof(); p.name = bb.querySelector('#rn').value.trim() || p.name; const {id, ...d} = p; await Store.put('profiles', id, d); closeModal(); render(); });
+  const p = prof(), pp = partnerProf();
+  modal('Profil', `<div class="row" style="margin-bottom:12px"><span class="dot" style="background:${esc(p.color)}"></span><b style="flex:1">${esc(p.name)}</b><span class="xs mut">${esc(Cloud.user.email || '')}</span></div>
+  <div class="menu"><button id="ptn">${Cloud.partner ? 'Partner: ' + esc(pp ? pp.name : 'povezan') : 'Poveži partnera'}</button><button id="bas">Osnovni podaci</button></div>
+  ${Cloud.partner ? `<label class="row sm" style="margin:10px 0;gap:8px"><input type="checkbox" id="shb" ${p.shareBasics ? 'checked' : ''}> Partner smije vidjeti moje osnovne podatke (spol, dob, visina)</label>` : ''}
+  <div style="height:8px"></div>
+  <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="dblb">Bučice: ${p.dbLb ? 'lb' : 'kg'}</button><button class="btn sm" id="unitsb">Jedinice</button><button class="btn sm" id="chtg">Dnevni izazov: ${p.chOn ? 'uključen' : 'isključen'}</button><button class="btn sm" id="ren">Promijeni nadimak</button><button class="btn sm" id="tools">Pločice i zagrijavanje</button><button class="btn sm" id="bak">Preuzmi sigurnosnu kopiju</button></div>
+  <div style="height:14px"></div><button class="btn sm w" id="lgo">Odjava</button>`, b => {
+    b.querySelector('#ptn').onclick = () => partnerModal();
+    b.querySelector('#bas').onclick = () => basicsModal();
+    const shb = b.querySelector('#shb'); if (shb) shb.onchange = async () => { p.shareBasics = shb.checked; await saveProf(p); toast(p.shareBasics ? 'Partner sad vidi osnovne podatke' : 'Osnovni podaci su sad samo tvoji'); };
+    b.querySelector('#ren').onclick = () => modal('Promijeni nadimak', `<input class="in" id="rn" maxlength="30" value="${esc(p.name)}"><div style="height:10px"></div><button class="btn p w" id="rs">Spremi</button>`, bb => bb.querySelector('#rs').onclick = async () => { p.name = bb.querySelector('#rn').value.trim() || p.name; await saveProf(p); closeModal(); render(); });
     b.querySelector('#tools').onclick = () => toolsModal();
     b.querySelector('#unitsb').onclick = () => unitsModal(false);
-    b.querySelector('#chtg').onclick = async () => { const p = prof(); p.chOn = !p.chOn; if (p.chOn && !p.chStart) p.chStart = new Date(new Date().toDateString()).getTime(); await saveProf(p); toast(p.chOn ? 'Dnevni izazov uključen (uto, čet, sub)' : 'Dnevni izazov isključen'); closeModal(); render(); };
-    b.querySelector('#dblb').onclick = async () => { const p = prof(); p.dbLb = !p.dbLb; await saveProf(p); toast(p.dbLb ? 'Bučice se sad upisuju u lb' : 'Bučice se sad upisuju u kg'); closeModal(); render(); };
-    b.querySelector('#bak').onclick = async () => { const data = JSON.stringify({profiles: S.profiles, routines: S.routines, custom: S.custom, workouts: S.workouts}); try { await navigator.clipboard.writeText(data); toast('Kopija je u međuspremniku'); } catch (e) { toast('Kopiranje nije dopušteno u ovom pregledniku'); } };
+    b.querySelector('#chtg').onclick = async () => { p.chOn = !p.chOn; if (p.chOn && !p.chStart) p.chStart = new Date(new Date().toDateString()).getTime(); await saveProf(p); toast(p.chOn ? 'Dnevni izazov uključen (uto, čet, sub)' : 'Dnevni izazov isključen'); closeModal(); render(); };
+    b.querySelector('#dblb').onclick = async () => { p.dbLb = !p.dbLb; await saveProf(p); toast(p.dbLb ? 'Bučice se sad upisuju u lb' : 'Bučice se sad upisuju u kg'); closeModal(); render(); };
+    b.querySelector('#bak').onclick = () => { const mine = (c, x) => Cloud.isMine(c, x.id, x); const data = JSON.stringify({exported: new Date().toISOString(), profiles: S.profiles.filter(x => mine('profiles', x)), basics: S.basics, routines: S.routines.filter(x => mine('routines', x)), custom: S.custom.filter(x => mine('exercises', x)), workouts: S.workouts.filter(x => mine('workouts', x)), bodyweight: S.bw}, null, 1); Downloads.save({filename: 'spotter-kopija-' + dstr(new Date()) + '.json', data: new Blob([data], {type: 'application/json'})}); };
+    b.querySelector('#lgo').onclick = () => confirmBox('Odjaviti se?', 'Podaci ostaju spremljeni na tvom računu.', 'Odjava', () => Cloud.signOut());
   });
 }
 
 /* ---------- Trening tab ---------- */
 const MAIN_F = 'Glavni treninzi';
-const folderOf = r => r.folder || (r.locked ? MAIN_F : 'Moje rutine');
+const folderOf = r => !Cloud.isMine('routines', r.id, r) ? 'Od partnera: ' + ((partnerProf() || {}).name || '') : r.folder || (r.locked ? MAIN_F : 'Moje rutine');
 function foldOpen(k, st) { st = st || ls.get('tl_fold', {}) || {}; if (k in st) return !!st[k]; return k === '★ Favoriti' || k === MAIN_F; }
 function folderView(rs, card) {
   const fav = new Set((prof() || {}).fav || []); const groups = {};
@@ -752,10 +810,10 @@ function workoutDetail(w) {
   const d = new Date(w.start);
   modal(w.name, `<p class="sm mut">${d.toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · ${Math.round(((w.end || w.start) - w.start) / 60000)} min</p>
   ${w.entries.map(e => `<div class="card"><b>${esc(exName(e.ex))}</b><div class="sm" style="margin-top:4px">${e.sets.map(s => `<span style="display:inline-block;margin:2px 8px 2px 0;${s.t === 'w' ? 'color:var(--mut)' : s.t === 'f' ? 'color:var(--fail);font-weight:700' : ''}">${s.t === 'w' ? 'W ' : s.t === 'f' ? 'F ' : ''}${isTime(e.ex) ? s.r + ' s' : (s.w ? fmt(s.w) + ' kg × ' : '') + s.r}${s.pr ? ' <b style="color:var(--acc)">PR</b>' : ''}</span>`).join('')}</div></div>`).join('')}
-  <button class="btn p w" id="wcard">Slika treninga za dijeljenje</button><div style="height:8px"></div><div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button><button class="btn d" id="wdl" style="flex:1">Obriši</button></div>`, b => {
+  <button class="btn p w" id="wcard">Slika treninga za dijeljenje</button><div style="height:8px"></div><div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button>${Cloud.isMine('workouts', w.id, w) ? '<button class="btn d" id="wdl" style="flex:1">Obriši</button>' : ''}</div>`, b => {
     b.querySelector('#wcard').onclick = () => workoutCard(w);
     b.querySelector('#wed').onclick = () => { if (S.active) { toast('Prvo završi trening u tijeku'); return; } closeModal(); S.active = {id: w.id, profile: w.profile, routine: w.routine, name: w.name, start: w.start, end: w.end, open: true, editing: true, entries: w.entries.map(e => ({ex: e.ex, item: null, sets: e.sets.map(s => Object.assign({}, s, {done: true}))}))}; render(); window.scrollTo(0, 0); };
-    b.querySelector('#wdl').onclick = () => confirmBox('Obriši trening?', 'Ovo se ne može poništiti.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w.id); await Store.del('workouts', w.id); render(); }, true);
+    if (b.querySelector('#wdl')) b.querySelector('#wdl').onclick = () => confirmBox('Obriši trening?', 'Ovo se ne može poništiti.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w.id); await Store.del('workouts', w.id); render(); }, true);
   });
 }
 
@@ -802,8 +860,9 @@ function renderProg() {
   const ids = S.progAll ? Object.keys(EX) : Object.keys(done);
   const q = S.progQ.toLowerCase();
   const list = ids.filter(id => !q || exName(id).toLowerCase().includes(q)).sort((a, b) => (done[b] ? done[b].last : 0) - (done[a] ? done[a].last : 0) || exName(a).localeCompare(exName(b))).map(id => { const b = bestOf(id); return `<button class="pick" data-x="${esc(id)}">${EX[id] && EX[id].img ? `<span class="thumb"><img src="img/${esc(id)}_1.jpg" alt="" loading="lazy"></span>` : '<span class="thumb"></span>'}<span style="flex:1"><b>${esc(exName(id))}</b><br><span class="xs mut">${done[id] ? done[id].n + '× odrađeno · zadnje ' + relDay(done[id].last) : 'još nije odrađeno'}</span></span><span class="num" style="font-size:20px">${b.e1 ? fmt(b.e1) : ''}<span class="xs mut" style="display:block;font-family:Barlow;font-weight:400">${b.e1 ? 'proc. max' : ''}</span></span></button>`; }).join('');
-  const modeSeg = `<div class="seg"><button data-pm="mine" class="${S.progMode === 'mine' ? 'on' : ''}">Vježbe</button><button data-pm="ai" class="${S.progMode === 'ai' ? 'on' : ''}">Pitaj Claudea</button><button data-pm="cmp" class="${S.progMode === 'cmp' ? 'on' : ''}">Usporedba</button></div>`;
-  if (S.progMode === 'ai') { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${aiCard()}</div>`; bindPm(); bindAi(); return; }
+  const modeSeg = `<div class="seg"><button data-pm="mine" class="${S.progMode === 'mine' ? 'on' : ''}">Vježbe</button><button data-pm="cmp" class="${S.progMode === 'cmp' ? 'on' : ''}">Usporedba</button></div>`;
+  if (S.progMode === 'ai') S.progMode = 'mine';
+  if (false) { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${aiCard()}</div>`; bindPm(); bindAi(); return; }
   if (S.progMode === 'cmp') { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${compareCard()}</div>`; bindPm(); return; }
   $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${strengthCard()}<input class="in" id="pq2" placeholder="Traži vježbu" value="${esc(S.progQ)}"><div class="seg" style="margin-top:10px"><button data-pa="0" class="${!S.progAll ? 'on' : ''}">Moje vježbe</button><button data-pa="1" class="${S.progAll ? 'on' : ''}">Sve vježbe</button></div>${list || '<div class="empty">Ovdje će se pojaviti vježbe nakon prvog treninga.</div>'}</div>`;
   bindPm();
@@ -984,9 +1043,8 @@ function bwCard() {
   return `<div class="card"><div class="row"><b style="flex:1">Tijelo i vaga</b>${last ? `<span class="xs mut">zadnje: ${fmtD(last.t)}</span>` : ''}</div>
   ${tiles ? `<div class="stats" style="margin-top:10px">${tiles}</div><p class="xs mut" style="margin:-4px 0 8px">Promjena u odnosu na mjerenje od prije otprilike mjesec dana. Tapni vrijednost za graf.</p>` : '<p class="sm mut">Još nema mjerenja.</p>'}
   ${series.length > 1 ? `<b class="sm">${esc(metN)}</b><div class="fig" id="bwc" style="height:160px;margin-top:4px"></div>` : ''}
-  <div class="row" style="margin-top:10px"><button class="btn p" id="bwphoto" style="flex:1">Učitaj s fotke vage</button><button class="btn" id="bwman" style="flex:1">Upiši ručno</button></div>
-  <input type="file" id="bwfile" accept="image/*" multiple hidden>
-  <p class="xs mut" style="margin:8px 0 0">Napravi screenshot izvještaja u Mi Fitnessu (može i 2–3 slike da se vide sve vrijednosti) i odaberi ga. Claude pročita brojeve, a ti ih provjeriš prije spremanja. Kućne vage s mjerenjem masti nisu precizne u apsolutnim brojevima, ali dobro pokazuju trend. Važi se ujutro, natašte, na isti način.</p>
+  <div class="row" style="margin-top:10px"><button class="btn p" id="bwman" style="flex:1">Upiši mjerenje</button></div>
+  <p class="xs mut" style="margin:8px 0 0">Kućne vage s mjerenjem masti nisu precizne u apsolutnim brojevima, ali dobro pokazuju trend. Važi se ujutro, natašte, na isti način.</p>
   ${l.length ? `<details style="margin-top:6px"><summary class="sm mut">Sva mjerenja (${l.length})</summary>${l.slice().reverse().map(b => `<div class="row" style="padding:4px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${fmtD(b.t)} ${new Date(b.t).getFullYear()}<br><span class="xs mut">${[b.fatPct != null ? fmt(b.fatPct) + '% masti' : '', b.muscleKg != null ? fmt(b.muscleKg) + ' kg mišića' : ''].filter(Boolean).join(' · ')}</span></span><b>${b.kg != null ? fmt(b.kg) + ' kg' : ''}</b><button class="btn sm" data-bwe="${esc(b.id)}" aria-label="Uredi">✎</button><button class="btn sm d" data-bwd="${esc(b.id)}" aria-label="Obriši">×</button></div>`).join('')}</details>` : ''}</div>`;
 }
 function bwForm(pre, editId) {
@@ -1032,8 +1090,6 @@ async function readScale(files) {
 function bindBw() {
   const g = id => document.getElementById(id); if (!g('bwman')) return;
   g('bwman').onclick = () => bwForm(null);
-  g('bwphoto').onclick = () => g('bwfile').click();
-  g('bwfile').onchange = e => { const f = e.target.files; if (f && f.length) readScale(f); e.target.value = ''; };
   document.querySelectorAll('[data-bm2]').forEach(b => b.onclick = () => { S.bwMetric = b.dataset.bm2; render(); });
   document.querySelectorAll('[data-bwd]').forEach(b => b.onclick = () => confirmBox('Obriši mjerenje?', 'Ovo se ne može poništiti.', 'Obriši', async () => { S.bw = S.bw.filter(x => x.id !== b.dataset.bwd); await Store.del('bodyweight', b.dataset.bwd); render(); }, true));
   document.querySelectorAll('[data-bwe]').forEach(b => b.onclick = () => { const x = S.bw.find(y => y.id === b.dataset.bwe); if (x) bwForm(x, x.id); });
@@ -1356,7 +1412,7 @@ function bindCh() {
 /* ---------- partner start ---------- */
 function pickPartner(cb) {
   const others = S.profiles.filter(p => p.id !== S.pid);
-  if (!others.length) { toast('Prvo dodaj profil za kuma (tapni svoje ime gore desno)'); return; }
+  if (!others.length) { toast('Prvo poveži partnera (tapni svoje ime gore desno)'); return; }
   if (others.length === 1) { cb(others[0].id); return; }
   modal('S kim treniraš?', `<div class="menu">${others.map(p => `<button data-pp="${esc(p.id)}"><span class="dot" style="display:inline-block;margin-right:8px;background:${esc(p.color)}"></span>${esc(p.name)}</button>`).join('')}</div>`, b => b.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => { closeModal(); cb(x.dataset.pp); }));
 }
@@ -1423,28 +1479,31 @@ function extraDayModal() {
   document.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); fix(); }, 120)); fix(); }
 /* ---------- boot ---------- */
 async function load() {
-  const [p, r, c, w, d, bw] = await Promise.all(['profiles', 'routines', 'exercises', 'workouts', 'drafts', 'bodyweight'].map(x => Store.list(x)));
-  S.bw = bw;
+  const [p, r, c, w, d, bw, pv] = await Promise.all(['profiles', 'routines', 'exercises', 'workouts', 'drafts', 'bodyweight', 'private'].map(x => Store.list(x)));
   S.profiles = p; S.routines = r; S.custom = c; S.workouts = w;
+  S.bw = bw.filter(x => Cloud.isMine('bodyweight', x.id, x));
   d.forEach(x => { try { S.drafts[x.id] = JSON.parse(x.draft); } catch (e) {} });
-  S.profiles.forEach(pp => { if (!S.drafts[pp.id]) { const l = ls.get('tl_draft_' + pp.id, null); if (l && l.entries) S.drafts[pp.id] = l; } });
+  const mine = p.find(x => Cloud.owners['profiles/' + x.id] === Cloud.user.id);
+  S.pid = mine ? mine.id : null; S.me = Cloud.user.id;
+  const strip = o => { if (!o) return null; const {id, ...rest} = o; return rest; };
+  S.basics = mine ? strip(pv.find(x => x.id === mine.id)) || {} : null;
+  const pp = partnerProf(); S.partnerBasics = pp ? strip(pv.find(x => x.id === pp.id)) : null;
+  if (mine && pp && pp.color === mine.color) pp.color = COLORS.find(x => x !== mine.color);
+  if (mine && !S.drafts[mine.id]) { const l = ls.get('tl_draft_' + mine.id, null); if (l && l.entries) S.drafts[mine.id] = l; }
   rebuildEx();
-  const saved = ls.get('tl_pid', null);
-  S.pid = S.profiles.find(x => x.id === saved) ? saved : (S.profiles[0] ? S.profiles[0].id : null);
-  if (!S.isAdmin) { const mine = S.profiles.find(x => x.uid && x.uid === S.me); S.pid = mine ? mine.id : null; }
   S.tab = ls.get('tl_tab', 'train'); S.bodyMode = ls.get('tl_bm', 'vol');
   if (S.pid && S.drafts[S.pid] && S.drafts[S.pid].entries) { S.active = S.drafts[S.pid]; S.active.open = false; }
   render();
 }
 async function boot() {
-  let got = null;
-  if (window.claude && window.claude.use) {
-    got = await Promise.race([window.claude.use('db').catch(() => null), new Promise(r => setTimeout(() => r('timeout'), 10000))]);
-  }
-  if (got && got !== 'timeout') db = got; else { local = true; if (got === 'timeout' || (window.claude && window.claude.use)) toast('Spremanje na Claude račun nije dostupno. Podaci se spremaju samo u ovom pregledniku.'); }
-  if (!local) { try { const u = await window.claude.use('user'); if (u) { S.isAdmin = !!(await u.isOwner()); try { S.me = await u.id(); } catch (e) { S.me = null; } try { S.canWrite = await u.can('data.write'); } catch (e) { S.canWrite = null; } } else S.isAdmin = false; } catch (e) { S.isAdmin = false; } }
-  try { await load(); }
-  catch (e) { if (!local) { local = true; S.isAdmin = true; toast('Ne mogu dohvatiti podatke s računa, koristim lokalno spremanje'); await load(); } else throw e; }
+  const {data: {session}} = await Cloud.sb.auth.getSession();
+  if (!session) return renderAuth('in');
+  Cloud.user = session.user;
+  if (/[?&]reset=1/.test(location.search)) return renderAuth('newpw');
+  if (location.hash && /access_token|type=/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  try { await Cloud.loadPartner(); await load(); }
+  catch (e) { $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
+  Cloud.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
   setInterval(() => { if (S.active && S.active.open && !S.active.editing) { const t = document.querySelector('.wohd .tt span'); if (t) t.textContent = Math.floor((Date.now() - S.active.start) / 60000) + ' min · ' + S.active.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) + ' serija gotovo'; } }, 30000);
 }
 boot();

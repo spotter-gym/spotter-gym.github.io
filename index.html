@@ -2,9 +2,15 @@
 <html lang="hr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0d0f">
+<meta name="description" content="Spotter: dnevnik treninga u teretani za dvoje">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Spotter</title>
-<meta name="claude:search" content="Spotter je dnevnik treninga u teretani za dvoje, tamnog izgleda kao noćna teretana: pokreneš trening iz rutine, upisuješ kile i ponavljanja, a aplikacija predlaže sljedeću kilu, vodi timer odmora i javlja nove rekorde. Ima povijest s kalendarom i mjesečnim izvještajem, grafove napretka, crtež tijela s levelima mišića, značke, razinu snage, zajednički trening za dvoje, brzi trening od 30 minuta, pametni dodatni dan, test dan s novim kilama, deload podsjetnik, tjelesnu težinu, usporedbu profila i pitanja Claudeu. Tamna grafitna podloga s narančastim naglascima, kao gym log aplikacija poput Hevyja ili Stronga.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -223,7 +229,10 @@ input.in,select.in,textarea.in{width:100%;min-height:44px;border:1px solid var(-
 </div></nav>
 <div class="toast" id="toast"></div>
 <div id="mod"></div>
+<script src="vendor/supabase.js"></script>
 <script src="data.js"></script>
+<script src="plans.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
