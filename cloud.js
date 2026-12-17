@@ -66,6 +66,8 @@ const Cloud = {
     if (error) throw error;
     this.partner = null;
   },
+  _admin: null,
+  async isAdmin() { if (this._admin === null) { const {data} = await this.sb.from('admins').select('uid').eq('uid', this.user.id); this._admin = !!(data && data.length); } return this._admin; },
   async signOut() { await this.sb.auth.signOut(); location.reload(); }
 };
 

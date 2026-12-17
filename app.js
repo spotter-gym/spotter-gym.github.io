@@ -261,14 +261,61 @@ function partnerModal() {
     b.querySelector('#pred').onclick = async () => { const c = b.querySelector('#pcode').value.trim().toUpperCase(); if (c.length !== 6) { toast('Kod ima 6 znakova'); return; } try { await Cloud.redeem(c); toast('Povezano!'); setTimeout(() => location.reload(), 600); } catch (e) { const m = (e && e.message) || ''; toast(/own_code/.test(m) ? 'To je tvoj kod. Pošalji ga partneru.' : /invalid_code/.test(m) ? 'Kod ne postoji ili je istekao' : 'Nije uspjelo, pokušaj ponovno'); } };
   });
 }
+/* ---------- prijedlozi i prijave grešaka ---------- */
+const APP_VERSION = '2026-12-17';
+const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
+const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
+function fbItem(f, admin) {
+  return `<div class="card"><div class="row"><b style="flex:1">${FBK[f.kind] || ''}${admin ? ' · ' + esc(f.name || f.email || '') : ''}</b><span class="xs mut">${fbDate(f.created_at)}</span></div>
+  <p class="sm" style="white-space:pre-wrap;margin:6px 0">${esc(f.body)}</p>
+  <div class="row xs mut"><span style="flex:1">${FBS[f.status]}${admin && f.email ? ' · ' + esc(f.email) : ''}</span></div>
+  ${f.reply ? `<div class="banner sm" style="margin-top:6px"><b>Odgovor:</b> ${esc(f.reply)}</div>` : ''}
+  ${admin ? `<div class="row" style="margin-top:8px;flex-wrap:wrap">${['new', 'seen', 'done'].map(s => `<button class="btn sm ${f.status === s ? 'p' : ''}" data-fst="${f.id}" data-v="${s}">${FBS[s]}</button>`).join('')}<button class="btn sm" data-frp="${f.id}">Odgovori</button><button class="btn sm d" data-fdl="${f.id}">Obriši</button></div>` : ''}</div>`;
+}
+async function feedbackModal(tab) {
+  tab = tab || 'new';
+  const isAdmin = await Cloud.isAdmin();
+  const tabs = `<div class="seg"><button data-ft="new" class="${tab === 'new' ? 'on' : ''}">Nova prijava</button><button data-ft="mine" class="${tab === 'mine' ? 'on' : ''}">Moje</button>${isAdmin ? `<button data-ft="all" class="${tab === 'all' ? 'on' : ''}">Sve</button>` : ''}</div>`;
+  let body = '';
+  if (tab === 'new') body = `<p class="sm mut" style="margin-top:0">Našao si grešku ili imaš ideju? Napiši što više detalja: što si radio, što si očekivao i što se dogodilo.</p>
+    <div class="seg" id="fkind">${Object.entries(FBK).map(([k, l], i) => `<button data-fk="${k}" class="${i === 0 ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <textarea class="in" id="fbody" rows="6" maxlength="4000" placeholder="Opiši grešku ili prijedlog"></textarea><div style="height:10px"></div>
+    <button class="btn p w" id="fsend">Pošalji</button><p class="xs mut">Uz prijavu se šalju tvoj nadimak, e-mail, verzija aplikacije i vrsta uređaja, da te možemo kontaktirati i lakše pronaći grešku.</p>`;
+  else {
+    let q = Cloud.sb.from('feedback').select('*').order('created_at', {ascending: false}).limit(200);
+    if (tab === 'mine') q = q.eq('user_id', Cloud.user.id);
+    const {data, error} = await q;
+    body = error ? '<p class="mut">Ne mogu učitati prijave.</p>' : data.length ? data.map(f => fbItem(f, tab === 'all')).join('') : '<p class="mut">Još nema prijava.</p>';
+  }
+  modal('Prijedlozi i greške', tabs + body, b => {
+    b.querySelectorAll('[data-ft]').forEach(x => x.onclick = () => feedbackModal(x.dataset.ft));
+    let kind = 'bug';
+    b.querySelectorAll('[data-fk]').forEach(x => x.onclick = () => { kind = x.dataset.fk; b.querySelectorAll('[data-fk]').forEach(y => y.classList.toggle('on', y === x)); });
+    const send = b.querySelector('#fsend');
+    if (send) send.onclick = async () => {
+      const text = b.querySelector('#fbody').value.trim(); if (text.length < 3) { toast('Napiši malo više'); return; }
+      send.disabled = true;
+      const p = prof() || {};
+      const {error} = await Cloud.sb.from('feedback').insert({kind, body: text, name: p.name || null, email: Cloud.user.email || null, page: S.tab, app_version: APP_VERSION, ua: navigator.userAgent.slice(0, 300)});
+      if (error) { send.disabled = false; toast('Slanje nije uspjelo, pokušaj ponovno'); return; }
+      toast('Hvala! Prijava je poslana.'); feedbackModal('mine');
+    };
+    const upd = async (id, patch) => { const {error} = await Cloud.sb.from('feedback').update(patch).eq('id', id); if (error) toast('Nije uspjelo'); else feedbackModal('all'); };
+    b.querySelectorAll('[data-fst]').forEach(x => x.onclick = () => upd(x.dataset.fst, {status: x.dataset.v}));
+    b.querySelectorAll('[data-frp]').forEach(x => x.onclick = () => modal('Odgovor', `<textarea class="in" id="frt" rows="4" maxlength="2000"></textarea><div style="height:10px"></div><button class="btn p w" id="frs">Spremi odgovor</button>`, bb => bb.querySelector('#frs').onclick = () => upd(x.dataset.frp, {reply: bb.querySelector('#frt').value.trim() || null, status: 'seen'})));
+    b.querySelectorAll('[data-fdl]').forEach(x => x.onclick = () => confirmBox('Obrisati prijavu?', 'Ovo se ne može poništiti.', 'Obriši', async () => { const {error} = await Cloud.sb.from('feedback').delete().eq('id', x.dataset.fdl); if (error) toast('Nije uspjelo'); feedbackModal('all'); }, true));
+  });
+}
+
 function profileMenu() {
   const p = prof(), pp = partnerProf();
   modal('Profil', `<div class="row" style="margin-bottom:12px"><span class="dot" style="background:${esc(p.color)}"></span><b style="flex:1">${esc(p.name)}</b><span class="xs mut">${esc(Cloud.user.email || '')}</span></div>
-  <div class="menu"><button id="ptn">${Cloud.partner ? 'Partner: ' + esc(pp ? pp.name : 'povezan') : 'Poveži partnera'}</button><button id="bas">Osnovni podaci</button></div>
+  <div class="menu"><button id="fbk">Prijedlozi i prijave grešaka</button><button id="ptn">${Cloud.partner ? 'Partner: ' + esc(pp ? pp.name : 'povezan') : 'Poveži partnera'}</button><button id="bas">Osnovni podaci</button></div>
   ${Cloud.partner ? `<label class="row sm" style="margin:10px 0;gap:8px"><input type="checkbox" id="shb" ${p.shareBasics ? 'checked' : ''}> Partner smije vidjeti moje osnovne podatke (spol, dob, visina)</label>` : ''}
   <div style="height:8px"></div>
   <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="dblb">Bučice: ${p.dbLb ? 'lb' : 'kg'}</button><button class="btn sm" id="unitsb">Jedinice</button><button class="btn sm" id="chtg">Dnevni izazov: ${p.chOn ? 'uključen' : 'isključen'}</button><button class="btn sm" id="ren">Promijeni nadimak</button><button class="btn sm" id="tools">Pločice i zagrijavanje</button><button class="btn sm" id="bak">Preuzmi sigurnosnu kopiju</button></div>
   <div style="height:14px"></div><button class="btn sm w" id="lgo">Odjava</button>`, b => {
+    b.querySelector('#fbk').onclick = () => feedbackModal();
     b.querySelector('#ptn').onclick = () => partnerModal();
     b.querySelector('#bas').onclick = () => basicsModal();
     const shb = b.querySelector('#shb'); if (shb) shb.onchange = async () => { p.shareBasics = shb.checked; await saveProf(p); toast(p.shareBasics ? 'Partner sad vidi osnovne podatke' : 'Osnovni podaci su sad samo tvoji'); };
