@@ -309,7 +309,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17p';
+const APP_VERSION = '2026-12-17q';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1870,8 +1870,8 @@ function renderTrain() {
     return `<button class="rl" data-r="${esc(r.id)}"><span class="t"><b>${fav ? '<span style="color:var(--warm)">★</span> ' : ''}${esc(r.name)}</b><span>${esc(r.sub || r.items.filter(i => !i.opt).slice(0, 3).map(i => exName(i.ex)).join(', '))}</span></span><span class="w${isT ? ' on' : ''}">${last ? relShort(last.start) : '—'}</span><span class="mut">${ico('chev', 16)}</span></button>`; };
   const lists = folderView(rs, row);
   const pend = S.pendingN || '';
-  $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" title="Promjene čekaju signal" style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${avatar(p, 'av', 'pbtn', pend)}</div>
-  <div class="wrap" style="padding-top:4px">${installCard()}${guideCard()}${strip}${resume}${today}${chCard() || chIntroCard()}${teamCard()}${coachBanners()}
+  $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" title="Promjene čekaju signal" style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${avatar(p, 'av', 'pbtn', pend)}</div>
+  <div class="wrap" style="padding-top:4px">${installCard()}${guideCard()}${strip}${resume}${today}${teamCard()}${chCard() || chIntroCard()}${coachBanners()}
   <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, 🗑 briše. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(S.routines.find(r => r.id === b.dataset.start)));
@@ -2169,7 +2169,7 @@ const Team = {
     if (S.tab === 'train' && !(S.active && S.active.open) && !document.querySelector('#mod .sheet')) render();
   },
   isOwner() { return !!(this.st && this.st.team && this.st.team.owner === Cloud.user.id); },
-  err(e) { const m = (e && e.message) || ''; toast(/in_team/.test(m) ? 'Već si u timu. Prvo izađi iz njega.' : /full/.test(m) ? 'Tim je pun (najviše 10)' : /invalid_code/.test(m) ? 'Poveznica je istekla ili ne vrijedi' : /not_owner/.test(m) ? 'To može samo vlasnik tima' : /owner/.test(m) ? 'Vlasnik ne može izaći: obriši tim ili ga zadrži' : 'Nije uspjelo, pokušaj ponovno'); }
+  err(e) { const m = (e && e.message) || ''; toast(/in_team/.test(m) ? 'Već si u timu. Prvo izađi iz njega.' : /full/.test(m) ? 'Tim je pun (najviše 10)' : /invalid_code/.test(m) ? 'Poveznica je istekla ili ne vrijedi' : /not_owner|not_allowed/.test(m) ? 'Vlasnik je isključio pozivanje za članove' : /owner/.test(m) ? 'Vlasnik ne može izaći: obriši tim ili ga zadrži' : 'Nije uspjelo, pokušaj ponovno'); }
 };
 const TEAM_PR_DAYS = 21;
 const tmEx = id => EX[id] ? EX[id].n : 'Vlastita vježba';
@@ -2202,8 +2202,9 @@ function teamCard() {
   ${B.slice(0, 3).map((x, i) => `<div class="trow0">${tmAv(x.m, 32)}<b style="flex:1;text-align:left">${i + 1}. ${esc(x.m.name)}${x.m.uid === Cloud.user.id ? ' (ti)' : ''}</b><b class="tpts">${x.pts}</b></div>`).join('')}
   <div class="xs mut" style="text-align:left;font-weight:700">${esc(lead)}${lead ? ' · ' : ''}${left ? 'još ' + plural(left, 'dan', 'dana', 'dana') : 'zadnji dan'}</div></button>`;
 }
+function teamChip() { const T = Team.st; if (!T || !T.team || !Team.data) return ''; const B = tmBoard('w'); const i = B.findIndex(x => x.m.uid === Cloud.user.id); return `<button class="tchip" id="tmchip" aria-label="Tim ${esc(T.team.name)}: ${i + 1}. mjesto">${ico('trophy', 18)}<b>${i + 1}.</b></button>`; }
 function teamBind() {
-  const o = $('#tmopen'); if (o) o.onclick = () => teamModal();
+  const o = $('#tmopen'); if (o) o.onclick = () => teamModal(); const ch = $('#tmchip'); if (ch) ch.onclick = () => teamModal();
   document.querySelectorAll('[data-tacc]').forEach(b => b.onclick = async () => { try { await Team.rpc('team_respond', {p_team: b.dataset.tacc, p_accept: true}); toast('Dobrodošao u tim!'); await Team.refresh(); teamModal(); } catch (e) { Team.err(e); } });
   document.querySelectorAll('[data-tno]').forEach(b => b.onclick = async () => { try { await Team.rpc('team_respond', {p_team: b.dataset.tno, p_accept: false}); await Team.refresh(); } catch (e) { Team.err(e); } });
 }
@@ -2237,7 +2238,7 @@ function teamModal(kind) {
       if (bd) extra += `<div class="card"><b>Značke mjeseca</b><div class="tbadges">${bd}</div><p class="xs mut" style="margin:8px 0 0">Zasad vodi. Konačno se zna zadnji dan u mjesecu.</p></div>`; }
   }
   modal(T.team.name, `<p class="xs mut" style="margin:-6px 0 10px;font-weight:700">Tim · ${plural((Team.st.members || []).filter(m => m.status === 'member').length, 'član', 'člana', 'članova')} (najviše 10)</p>${seg}<div class="card"><div class="row" style="flex-wrap:nowrap;margin-bottom:6px">${head}</div>${rows}<p class="xs mut" style="margin:6px 0 0">Dodir na člana otvara njegove brojke i treninge.</p></div>${extra}
-  ${Team.isOwner() ? '<button class="btn p w" id="tminv">+ Pozovi u tim</button>' : ''}<div class="row" style="margin-top:10px"><button class="btn sm" id="tmpts" style="flex:1">Bodovanje</button><button class="btn sm" id="tmset" style="flex:1">${Team.isOwner() ? 'Postavke tima' : 'Članovi'}</button></div>`, b => {
+  ${T.team.can_invite ? '<button class="btn p w" id="tminv">+ Pozovi u tim</button>' : ''}<div class="row" style="margin-top:10px"><button class="btn sm" id="tmpts" style="flex:1">Bodovanje</button><button class="btn sm" id="tmset" style="flex:1">${Team.isOwner() ? 'Postavke tima' : 'Članovi'}</button></div>`, b => {
     b.querySelectorAll('[data-tk]').forEach(x => x.onclick = () => teamModal(x.dataset.tk));
     b.querySelectorAll('[data-tm]').forEach(x => x.onclick = () => teamMemberModal(x.dataset.tm));
     const iv = b.querySelector('#tminv'); if (iv) iv.onclick = () => teamInviteModal();
@@ -2275,7 +2276,7 @@ async function teamInviteModal() {
   modal('Pozovi u tim', '<p class="sm mut">Učitavam…</p>');
   let cand = []; try { cand = await Team.rpc('team_candidates'); } catch (e) {}
   const inv = (Team.st.members || []).filter(m => m.status === 'invited');
-  modal('Pozovi u tim', `<div class="card"><b>Pošalji poveznicu</b><p class="sm mut" style="margin:4px 0 10px">Radi i za nove i za postojeće korisnike. Novi se prijavi Googleom i čim mu se odobri pristup, odmah je u timu. Postojeći korisnik pristupa jednim dodirom.</p><div class="row"><button class="btn p" style="flex:1" id="tmlink">Pošalji poveznicu</button></div></div>
+  modal('Pozovi u tim', `<div class="card"><b>Pošalji poveznicu</b><p class="sm mut" style="margin:4px 0 10px">${Team.isOwner() ? '' : 'Poveznica vrijedi dok vlasnik dopušta da svi članovi pozivaju. '}Radi i za nove i za postojeće korisnike. Novi se prijavi Googleom i čim mu se odobri pristup, odmah je u timu. Postojeći korisnik pristupa jednim dodirom.</p><div class="row"><button class="btn p" style="flex:1" id="tmlink">Pošalji poveznicu</button></div></div>
   ${cand.length || inv.length ? `<div class="card"><b>Već koriste Spotter</b>${cand.map(c => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:10px">${tmAv(Object.assign({c: c.color || '#a3a3a3'}, c), 34)}<b style="flex:1">${esc(c.name || 'Korisnik')}</b><button class="btn sm p" data-tinv="${esc(c.uid)}">Pozovi</button></div>`).join('')}${inv.map(c => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:10px">${tmAv(Object.assign({c: c.color || '#a3a3a3'}, c), 34)}<b style="flex:1">${esc(c.name || 'Korisnik')}</b><span class="xs mut" style="font-weight:800">Poziv poslan</span></div>`).join('')}<p class="xs mut" style="margin:10px 0 0">Pozvani dobije poziv na početnoj i prihvati ga jednim dodirom.</p></div>` : ''}<button class="btn w" id="tmbk">Natrag</button>`, b => {
     b.querySelector('#tmlink').onclick = teamShareLink;
     b.querySelectorAll('[data-tinv]').forEach(x => x.onclick = async () => { try { await Team.rpc('team_invite', {p_uid: x.dataset.tinv}); toast('Poziv poslan'); await Team.refresh(); teamInviteModal(); } catch (e) { Team.err(e); } });
@@ -2284,13 +2285,14 @@ async function teamInviteModal() {
 }
 function teamSettingsModal() {
   const T = Team.st; const own = Team.isOwner(); const ms = (T.members || []).filter(m => m.status !== 'pending' || own);
-  modal(own ? 'Postavke tima' : 'Članovi', `${own ? `<div class="card"><label class="lbl" for="tmname"><b>Naziv tima</b></label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input class="in" id="tmname" maxlength="40" value="${esc(T.team.name)}" style="flex:1"><button class="btn sm p" id="tmsv">Spremi</button></div></div>` : ''}
-  <div class="card"><b>Članovi · ${ms.filter(m => m.status === 'member').length} od 10</b>${ms.map(m => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:10px">${tmAv(Object.assign({c: ((Team.data || []).find(x => x.uid === m.uid) || {}).c || m.color || '#a3a3a3'}, m), 34)}<div style="flex:1"><b>${esc(m.name || 'Korisnik')}${m.uid === Cloud.user.id ? ' (ti)' : ''}</b>${m.status === 'invited' ? '<div class="xs mut">Pozvan · još nije prihvatio</div>' : m.status === 'pending' ? '<div class="xs mut">Došao poveznicom · čeka odobrenje pristupa</div>' : ''}</div>${m.uid === T.team.owner ? '<span class="pill">Vlasnik</span>' : own ? `<button class="btn sm d" data-trm="${esc(m.uid)}" data-tnm="${esc(m.name || '')}" data-tst="${m.status}">${m.status === 'member' ? 'Ukloni' : 'Povuci'}</button>` : ''}</div>`).join('')}
-  ${own ? '<button class="btn p w" id="tminv" style="margin-top:12px">+ Pozovi u tim</button>' : ''}</div>
+  modal(own ? 'Postavke tima' : 'Članovi', `${own ? `<div class="card"><label class="lbl" for="tmname"><b>Naziv tima</b></label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input class="in" id="tmname" maxlength="40" value="${esc(T.team.name)}" style="flex:1"><button class="btn sm p" id="tmsv">Spremi</button></div></div><div class="card"><b>Tko može pozivati</b><div class="seg" style="margin:8px 0 6px"><button data-tia="0" class="${T.team.invite_all ? '' : 'on'}">Samo ja</button><button data-tia="1" class="${T.team.invite_all ? 'on' : ''}">Svi članovi</button></div><p class="xs mut" style="margin:0">${T.team.invite_all ? 'Svaki član može poslati poveznicu ili pozvati svog partnera. Uklanjanje, naziv i brisanje tima ostaju samo tebi.' : 'Samo ti pozivaš. Poveznice koje su poslali članovi ne vrijede dok opet ne uključiš „Svi članovi”.'}</p></div>` : ''}
+  <div class="card"><b>Članovi · ${ms.filter(m => m.status === 'member').length} od 10</b>${ms.map(m => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:10px">${tmAv(Object.assign({c: ((Team.data || []).find(x => x.uid === m.uid) || {}).c || m.color || '#a3a3a3'}, m), 34)}<div style="flex:1"><b>${esc(m.name || 'Korisnik')}${m.uid === Cloud.user.id ? ' (ti)' : ''}</b>${m.status === 'invited' ? `<div class="xs mut">Pozvan${m.by ? ' (' + esc(m.by) + ')' : ''} · još nije prihvatio</div>` : m.status === 'pending' ? `<div class="xs mut">Došao poveznicom${m.by ? ' od ' + esc(m.by) : ''} · čeka odobrenje pristupa</div>` : m.by && m.uid !== T.team.owner ? `<div class="xs mut">Pozvao ga je ${esc(m.by)}</div>` : ''}</div>${m.uid === T.team.owner ? '<span class="pill">Vlasnik</span>' : own ? `<button class="btn sm d" data-trm="${esc(m.uid)}" data-tnm="${esc(m.name || '')}" data-tst="${m.status}">${m.status === 'member' ? 'Ukloni' : 'Povuci'}</button>` : ''}</div>`).join('')}
+  ${T.team.can_invite ? '<button class="btn p w" id="tminv" style="margin-top:12px">+ Pozovi u tim</button>' : ''}</div>
   ${own ? `<div class="card"><b style="color:var(--bad)">Obriši tim</b><p class="sm mut" style="margin:4px 0 10px">Tim i poredak nestaju za sve članove. Treninzi i rekordi ostaju svakome kod sebe.</p><button class="btn d w" id="tmdel">Obriši tim</button></div>` : `<button class="btn d w" id="tmleave">Napusti tim</button>`}<button class="btn w" id="tmbk" style="margin-top:8px">Natrag</button>`, b => {
     const sv = b.querySelector('#tmsv'); if (sv) sv.onclick = async () => { const n = b.querySelector('#tmname').value.trim(); if (!n) return; try { await Team.rpc('team_rename', {p_name: n}); toast('Spremljeno'); await Team.refresh(); teamSettingsModal(); } catch (e) { Team.err(e); } };
     b.querySelectorAll('[data-trm]').forEach(x => x.onclick = () => confirmBox(x.dataset.tst === 'member' ? 'Ukloniti iz tima?' : 'Povući poziv?', x.dataset.tst === 'member' ? (x.dataset.tnm || 'Član') + ' više neće biti u timu ni na poretku. Njegovi treninzi ostaju kod njega.' : 'Poziv za ' + (x.dataset.tnm || 'korisnika') + ' se briše.', x.dataset.tst === 'member' ? 'Ukloni' : 'Povuci', async () => { try { await Team.rpc('team_remove', {p_uid: x.dataset.trm}); toast('Gotovo'); await Team.refresh(); teamSettingsModal(); } catch (e) { Team.err(e); } }, true));
     const iv = b.querySelector('#tminv'); if (iv) iv.onclick = () => teamInviteModal();
+    b.querySelectorAll('[data-tia]').forEach(x => x.onclick = async () => { try { await Team.rpc('team_set_invite', {p_all: x.dataset.tia === '1'}); await Team.refresh(); teamSettingsModal(); } catch (e) { Team.err(e); } });
     const dl = b.querySelector('#tmdel'); if (dl) dl.onclick = () => confirmBox('Obrisati tim?', 'Tim „' + T.team.name + '” i poredak nestaju za sve članove. Treninzi i rekordi ostaju svakome kod sebe. Ovo se ne može poništiti.', 'Obriši tim', async () => { try { await Team.rpc('team_delete'); toast('Tim obrisan'); await Team.refresh(); } catch (e) { Team.err(e); } }, true);
     const lv = b.querySelector('#tmleave'); if (lv) lv.onclick = () => confirmBox('Napustiti tim?', 'Više nećeš biti na poretku tima. Tvoji treninzi ostaju kod tebe.', 'Napusti', async () => { try { await Team.rpc('team_leave'); toast('Napustio si tim'); await Team.refresh(); } catch (e) { Team.err(e); } }, true);
     b.querySelector('#tmbk').onclick = () => teamModal();
@@ -2346,8 +2348,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-17p';
+const WN_VER = '2026-12-17q';
 const WHATS_NEW = [
+  ['2026-12-17q', 'Tim: pehar s tvojim mjestom gore uz profil, kartica tima odmah ispod današnjeg treninga, a vlasnik bira mogu li i članovi pozivati'],
   ['2026-12-17p', 'Tim: napravi tim (Profil › Tim), pozovi prijatelje poveznicom i natječite se u bodovima, tjedno i mjesečno'],
   ['2026-12-17p', 'Ocjena serije: nakon „Serija gotova” jednim dodirom Lako / Taman / Teško. Ocjena mijenja prijedlog kile za idući put'],
   ['2026-12-17p', 'Uz svaki plan kvačica za plan koji pratiš, a tipka Uredi premješta i briše planove i treninge'],
