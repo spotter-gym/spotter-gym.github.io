@@ -304,7 +304,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17k';
+const APP_VERSION = '2026-12-17l';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -590,13 +590,17 @@ function pairCard(ga) {
   const tags = (it.fail ? '<span class="badge b-f">ZADNJA DO OTKAZA</span> ' : '') + (it.g === 'Krug' ? '<span class="badge b-g">Kružno</span> ' : '');
   const rowsN = Math.max(...whos.map(w => SETS(e, w).length));
   let wi = 0; const curJ = Math.min(...whos.map(w => { const j = SETS(e, w).findIndex(o => !o.done); return j < 0 ? 99 : j; }));
+  const wdn = w => SETS(e, w).filter(o => o.done).length; const left = w => SETS(e, w).some(o => !o.done);
+  const turn = whos.filter(left).sort((p, q) => wdn(p) - wdn(q) || (p === 'a' ? -1 : 1))[0] || null;
   const rows = []; for (let j = 0; j < rowsN; j++) {
     const s0 = SETS(e, 'a')[j] || SETS(e, whos[whos.length - 1])[j]; const lab = s0.t === 'w' ? 'W' : s0.t === 'f' ? 'F' : String(++wi);
-    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r} : v, w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
+    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r} : v, w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
   }
-  const names = whos.length > 1 ? `<div class="prow hd"><span class="pl"></span>${whos.map(w => { const p = prof(PIDW(w)) || {}; return `<span class="pn"><i style="background:${esc(p.color || 'var(--acc)')}"></i>${esc(p.name || '')}</span>`; }).join('')}</div>` : '';
+  const names = whos.length > 1 ? `<div class="prow hd"><span class="pl"></span>${whos.map(w => { const p = prof(PIDW(w)) || {}; return `<span class="pn${w === turn ? ' turn' : ''}" style="--pc:${esc(p.color || 'var(--acc)')}"><i style="background:${esc(p.color || 'var(--acc)')}"></i>${esc(p.name || '')}${w === turn ? '<em>na redu</em>' : ''}</span>`; }).join('')}</div>` : '';
+  let go = ''; if (turn) { const tj = SETS(e, turn).findIndex(o => !o.done); const tp = prof(PIDW(turn)) || {}; const so = SETS(e, turn)[tj]; const n = so.t === 'w' ? 'zagrijavanje' : 'serija ' + SETS(e, turn).slice(0, tj + 1).filter(z => z.t !== 'w').length; const tc = tp.color || 'var(--acc)';
+    go = `<div style="padding:4px 12px 0"><button class="btn w fgo" data-pcgo="${turn}.${sel}.${tj}" style="background:${esc(tc)};border-color:${esc(tc)};color:${onCol(tc)}">✓ ${whos.length > 1 ? esc(tp.name || '') + ': ' : ''}${n}${so.t === 'w' ? ' gotovo' : ' gotova'}</button></div>`; }
   return `<div class="ex pcard" id="ex${ga}">${tabs}<div class="h">${x.img ? `<button class="thumb" data-info="${sel}" aria-label="Kako se izvodi"><img src="img/${esc(e.ex)}_1.jpg" alt=""></button>` : `<button class="thumb" data-info="${sel}" aria-label="Info"></button>`}<button class="tog" data-tog="${ga}"><span class="nm">${esc(x.n)}</span>${x.en ? `<span class="exen">${esc(x.en)}</span>` : ''}<span class="xs mut" style="display:block;margin-top:3px">${range ? 'Cilj ' + esc((it.sets || '') + ' × ' + range) : ''}</span><span style="display:block;margin-top:3px">${tags}</span></button><button class="btn sm" data-menu="${sel}" aria-label="Opcije">⋯</button></div>
-  <div class="pgrid">${names}${rows.join('')}</div>
+  <div class="pgrid">${names}${rows.join('')}</div>${go}
   <div class="ft"><span class="xs mut" style="flex:1">Dodir = odrađeno · drži = promijeni</span>${e.sets.some(s => s.done) || (e.sets2 || []).some(s => s.done) ? '' : `<button class="btn sm" data-busy="${sel}">Zauzeto</button>`}<button class="btn sm" data-add="${sel}">+ Serija</button></div></div>`;
 }
 function bindPairCell(el) {
@@ -627,6 +631,26 @@ function cellEditor(key) {
     b.querySelector('#ced').onclick = () => { closeModal(); if (hasW && s.t !== 'w') { for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w' && !(num(ss[k].w) > 0 && num(s.w) > 0 && ss[k].w !== s.w)) ss[k].w = w; s.w = w; if (j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e, +key.split('.')[1], who); } checkSet(key, {w: hasW ? w : s.w, r}); };
     const sw = b.querySelector('#cesw'); if (sw) sw.onclick = () => { closeModal(); stopwatch(key, r); }; }; mount(); });
 }
+/* ---------- A: jedna serija u fokusu ---------- */
+function focusBlock(e, i) {
+  const A = S.active; const pid = A.profile; const it = e.item || {}; const x = EX[e.ex] || {eq: 'db'}; const ss = e.sets;
+  const fj = A.fj && A.fj[i] != null && ss[A.fj[i]] ? A.fj[i] : ss.findIndex(o => !o.done);
+  const chips = ss.map((o, j) => { const v = cellVal(e, o, 'a'); const lab = o.t === 'w' ? 'W' : o.t === 'f' ? 'F' : String(ss.slice(0, j + 1).filter(z => z.t !== 'w').length);
+    return `<button class="schip${o.done ? ' dn' : ''}${j === fj ? ' cur' : ''}${o.t === 'w' ? ' w' : ''}" data-fj="${i}:${j}">${o.done ? '✓ ' : lab + ' · '}${esc(cellTxt(e, o.done ? {w: o.w, r: o.r} : v, 'a'))}${o.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('');
+  if (fj < 0) return `<div class="fblock"><div class="fdone">✓ Sve serije su gotove</div><div class="schips">${chips}</div></div>`;
+  const s = ss[fj]; const k = `a.${i}.${fj}`; const sg = suggest(e.ex, it, pid);
+  const wn = ss.slice(0, fj + 1).filter(z => z.t !== 'w').length, wt2 = ss.filter(z => z.t !== 'w').length;
+  const title = s.t === 'w' ? 'Zagrijavanje' : s.t === 'f' ? 'Serija ' + wn + ' od ' + wt2 + ' · do otkaza' : 'Serija ' + wn + ' od ' + wt2;
+  const tm = isTime(e.ex); const hasW = !tm;
+  const step = (f, d) => `<button class="fstep" data-fs="${k}:${f}:${d}" aria-label="${d > 0 ? 'Više' : 'Manje'}">${d > 0 ? '+' : '−'}</button>`;
+  const wVal = toU(e.ex, s.w, pid) ?? ''; const rPh = s.t === 'w' ? (s.pr0 || '') : s.t === 'f' ? 'max' : (sg ? sg.r : it.rmin || '');
+  return `<div class="fblock"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">${title}</b><button class="tg${s.t === 'f' ? ' on f' : s.t === 'w' ? ' on w' : ''}" data-ty="${k}" aria-label="Vrsta serije">${s.t === 'w' ? 'Zagrij.' : s.t === 'f' ? 'Do otkaza' : 'Radna'}</button></div>
+  ${s.t === 'f' && !s.done ? '<p class="xs" style="color:var(--fail);margin:6px 0 0;font-weight:700">Radi dok više ne možeš s dobrom tehnikom, pa upiši koliko si stvarno napravio.</p>' : ''}
+  <div class="fsteps">${hasW ? `<div class="fcol"><span>${x.eq === 'bw' ? 'DODATNA KILA' : 'KILA'} · ${unitOf(e.ex, pid)}</span><div>${step('w', -1)}<input class="fin" data-w="${k}" inputmode="decimal" value="${esc(wVal)}" placeholder="${x.eq === 'bw' ? '0' : '–'}" aria-label="Kila">${step('w', 1)}</div></div>` : ''}
+  <div class="fcol"><span>${tm ? 'SEKUNDE' : 'PONAVLJANJA'}</span><div>${step('r', -1)}<input class="fin" data-r="${k}" inputmode="numeric" value="${esc(s.r ?? '')}" placeholder="${esc(rPh)}" aria-label="Ponavljanja">${step('r', 1)}</div></div></div>
+  ${s.done ? `<button class="btn w" data-ck="${k}">Poništi ovu seriju</button>` : `${tm ? `<button class="btn w" data-sw="${k}" style="margin-bottom:8px">▶ Štoperica</button>` : ''}<button class="btn p w fgo" data-ck="${k}">✓ Serija gotova</button>`}
+  <div class="schips">${chips}</div></div>`;
+}
 function renderActive() {
   const A = S.active; initOpen(A); const TV = tableView(A);
   const el = Math.floor((Date.now() - A.start) / 60000);
@@ -637,18 +661,18 @@ function renderActive() {
     const tags = (it.g ? `<span class="badge b-g">${it.g === 'Krug' ? 'Kružno · 3 kruga' : 'Superset ' + esc(it.g)}</span> ` : '') + (it.fail ? '<span class="badge b-f">DO OTKAZA</span> ' : '') + (it.warm ? '<span class="badge b-w">ZAGRIJ</span> ' : '') + (it.opt ? '<span class="badge b-o">NEOBAVEZNO</span>' : '');
     const range = it.rmin ? (isTime(e.ex) ? it.rmin + '–' + it.rmax + ' s' : it.rmin + '–' + it.rmax + ' pon.') : '';
     const op = !!e.open; const dn = entryDone(e); const all = allSetsOf(e); const nd = all.filter(o => o.done && o.t !== 'w').length, nt = all.filter(o => o.t !== 'w').length;
-    const head = `<div class="ex ${it.opt ? 'opt' : ''} ${op ? '' : 'cl'} ${dn ? 'exdn' : ''}" id="ex${i}"><div class="h">${x.img ? `<button class="thumb" data-info="${i}" aria-label="Kako se izvodi"><img src="img/${esc(e.ex)}_1.jpg" alt=""></button>` : `<button class="thumb" data-info="${i}" aria-label="Info"></button>`}<button class="tog" data-tog="${i}" aria-expanded="${op}"><span class="nm">${it.g ? `<span class="ssl">${esc(it.g)}</span>` : ''}${esc(x.n)}</span>${x.en ? `<span class="exen">${esc(x.en)}</span>` : ''}<span style="display:block;margin-top:4px">${tags}</span>${op ? '' : `<span class="xs mut cls">${dn ? '<b class="okm">✓ Gotovo</b> · ' : nd ? nd + '/' + nt + ' serija · ' : (range ? esc((it.sets || '') + ' × ' + range) : '')}${esc(doneSummary(e))}</span>`}</button><span class="car" aria-hidden="true">${op ? '▾' : '▸'}</span><button class="btn sm" data-menu="${i}" aria-label="Opcije">⋯</button></div>`;
+    const head = `<div class="ex ${it.opt ? 'opt' : ''} ${op ? '' : 'cl'} ${dn ? 'exdn' : ''}" id="ex${i}"><div class="h">${x.img ? `<button class="thumb" data-info="${i}" aria-label="Kako se izvodi"><img src="img/${esc(e.ex)}_1.jpg" alt=""></button>` : `<button class="thumb" data-info="${i}" aria-label="Info"></button>`}<button class="tog" data-tog="${i}" aria-expanded="${op}"><span class="nm">${it.g ? `<span class="ssl">${esc(it.g)}</span>` : ''}${esc(x.n)}</span>${x.en ? `<span class="exen">${esc(x.en)}</span>` : ''}<span style="display:block;margin-top:4px">${tags}</span>${op ? '' : `<span class="xs mut cls">${dn ? '<b class="okm">✓ Gotovo</b> · ' : nd ? nd + '/' + nt + ' serija · ' : (range ? esc((it.sets || '') + ' × ' + range) : '')}${esc(doneSummary(e))}</span>`}</button>${op ? '<span class="car" aria-hidden="true">▾</span>' : `<span class="pring${dn ? ' dn' : ''}" aria-label="${nd} od ${nt} serija"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle cx="18" cy="18" r="14" class="pv" stroke-dasharray="${(nt ? nd / nt : 0) * 88} 88" transform="rotate(-90 18 18)"/></svg><b>${dn ? '✓' : nd + '/' + nt}</b></span>`}<button class="btn sm" data-menu="${i}" aria-label="Opcije">⋯</button></div>`;
     if (!op) return head + '</div>';
     if (TV) { const [ga] = grpOf(i); return ga === i ? pairCard(i) : ''; }
     return head + `
-    <div class="info">${range ? `Cilj: <b>${esc((it.sets || '') + (it.max ? '–' + it.max : '') + ' × ' + range)}</b>` : ''}${pl ? ` · Prošli put: ${esc(pl)}` : ''}${sg ? `<br><span class="sug">Prijedlog: ${esc(sg.txt)}</span>` : ''}</div>
+    <div class="info"><span class="xs" style="font-weight:800;color:var(--acct)">VJEŽBA ${i + 1} OD ${A.entries.length}</span><br>${range ? `Cilj: <b>${esc((it.sets || '') + (it.max ? '–' + it.max : '') + ' × ' + range)}</b>` : ''}${pl ? ` · Prošli put: ${esc(pl)}` : ''}${sg ? `<div class="sugbox">Prijedlog: <b>${esc(sg.txt)}</b></div>` : ''}</div>
     ${note ? `<div class="note">${esc(note)}</div>` : ''}
-    ${setTable(e, i, 'a')}${A.partner && e.sets2 ? setTable(e, i, 'b') : ''}
+    ${A.editing || A.partner ? setTable(e, i, 'a') + (A.partner && e.sets2 ? setTable(e, i, 'b') : '') : focusBlock(e, i)}
     <div class="ft"><button class="btn sm" data-add="${i}">+ Serija</button><button class="btn sm" data-rmset="${i}">− Serija</button>${it.warm || x.eq === 'bb' ? `<button class="btn sm" data-warm="${i}">Zagrijavanje</button>` : ''}${x.eq === 'bb' ? `<button class="btn sm" data-plate="${i}">Pločice</button>` : ''}${e.sets.some(s => s.done) ? '' : `<button class="btn sm" data-busy="${i}">Sprava zauzeta</button>`}</div></div>`;
   }).join('');
   const doneN = A.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length + (e.sets2 || []).filter(s => s.done).length, 0);
   $('#app').innerHTML = `<div class="wohd"><button class="btn sm" id="wmin" aria-label="Smanji">↓</button><div class="tt"><b>${esc(A.name)}</b><span class="xs mut">${A.backfill ? 'Upis odrađenog treninga' : A.editing ? 'Uređivanje spremljenog treninga' : el + ' min · ' + doneN + ' serija gotovo' + (A.partner ? ' · s ' + esc(pname(A.partner)) : '')}</span></div><button class="btn g" id="wfin">${A.editing ? 'Spremi' : 'Završi'}</button></div>
-  <div class="wrap">${warmupCard(A)}${A.editing ? `<div class="card"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="xs mut">Datum</label><input class="in" id="ed_d" type="date" value="${dstr(new Date(A.start))}"></div><div><label class="xs mut">Početak</label><input class="in" id="ed_t" type="time" value="${pad(new Date(A.start).getHours())}:${pad(new Date(A.start).getMinutes())}"></div><div><label class="xs mut">Trajanje (min)</label><input class="in" id="ed_m" inputmode="numeric" value="${Math.max(1, Math.round(((A.end || A.start) - A.start) / 60000))}"></div></div>${A.backfill ? '<p class="xs mut" style="margin:8px 0 0">Upiši kile i ponavljanja. Serije s upisanim ponavljanjima spremaju se kao odrađene, ne trebaš tapkati kvačice. Prazne serije se preskaču.</p>' : ''}</div>` : ''}${A.editing ? '' : `<div class="seg vseg"><button class="${TV ? 'on' : ''}" data-view="tab">Tablica</button><button class="${TV ? '' : 'on'}" data-view="det">Detaljno</button></div>`}${cards || '<div class="empty">Dodaj prvu vježbu.</div>'}<button class="btn w" id="wadd">+ Dodaj vježbu</button><div style="height:10px"></div><button class="btn d w" id="wdisc">${A.editing ? 'Odustani od izmjena' : 'Odbaci trening'}</button></div>`;
+  <div class="wrap">${warmupCard(A)}${A.editing ? `<div class="card"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="xs mut">Datum</label><input class="in" id="ed_d" type="date" value="${dstr(new Date(A.start))}"></div><div><label class="xs mut">Početak</label><input class="in" id="ed_t" type="time" value="${pad(new Date(A.start).getHours())}:${pad(new Date(A.start).getMinutes())}"></div><div><label class="xs mut">Trajanje (min)</label><input class="in" id="ed_m" inputmode="numeric" value="${Math.max(1, Math.round(((A.end || A.start) - A.start) / 60000))}"></div></div>${A.backfill ? '<p class="xs mut" style="margin:8px 0 0">Upiši kile i ponavljanja. Serije s upisanim ponavljanjima spremaju se kao odrađene, ne trebaš tapkati kvačice. Prazne serije se preskaču.</p>' : ''}</div>` : ''}${A.editing ? '' : `<div class="seg vseg"><button class="${TV ? 'on' : ''}" data-view="tab">Tablica</button><button class="${TV ? '' : 'on'}" data-view="det">Fokus</button></div>`}${cards || '<div class="empty">Dodaj prvu vježbu.</div>'}<button class="btn w" id="wadd">+ Dodaj vježbu</button><div style="height:10px"></div><button class="btn d w" id="wdisc">${A.editing ? 'Odustani od izmjena' : 'Odbaci trening'}</button></div>`;
   bindActive();
 }
 function idx(s) { const [who, a, b] = s.split('.'); const i = +a, j = +b; const e = S.active.entries[i]; return [e, i, j, who, SETS(e, who)]; }
@@ -665,9 +689,15 @@ function bindActive() {
   document.querySelectorAll('[data-r]').forEach(x => x.onchange = () => { const [, , j, , ss] = idx(x.dataset.r); ss[j].r = num(x.value) ?? ''; saveDraft(); });
   document.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { const [, , j, , ss] = idx(x.dataset.ty); const s = ss[j]; s.t = s.t === 'n' ? 'w' : s.t === 'w' ? 'f' : 'n'; saveDraft(); render(); });
   document.querySelectorAll('[data-ck]').forEach(x => x.onclick = () => checkSet(x.dataset.ck));
+  document.querySelectorAll('[data-fj]').forEach(x => x.onclick = () => { const [i, j] = x.dataset.fj.split(':').map(Number); A.fj = A.fj || {}; A.fj[i] = j; render(); });
+  document.querySelectorAll('[data-fs]').forEach(x => x.onclick = () => { const [key, f, d] = x.dataset.fs.split(':'); const [e0, , j, who, ss] = idx(key); const pid = PIDW(who); const inp = document.querySelector(`[data-${f}="${key}"]`); if (!inp) return;
+    if (f === 'w') { const cur = num(inp.value) != null ? fromU(e0.ex, num(inp.value), pid) : (num(ss[j].w) || 0); let nw; const L = dbList(e0.ex, pid); if (L) nw = +d > 0 ? (dbUp(e0.ex, cur, pid) || cur) : (cur > L[0] + 1e-6 ? dbDown(e0.ex, cur - 1e-3, pid) : 0); else nw = Math.max(0, Math.round((cur + +d * (inc(e0.ex, pid) || 1)) * 1000) / 1000); inp.value = nw ? toU(e0.ex, nw, pid) : ''; }
+    else { const cur = num(inp.value) ?? num(inp.placeholder) ?? 0; inp.value = Math.max(0, cur + +d * (isTime(e0.ex) ? 5 : 1)); }
+    inp.dispatchEvent(new Event('change')); });
   document.querySelectorAll('[data-view]').forEach(x => x.onclick = () => { A.view = x.dataset.view; ls.set('tl_view', A.view); saveDraft(); render(); });
   document.querySelectorAll('[data-tsel]').forEach(x => x.onclick = () => { const [ga, k] = x.dataset.tsel.split(':').map(Number); A.tsel = A.tsel || {}; A.tsel[ga] = k; render(); });
   document.querySelectorAll('[data-pc]').forEach(x => bindPairCell(x));
+  document.querySelectorAll('[data-pcgo]').forEach(x => x.onclick = () => { const el = document.querySelector(`[data-pc="${x.dataset.pcgo}"]`); if (el) el.click(); });
   document.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => stopwatch(x.dataset.sw));
   const addSet = ss => { const last = ss[ss.length - 1]; ss.push({t: 'n', w: last ? last.w : '', r: '', done: false}); };
   document.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { const e = A.entries[+x.dataset.add]; addSet(e.sets); if (e.sets2) addSet(e.sets2); saveDraft(); render(); });
@@ -687,7 +717,8 @@ function checkSet(key, ov) {
   if (ov) { if (ov.w !== undefined) s.w = ov.w; s.r = ov.r ?? ''; } else {
   if (wIn) s.w = fromU(e.ex, num(wIn.value) ?? '', pid);
   s.r = rIn ? (num(rIn.value) ?? num(rIn.placeholder) ?? '') : ''; }
-  { const [ga] = grpOf(i); if (A.tsel) delete A.tsel[ga]; }
+  { const [ga] = grpOf(i); if (A.tsel) delete A.tsel[ga]; if (A.fj) delete A.fj[i]; }
+  Last = {key, A};
   if (s.r === '' || s.r == null) { toast(s.t === 'f' ? 'Upiši koliko si ponavljanja napravio do otkaza' : 'Upiši broj ponavljanja'); return; }
   s.done = true;
   if (!A.editing && working(s) && (isTime(e.ex) || !(num(s.w) > 0))) {
@@ -807,7 +838,7 @@ async function finishWorkout() {
 }
 
 /* ---------- rest timer ---------- */
-let T = null, tInt = null, actx = null;
+let T = null, tInt = null, actx = null, Last = null;
 function tick1(f) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); const os = actx.createOscillator(), g = actx.createGain(); os.frequency.value = f || 660; os.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .18); os.start(); os.stop(actx.currentTime + .2); } catch (e) {} }
 function stopwatch(key, tgt) {
   const [e] = idx(key); const rIn = document.querySelector(`[data-r="${key}"]`); const target = num(rIn && (rIn.value || rIn.placeholder)) || tgt || 0;
@@ -841,19 +872,38 @@ function stopwatch(key, tgt) {
   draw('▶', (sides ? 'Prva strana · ' : '') + (target ? 'cilj ' + target + ' s' : 'drži koliko možeš'), 'Kreni');
 }
 function beep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.frequency.value = 880; os.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime + o); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + o + .2); os.start(actx.currentTime + o); os.stop(actx.currentTime + o + .22); }); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
-function startTimer(sec, label) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} T = {end: Date.now() + sec * 1000, total: sec, label, rang: false}; tick(); clearInterval(tInt); tInt = setInterval(tick, 250); }
-function stopTimer() { T = null; clearInterval(tInt); $('#timer').className = 'timer'; }
+function startTimer(sec, label) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} T = {end: Date.now() + sec * 1000, total: sec, label, rang: false, mini: !!ls.get('tl_rest_mini', false), last: Last && Last.key}; restDraw(); tick(); clearInterval(tInt); tInt = setInterval(tick, 250); }
+function stopTimer() { T = null; clearInterval(tInt); $('#timer').className = 'timer'; const r = document.getElementById('rest'); if (r) r.remove(); }
+/* ---------- D: odmor preko cijelog ekrana ---------- */
+function restSet() { if (!T || !T.last || !S.active) return null; try { const [, , j, , ss] = idx(T.last); return ss[j] || null; } catch (e) { return null; } }
+function restDraw() {
+  let r = document.getElementById('rest'); if (!T || T.mini) { if (r) r.remove(); return; }
+  if (!r) { r = document.createElement('div'); r.id = 'rest'; r.className = 'rest'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-label', 'Odmor'); document.body.appendChild(r); }
+  const st = restSet(); const rp = st ? st.rpe : null;
+  r.innerHTML = `<div class="rin"><div class="rk">ODMOR</div><div class="rring"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="110" class="rb"/><circle cx="125" cy="125" r="110" class="rv" id="rv" stroke-dasharray="0 691" transform="rotate(-90 125 125)"/></svg><div class="rt"><b id="rT">0:00</b><span id="rTot"></span></div></div>
+  <div class="rbtns"><button id="rM">−15 s</button><button id="rP">+15 s</button><button class="go" id="rS">Preskoči</button></div>
+  ${st && st.done && st.t !== 'w' ? `<div class="rbox"><div class="rlab">KAKO JE IŠLA SERIJA?</div><div class="rpe">${[[1, 'Lako'], [2, 'Taman'], [3, 'Teško']].map(([v, l]) => `<button data-rpe="${v}" class="${rp === v ? 'on' : ''}">${l}</button>`).join('')}</div><div class="rh">Bilježi se uz seriju i pomaže kasnijim prijedlozima.</div></div>` : ''}
+  <div class="rbox"><div class="rlab">SLJEDEĆE</div><div class="rnx">${esc(T.label || '')}</div></div>
+  <button class="rmin" id="rMin">Smanji na traku</button></div>`;
+  r.querySelector('#rM').onclick = () => { if (T) { T.end -= 15000; tick(); } };
+  r.querySelector('#rP').onclick = () => { if (T) { T.end += 15000; T.total += 15; T.rang = false; tick(); } };
+  r.querySelector('#rS').onclick = stopTimer;
+  r.querySelector('#rMin').onclick = () => { if (T) { T.mini = true; ls.set('tl_rest_mini', true); restDraw(); tick(); toast('Odmor je sad na traci dolje. Dodirni je za veliki prikaz.'); } };
+  r.querySelectorAll('[data-rpe]').forEach(b => b.onclick = () => { const s2 = restSet(); if (!s2) return; s2.rpe = +b.dataset.rpe; saveDraft(); r.querySelectorAll('[data-rpe]').forEach(y => y.classList.toggle('on', y === b)); });
+}
 function tick() {
   if (!T) return; const left = (T.end - Date.now()) / 1000; const el = $('#timer');
   el.className = 'timer on' + (left <= 0 ? ' done' : '');
   $('#tT').textContent = left > 0 ? fmtT(left) : 'Kreni!';
   $('#tL').textContent = T.label; $('#tB').style.width = Math.max(0, Math.min(100, (1 - left / T.total) * 100)) + '%';
+  { const rt = document.getElementById('rT'); if (rt) { rt.textContent = left > 0 ? fmtT(left) : 'Kreni!'; document.getElementById('rTot').textContent = left > 0 ? 'od ' + fmtT(T.total) : 'odmor gotov'; document.getElementById('rv').setAttribute('stroke-dasharray', (Math.max(0, Math.min(1, left / T.total)) * 691).toFixed(0) + ' 691'); document.getElementById('rest').classList.toggle('over', left <= 0); } }
   if (left <= 0 && !T.rang) { T.rang = true; beep(); }
   if (left < -20) stopTimer();
 }
 $('#tM').onclick = () => { if (T) { T.end -= 15000; tick(); } };
 $('#tP').onclick = () => { if (T) { T.end += 15000; T.total += 15; T.rang = false; tick(); } };
 $('#tS').onclick = stopTimer;
+$('#tL').onclick = () => { if (T) { T.mini = false; ls.set('tl_rest_mini', false); restDraw(); tick(); } };
 
 /* ---------- tools ---------- */
 function platesFor(total, bar, list) { let side = (total - bar) / 2; const out = []; (list || [25, 20, 15, 10, 5, 2.5, 1.25]).slice().sort((a, b) => b - a).forEach(p => { while (side >= p - 1e-9) { out.push(p); side -= p; } }); return {out, rest: Math.round(side * 100) / 100}; }
@@ -2078,8 +2128,11 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-17k';
+const WN_VER = '2026-12-17l';
 const WHATS_NEW = [
+  ['2026-12-17l', 'Novi ekran treninga: prikaz Fokus s velikim tipkama − / + i „Serija gotova”, krugovi napretka po vježbi'],
+  ['2026-12-17l', 'Odmor preko cijelog ekrana (−15 / +15 / Preskoči, „Kako je išla serija?”). „Smanji na traku” vraća staru traku'],
+  ['2026-12-17l', 'Trening u paru: označeno tko je na redu i velika tipka za njegovu seriju'],
   ['2026-12-17k', 'Umjesto „rutina” sad su treninzi i planovi. Označi svoj tjedni plan (Postavke › Moj tjedni plan) pa ti početna kartica predlaže trening na redu'],
   ['2026-12-17k', 'Dnevni izazov: biraš koliko puta tjedno, a Spotter ga stavlja u dane bez teretane'],
   ['2026-12-17g', 'Novi ekran Tijelo: nova figura, dodir na mišić daje podatke i „Treniraj ovo”, uvidi o ravnoteži, oporavak i zadnja 4 tjedna'],
