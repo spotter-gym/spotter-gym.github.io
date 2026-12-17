@@ -80,7 +80,7 @@ button{cursor:pointer}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:13px}
 .badge{display:inline-block;font:700 11px/1 Nunito,system-ui,sans-serif;padding:4px 7px;border-radius:6px;white-space:nowrap;vertical-align:middle}
-.b-f{background:var(--fail);color:#fff}.b-w{background:var(--warm);color:#1b1b1b}.b-o{background:var(--ok);color:#fff}.b-g{background:var(--ss);color:#fff}
+.b-f,.b-w,.b-o,.b-g{background:transparent;color:var(--mut);border:1.5px solid var(--line);font-weight:800}.b-f{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 35%,var(--line))}.b-g{color:var(--acct);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
 h2{font:800 19px/1.15 Nunito,system-ui,sans-serif;margin:22px 0 10px}
 h3{font:700 18px/1.15 Nunito,system-ui,sans-serif;margin:0}
 input.in,select.in,textarea.in{width:100%;min-height:44px;border:1px solid var(--line);background:var(--card2);border-radius:var(--r);padding:8px 10px;font-size:16px}
@@ -314,6 +314,19 @@ body.nonav .timer{bottom:var(--kb,0px)}body.nonav .timer>div{padding-bottom:calc
 .pchk{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--on);font-weight:900;font-size:15px;padding:0;display:flex;align-items:center;justify-content:center}.pchk.on{background:var(--acc);border-color:var(--acc)}
 .ectl{display:flex;gap:4px;flex:none}.ectl .btn{min-width:38px;padding:0 8px}
 .banner{background:var(--accs);border:1px solid var(--acc);border-radius:var(--rl);padding:12px;margin-bottom:12px}
+
+/* UI dorada 17. 12. */
+.wel{padding-top:44px;display:flex;flex-direction:column;gap:22px;min-height:100vh;box-sizing:border-box}.welh{text-align:center}.welh svg{display:block;margin:0 auto}.welh h1{font-size:44px;font-weight:900;margin:12px 0 4px;letter-spacing:-.5px}.welh p{color:var(--mut);font-weight:700;margin:0}
+.welf{display:flex;flex-direction:column;gap:12px}.welr{display:flex;gap:14px;align-items:flex-start;background:var(--card);border-radius:var(--rl);padding:16px;box-shadow:0 6px 18px -12px rgba(60,40,20,.25)}.welr b{display:block;font-size:16px}.welr span span{display:block;color:var(--mut);font-size:14px;margin-top:2px}.weli{width:46px;height:46px;border-radius:14px;background:var(--accs);color:var(--acct);display:inline-flex;align-items:center;justify-content:center;flex:none}.welgo{min-height:56px;font-size:18px;margin-top:auto}
+.obok input{width:26px;height:26px;flex:none;accent-color:var(--acc)}
+.guide .gst{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.guide .gst:first-of-type{border-top:0}.guide .gst.on b{color:var(--mut);text-decoration:line-through}.guide .ckc{width:26px;height:26px;font-size:13px}.ckc.on{background:var(--acc);border-color:var(--acc);color:var(--on)}.gskip{border:0;background:none;font-weight:800;color:var(--mut)}
+.thumb{background:var(--accs)}.thumb img{mix-blend-mode:multiply;filter:saturate(.75) contrast(1.05)}:root[data-theme=dark] .thumb img{mix-blend-mode:normal;filter:saturate(.7) brightness(.92)}.pics img{filter:saturate(.8) contrast(1.04)}
+.tipc{border:1.5px dashed color-mix(in srgb,var(--acc) 50%,var(--line));background:var(--accs)}
+.chs svg,.strip svg{vertical-align:-2px}
+@keyframes spop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}.schip.pop{animation:spop .35s ease-out}
+@keyframes prglow{0%{box-shadow:0 0 0 0 var(--glow)}70%{box-shadow:0 0 0 18px transparent}100%{box-shadow:0 0 0 0 transparent}}.toast.pr.on{animation:prglow 1.2s ease-out 2}
+@keyframes cardin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.wrap>.card,.wrap>.today,.wrap>.chc,.wrap>.banner{animation:cardin .25s ease-out both}
+@media (prefers-reduced-motion: reduce){.schip.pop,.toast.pr.on,.wrap>.card,.wrap>.today,.wrap>.chc,.wrap>.banner{animation:none}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
