@@ -304,7 +304,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17n';
+const APP_VERSION = '2026-12-17o';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -391,11 +391,13 @@ function folderView(rs, card) {
   const fav = new Set((prof() || {}).fav || []); const groups = {}, pgroups = {};
   const favs = rs.filter(r => fav.has(r.id)); if (favs.length) groups['★ Favoriti'] = favs;
   rs.forEach(r => { const f = ownFolder(r); const g = Cloud.isMine('routines', r.id, r) ? groups : pgroups; (g[f] = g[f] || []).push(r); });
-  const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moji treninzi' ? 3 : 2; return o(a) - o(b) || a.localeCompare(b, 'hr'); };
+  const PO = (prof() || {}).planOrder || []; const po = k => { const i = PO.indexOf(k); return i < 0 ? 999 : i; };
+  const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moji treninzi' ? 3 : 2; return (a === '★ Favoriti' ? -1 : b === '★ Favoriti' ? 1 : 0) || po(a) - po(b) || o(a) - o(b) || a.localeCompare(b, 'hr'); };
   const fold = (k, label, list, inner, sub) => { const op = foldOpen(k); const until = !inner && k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
-    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
+    const own = !inner && !sub && k !== '★ Favoriti' && k !== 'partner'; const act = own && k === (prof() || {}).planFolder;
+    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><div class="foldr">${own ? `<button class="pchk${act ? ' on' : ''}" data-plan="${esc(k)}" aria-pressed="${act}" aria-label="${act ? 'Ovo je moj tjedni plan' : 'Označi kao moj tjedni plan'}">${act ? '✓' : ''}</button>` : ''}<button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${own && S.editPlans ? `<span class="ectl"><button class="btn sm" data-pmv="${esc(k)}" data-d="-1" aria-label="Plan gore">↑</button><button class="btn sm" data-pmv="${esc(k)}" data-d="1" aria-label="Plan dolje">↓</button><button class="btn sm d" data-pdel="${esc(k)}" aria-label="Obriši plan">🗑</button></span>` : ''}</div>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
   const pfn = (prof() || {}).planFolder;
-  let html = Object.keys(groups).sort(ord).map(k => fold(k, k === pfn ? k + ' · moj plan' : k, groups[k])).join('');
+  let html = Object.keys(groups).sort(ord).map(k => fold(k, k, groups[k])).join('');
   const pk = Object.keys(pgroups).sort(ord);
   if (pk.length) { const pn = (partnerProf() || {}).name || 'Partner'; const all = pk.flatMap(k => pgroups[k]);
     html += fold('partner', pn, all, pk.map(k => fold('partner:' + k, k, pgroups[k], null, true)).join('')); }
@@ -1854,13 +1856,14 @@ function renderTrain() {
     <div class="row" style="margin-top:8px">${S.profiles.length > 1 ? `<button class="btn sm" data-duo="${esc(r.id)}" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" data-quick="${esc(r.id)}" style="flex:1">Imam 30 min</button></div></div>`; }
   const strip = `<div class="strip"><div class="s1"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="18" cy="18" r="14" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, thisWeek / goal) * 88).toFixed(1)} 88" transform="rotate(-90 18 18)"/></svg><span><b>${thisWeek}/${goal}</b> ovaj tjedan${vacWeek(wk, S.pid) ? ' · odmor' : goal < (p.days || 3) ? ' · praznik' : ''}</span></div>
     <span class="row" style="gap:4px;color:var(--acct)" title="Tjedana zaredom">${ico('flame', 16)}<b>${GH.streak}</b></span><span class="xs mut" title="Džokeri ovaj mjesec">🃏 ${GH.left}</span><span class="xs mut">Razina <b>${lvl}</b></span></div>`;
-  const row = r => { const last = ws.find(w => w.routine === r.id); const fav = (p.fav || []).includes(r.id); const isT = TP && TP.r && TP.r.id === r.id;
+  const row = r => { if (S.editPlans && Cloud.isMine('routines', r.id, r)) return `<div class="rl"><span class="t"><b>${esc(r.name)}</b><span>${esc(r.sub || '')}</span></span><span class="ectl"><button class="btn sm" data-rmv="${esc(r.id)}" data-d="-1" aria-label="Trening gore">↑</button><button class="btn sm" data-rmv="${esc(r.id)}" data-d="1" aria-label="Trening dolje">↓</button><button class="btn sm" data-red="${esc(r.id)}" aria-label="Uredi trening">✎</button><button class="btn sm d" data-rdel="${esc(r.id)}" aria-label="Obriši trening">🗑</button></span></div>`;
+    const last = ws.find(w => w.routine === r.id); const fav = (p.fav || []).includes(r.id); const isT = TP && TP.r && TP.r.id === r.id;
     return `<button class="rl" data-r="${esc(r.id)}"><span class="t"><b>${fav ? '<span style="color:var(--warm)">★</span> ' : ''}${esc(r.name)}</b><span>${esc(r.sub || r.items.filter(i => !i.opt).slice(0, 3).map(i => exName(i.ex)).join(', '))}</span></span><span class="w${isT ? ' on' : ''}">${last ? relShort(last.start) : '—'}</span><span class="mut">${ico('chev', 16)}</span></button>`; };
   const lists = folderView(rs, row);
   const pend = S.pendingN || '';
   $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" title="Promjene čekaju signal" style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${avatar(p, 'av', 'pbtn', pend)}</div>
   <div class="wrap" style="padding-top:4px">${installCard()}${guideCard()}${strip}${resume}${today}${chCard() || chIntroCard()}${coachBanners()}
-  <h2>Moji planovi</h2>${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
+  <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, 🗑 briše. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(S.routines.find(r => r.id === b.dataset.start)));
   document.querySelectorAll('[data-duo]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.duo); pickPartner(pp => startWorkout(r, {partner: pp})); });
@@ -1868,6 +1871,14 @@ function renderTrain() {
   document.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { const st = ls.get('tl_fold', {}) || {}; const k = b.dataset.fold; st[k] = !foldOpen(k, st); ls.set('tl_fold', st); render(); });
   bindCoach(); bindCh();
   const pk = $('#pickplan'); if (pk) pk.onclick = planPicker;
+  const ep = $('#editplans'); if (ep) ep.onclick = () => { S.editPlans = !S.editPlans; render(); };
+  document.querySelectorAll('[data-plan]').forEach(b => b.onclick = async () => { const p = prof(); const k = b.dataset.plan; p.planFolder = p.planFolder === k ? null : k; await saveProf(p); toast(p.planFolder ? k + ' je sad tvoj tjedni plan' : 'Nijedan plan nije označen'); render(); });
+  document.querySelectorAll('[data-pmv]').forEach(b => b.onclick = async () => { const p = prof(); const keys = [...document.querySelectorAll('[data-plan]')].map(x => x.dataset.plan); const i = keys.indexOf(b.dataset.pmv), j = i + +b.dataset.d; if (i < 0 || j < 0 || j >= keys.length) return; [keys[i], keys[j]] = [keys[j], keys[i]]; p.planOrder = keys; await saveProf(p); render(); });
+  document.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { const k = b.dataset.pdel; const list = ownR().filter(r => ownFolder(r) === k).concat(S.routines.filter(r => canEditR(r) && r.until && ownFolder(r) === k)); const ids = [...new Set(list.map(r => r.id))];
+    confirmBox('Obrisati plan „' + k + '”?', 'Briše se ' + ids.length + (ids.length === 1 ? ' trening' : ' treninga') + ' iz ovog plana. Odrađeni treninzi i povijest ostaju.', 'Obriši plan', async () => { const p = prof(); for (const id of ids) { S.routines = S.routines.filter(x => x.id !== id); await Store.del('routines', id); } p.fav = (p.fav || []).filter(x => !ids.includes(x)); p.planOrder = (p.planOrder || []).filter(x => x !== k); if (p.planFolder === k) p.planFolder = null; await saveProf(p); toast('Plan obrisan'); render(); }, true); });
+  document.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.rdel); if (!r) return; confirmBox('Obrisati trening „' + r.name + '”?', 'Odrađeni treninzi i povijest ostaju.', 'Obriši', async () => { S.routines = S.routines.filter(x => x.id !== r.id); await Store.del('routines', r.id); const p = prof(); if ((p.fav || []).includes(r.id)) { p.fav = p.fav.filter(x => x !== r.id); await saveProf(p); } toast('Trening obrisan'); render(); }, true); });
+  document.querySelectorAll('[data-red]').forEach(b => b.onclick = () => editRoutine(S.routines.find(x => x.id === b.dataset.red)));
+  document.querySelectorAll('[data-rmv]').forEach(b => b.onclick = async () => { const r = S.routines.find(x => x.id === b.dataset.rmv); if (!r) return; const sib = S.routines.filter(x => canEditR(x) && ownFolder(x) === ownFolder(r)).sort((a, c) => (a.order || 0) - (c.order || 0)); sib.forEach((x, n) => x.order = n); const i = sib.indexOf(r), j = i + +b.dataset.d; if (j < 0 || j >= sib.length) return; const o = sib[j]; [r.order, o.order] = [o.order, r.order]; for (const x of sib) { const {id, ...d} = x; await Store.put('routines', id, d); } render(); });
   const gd = $('#guideok'); if (gd) gd.onclick = () => { ls.set('tl_guide_done', 1); render(); };
   const ci = $('#chintro'); if (ci) ci.onclick = () => chSettingsModal(true); const cn = $('#chno'); if (cn) cn.onclick = async () => { const p = prof(); p.chNo = true; await saveProf(p); toast('U redu. Izazov možeš uključiti u Postavkama.'); render(); };
   const ig = $('#instgo'); if (ig) ig.onclick = installModal; const ino = $('#instno'); if (ino) ino.onclick = () => { ls.set('tl_inst_hide', Date.now() + 14 * 864e5); render(); };
