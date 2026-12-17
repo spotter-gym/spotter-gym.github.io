@@ -114,6 +114,7 @@ function buildPlan(days, exp, goal) {
       if (exp === 'beg') { i.sets = Math.min(i.sets, 3); delete i.fail; }
       if (goal === 'str' && i.warm && main < 2) { main++; i.rmin = 4; i.rmax = 6; i.rest = Math.max(i.rest, 180); }
       if (goal === 'cut' && !i.warm) i.rest = Math.max(45, Math.round(i.rest * 0.75 / 15) * 15);
+      if (goal === 'fit' && !i.warm) { i.rmin = Math.max(i.rmin, 12); i.rmax = Math.max(i.rmax, 15); i.rest = Math.max(45, Math.round(i.rest * 0.75 / 15) * 15); }
     });
   });
   return plan;
