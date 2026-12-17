@@ -263,7 +263,7 @@ function basicsObj(o) { const b = {}; if (o.sex) b.sex = o.sex; if (o.birth) b.b
 async function createProfile(name) {
   const id = 'p_' + uid();
   const targets = {}; for (const k in OB.start) { const v = num(OB.start[k]); if (v > 0) targets[k] = {w: v, d: Date.now(), src: 'start'}; }
-  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, goal: OB.goals[0], goals: OB.goals.slice(), days: OB.days, shareBasics: false, privacyOk: new Date().toISOString(), targets, planFolder: null};
+  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, goal: OB.goals[0], goals: OB.goals.slice(), days: OB.days, shareBasics: false, privacyOk: new Date().toISOString(), targets, planFolder: OB.days + ' day split'};
   await Store.put('profiles', id, p);
   S.profiles.push({id, ...p});
   S.basics = basicsObj(OB); await Store.put('private', id, S.basics);
@@ -274,7 +274,7 @@ async function createProfile(name) {
     const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: t.items, folder: OB.days + ' day split'};
     S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r);
   }
-  ls.set('tl_seen_ver', WN_VER); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); if (!partnerLinkCheck()) unitsModal(true);
+  ls.set('tl_seen_ver', WN_VER); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); seedReady().catch(e => console.error(e)); if (!partnerLinkCheck() && !teamLinkCheck() && !shareLinkCheck()) unitsModal(true);
 }
 function unitsModal(first) {
   const p = prof(); if (!p) return;
