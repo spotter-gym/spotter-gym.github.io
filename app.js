@@ -336,7 +336,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18za';
+const APP_VERSION = '2026-12-18zb';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -684,6 +684,32 @@ function bindPairCell(el) {
     if ((EX[e.ex] || {}).eq !== 'bw' && !(num(s.w) > 0)) return cellEditor(key);
     checkSet(key, {w: s.w, r: num(v.r)}); };
 }
+/* brisanje točno određene serije (npr. jedno od dva zagrijavanja) */
+function delSet(key) {
+  const [e, i, j, , ss] = idx(key); if (ss.length <= 1) { toast('To je jedina serija. Vježbu makneš preko ⋯ › Ukloni vježbu.'); return false; }
+  ss.splice(j, 1); if (A_().fj && A_().fj[i] != null && A_().fj[i] >= ss.length) A_().fj[i] = ss.length - 1; saveDraft(); render(); toast('Serija obrisana'); return true;
+}
+const A_ = () => S.active || {};
+function delAsk(key) {
+  const [e, , j, , ss] = idx(key); const s = ss[j]; if (!s) return; const nm = s.t === 'w' ? 'zagrijavanje' : s.t === 'f' ? 'seriju do otkaza' : s.t === 'd' ? 'drop seriju' : 'radnu seriju';
+  if (ss.length <= 1) { toast('To je jedina serija. Vježbu makneš preko ⋯ › Ukloni vježbu.'); return; }
+  modal('Ukloniti seriju?', `<p style="margin:-4px 0 14px">${esc(exName(e.ex))}: ${nm} (${j + 1}. od ${ss.length})${s.done ? ', već odrađena' : ''}.</p><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn w" id="dno">Odustani</button><button class="btn p w" id="dyes" style="background:var(--fail);border-color:var(--fail)">Ukloni</button></div>`, b => {
+    b.querySelector('#dno').onclick = () => closeModal(); b.querySelector('#dyes').onclick = () => { if (delSet(key)) closeModal(); }; });
+}
+/* dugi pritisak na oznaku serije: vrsta serije i brisanje */
+function setMenu(key) {
+  const [e, , j, , ss] = idx(key); const s = ss[j];
+  const body = () => `<p class="sm mut" style="margin:-4px 0 10px">Serija ${j + 1} od ${ss.length}${s.done ? ' · odrađena' : ''}</p><div class="seg" style="margin:0 0 12px" role="group" aria-label="Vrsta serije">${[['w', 'Zagrij.', 'Zagrijavanje'], ['n', 'Radna', 'Radna serija'], ['f', 'Otkaz', 'Do otkaza'], ['d', 'Drop', 'Drop serija']].map(([k, l, al]) => `<button data-sty="${k}" aria-label="${al}" class="${(s.t || 'n') === k ? 'on' : ''}" aria-pressed="${(s.t || 'n') === k}">${l}</button>`).join('')}</div>
+  <button class="btn w" id="sdel" style="color:var(--fail)">${ico('trash', 16)} Obriši ovu seriju</button>`;
+  modal(exName(e.ex), body(), b => { const mount = () => {
+    b.querySelectorAll('[data-sty]').forEach(x => x.onclick = () => { s.t = x.dataset.sty; saveDraft(); render(); $('#mb').innerHTML = body(); mount(); });
+    b.querySelector('#sdel').onclick = () => { if (delSet(key)) closeModal(); }; }; mount(); });
+}
+function bindSetLong() {
+  document.querySelectorAll('[data-ty]').forEach(el => { let t = null; el._long = false;
+    const start = () => { el._long = false; t = setTimeout(() => { el._long = true; setMenu(el.dataset.ty); }, 480); }, stop = () => clearTimeout(t);
+    el.addEventListener('pointerdown', start); el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop); el.addEventListener('contextmenu', ev => ev.preventDefault()); });
+}
 function cellEditor(key) {
   const [e, , j, who, ss] = idx(key); const s = ss[j]; const pid = PIDW(who); const v = cellVal(e, s, who);
   const hasW = !isTime(e.ex) && (EX[e.ex] || {}).eq !== 'bw'; const step = inc(e.ex, pid) || 1;
@@ -692,17 +718,19 @@ function cellEditor(key) {
   const body = () => `<div class="seg" style="margin:-4px 0 10px" role="group" aria-label="Vrsta serije">${[['w', 'Zagrij.', 'Zagrijavanje'], ['n', 'Radna', 'Radna serija'], ['f', 'Otkaz', 'Do otkaza'], ['d', 'Drop', 'Drop serija']].map(([k, l, al]) => `<button data-sty="${k}" aria-label="${al}" class="${(s.t || 'n') === k ? 'on' : ''}" aria-pressed="${(s.t || 'n') === k}">${l}</button>`).join('')}</div><p class="sm mut" style="margin-top:0">${esc(pname(pid))} · ${s.t === 'w' ? 'zagrijavanje' : s.t === 'd' ? 'drop serija: lakša kila odmah nakon prethodne' : s.t === 'f' ? 'serija do otkaza: upiši koliko si stvarno napravio' : 'serija ' + (j + 1)}</p>
   ${hasW ? `<div class="stp"><button class="btn" data-d="w:-1">−</button><div><b>${fmt(toU(e.ex, w, pid))}</b><span class="xs mut"> ${u}</span></div><button class="btn" data-d="w:1">+</button></div>` : ''}
   <div class="stp"><button class="btn" data-d="r:-1">−</button><div><b>${r}</b><span class="xs mut"> ${isTime(e.ex) ? 's' : 'pon.'}</span></div><button class="btn" data-d="r:1">+</button></div>
-  <button class="btn p w" id="ced">✓ Odrađeno</button>${isTime(e.ex) ? '<div style="height:8px"></div><button class="btn w" id="cesw">▶ Štoperica</button>' : ''}`;
+  <button class="btn p w" id="ced">✓ Odrađeno</button>${isTime(e.ex) ? '<div style="height:8px"></div><button class="btn w" id="cesw">▶ Štoperica</button>' : ''}<button class="btn w" id="cdel" style="margin-top:8px;color:var(--fail)">${ico('trash', 16)} Obriši ovu seriju</button>`;
   modal(exName(e.ex), body(), b => { const mount = () => {
     b.querySelectorAll('[data-sty]').forEach(x => x.onclick = () => { s.t = x.dataset.sty; saveDraft(); render(); $('#mb').innerHTML = body(); mount(); });
     b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { const [f, d] = x.dataset.d.split(':'); if (f === 'w') w = Math.max(0, Math.round((w + d * step) * 1000) / 1000); else r = Math.max(0, r + d * (isTime(e.ex) ? 5 : 1)); $('#mb').innerHTML = body(); mount(); });
     b.querySelector('#ced').onclick = () => { closeModal(); if (hasW && s.t !== 'w') { for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w' && !(num(ss[k].w) > 0 && num(s.w) > 0 && ss[k].w !== s.w)) ss[k].w = w; s.w = w; if (j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e, +key.split('.')[1], who); } checkSet(key, {w: hasW ? w : s.w, r}); };
-    const sw = b.querySelector('#cesw'); if (sw) sw.onclick = () => { closeModal(); stopwatch(key, r); }; }; mount(); });
+    const sw = b.querySelector('#cesw'); if (sw) sw.onclick = () => { closeModal(); stopwatch(key, r); };
+    b.querySelector('#cdel').onclick = () => { if (delSet(key)) closeModal(); }; }; mount(); });
 }
 function legendModal(back) {
   const row = (k, t, d) => `<div class="mrow" style="align-items:flex-start;gap:12px"><span style="min-width:46px;text-align:center">${k}</span><span style="flex:1"><b>${t}</b><div class="xs mut">${d}</div></span></div>`;
   modal('Oznake u treningu', row('<span class="st w" style="display:inline-flex;align-items:center;justify-content:center">W</span>', 'Zagrijavanje', 'Lakša serija prije radnih. Ne broji se u statistiku ni rekorde.')
   + row('<span class="st" style="display:inline-flex;align-items:center;justify-content:center">1</span>', 'Radna serija', 'Prava serija vježbe. Broj je redni broj radne serije.')
+  + row('<span class="st" style="display:inline-flex;align-items:center;justify-content:center">2×</span>', 'Ukloni seriju', 'Dvaput brzo dodirni oznaku serije (1, W, F, D) i potvrdi. Jedan dodir mijenja vrstu serije, a dugi pritisak otvara izbor vrste i brisanje.')
   + row('<span class="st f" style="display:inline-flex;align-items:center;justify-content:center">F</span>', 'Do otkaza (failure)', 'Radiš dok više ne možeš ponoviti s dobrom tehnikom, pa upišeš koliko si stvarno napravio. Spotter iz toga procijeni treba li dodati težinu.')
   + row('<span class="st d" style="display:inline-flex;align-items:center;justify-content:center">D</span>', 'Drop set', 'Odmah nakon serije smanjiš težinu za oko 20 % i radiš do otkaza, bez odmora. Dodaješ ga tipkom „+ Drop set” ispod serija.')
   + row('<b class="prb">PR</b>', 'Rekord', 'Najbolji rezultat dosad na toj vježbi (težina × ponavljanja ili procijenjeni maksimum).')
@@ -773,7 +801,9 @@ function bindActive() {
   $('#wadd').onclick = () => pickExercise(id => { A.entries.push(Object.assign(mkEntry(null, id), {open: true})); saveDraft(); render(); setTimeout(() => { const el = $('#ex' + (A.entries.length - 1)); if (el) el.scrollIntoView({behavior: 'smooth'}); }, 50); });
   document.querySelectorAll('[data-w]').forEach(x => x.onchange = () => { const [e0, i, j, who, ss] = idx(x.dataset.w); { const nw = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); const er = limErr(e0.ex, nw, '', PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } } ss[j].w = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); if (ss[j].t !== 'w') for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w') { ss[k].w = ss[j].w; const el = document.querySelector(`[data-w="${who}.${i}.${k}"]`); if (el && el !== document.activeElement) el.value = toU(e0.ex, ss[j].w, PIDW(who)); } if (ss[j].t !== 'w' && j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e0, i, who); saveDraft(); });
   document.querySelectorAll('[data-r]').forEach(x => x.onchange = () => { const [e0, , j, who, ss] = idx(x.dataset.r); const er = limErr(e0.ex, '', num(x.value), PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } ss[j].r = num(x.value) ?? ''; saveDraft(); });
-  document.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { const [, , j, , ss] = idx(x.dataset.ty); const s = ss[j]; s.t = s.t === 'n' ? 'w' : s.t === 'w' ? 'f' : s.t === 'f' ? 'd' : 'n'; saveDraft(); render(); });
+  bindSetLong(); document.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { if (x._long) { x._long = false; return; } const key = x.dataset.ty;
+    if (S.tyT && S.tyK === key) { clearTimeout(S.tyT); S.tyT = null; return delAsk(key); }
+    clearTimeout(S.tyT); S.tyK = key; S.tyT = setTimeout(() => { S.tyT = null; const [, , j, , ss] = idx(key); const s = ss[j]; if (!s) return; s.t = s.t === 'n' ? 'w' : s.t === 'w' ? 'f' : s.t === 'f' ? 'd' : 'n'; saveDraft(); render(); }, 280); });
   const wl = $('#wlegend'); if (wl) wl.onclick = legendModal;
   document.querySelectorAll('[data-ck]').forEach(x => x.onclick = () => checkSet(x.dataset.ck));
   bindCardio();
@@ -791,6 +821,7 @@ function bindActive() {
   document.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => stopwatch(x.dataset.sw));
   const addSet = ss => { const last = ss[ss.length - 1]; ss.push({t: 'n', w: last ? last.w : '', r: '', done: false}); };
   document.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { const e = A.entries[+x.dataset.add]; addSet(e.sets); if (e.sets2) addSet(e.sets2); saveDraft(); render(); });
+  document.querySelectorAll('[data-dset]').forEach(x => x.onclick = () => delSet(x.dataset.dset));
   document.querySelectorAll('[data-rmset]').forEach(x => x.onclick = () => { const e = A.entries[+x.dataset.rmset]; if (e.sets.length) e.sets.pop(); if (e.sets2 && e.sets2.length) e.sets2.pop(); saveDraft(); render(); });
   document.querySelectorAll('[data-warm]').forEach(x => x.onclick = () => addWarmup(+x.dataset.warm));
   document.querySelectorAll('[data-busy]').forEach(x => x.onclick = () => busyModal(+x.dataset.busy));
@@ -3868,8 +3899,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18za';
+const WN_VER = '2026-12-18zb';
 const WHATS_NEW = [
+  ['2026-12-18zb', 'Uklanjanje bilo koje serije: dvaput brzo dodirni oznaku serije (1, W, F, D ili vrstu u Fokusu) i potvrdi. Dugi pritisak otvara izbor vrste i brisanje'],
   ['2026-12-18za', 'Ekran se više ne gasi dok radi štoperica, odmor između serija ili WOD odbrojavanje'],
   ['2026-12-18u', 'Novo u izborniku profila: Sprave i vježbe. Za svaku spravu i opremu: što je, kako se namjesti, česte greške, koje mišiće radi (na figuri) i sve vježbe na njoj. Jednim dodirom označiš da je imaš u svom gymu'],
   ['2026-12-18t', 'Moj gym: 13 novih sprava (klupa za hip thrust, pendulum, V-squat, sissy, reverse hyper, nordijski pregib, iso-lateral veslanje, ekstenzija leđa, kotačić, rotacija trupa, sanjke, konopci, uže) i 12 novih vježbi uz njih'],
