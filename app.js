@@ -313,7 +313,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-17x';
+const APP_VERSION = '2026-12-18a';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -503,21 +503,22 @@ function editRoutine(r, folder) {
 
 /* ---------- exercise picker / custom ---------- */
 function pickExercise(onPick, onBack, like) {
-  const L = like && EX[like]; let q = '', m = L ? L.p[0] : '', eq = '';
+  const L = like && EX[like]; let q = '', m = L ? L.p[0] : '', eq = ''; const pp0 = prof() || {}; const gG = activeGym(); const canOnly = !!(gG && (gG.eq || []).length);
   const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const draw = () => {
     const qq = norm(q);
     const score = e => !L ? 0 : (e.p[0] === L.p[0] ? 4 : e.p.some(x => L.p.includes(x)) ? 2 : 0) + e.s.filter(x => L.p.includes(x) || L.s.includes(x)).length * .5 + (e.eq === L.eq ? .5 : 0);
-    const list = Object.values(EX).filter(e => e.id !== like && (!m || e.p.includes(m) || (!L && e.s.includes(m))) && (!eq || e.eq === eq) && (!qq || norm(e.n).includes(qq) || norm(e.en || '').includes(qq) || e.p.concat(e.s).some(x => norm(MUS[x]).includes(qq)) || norm(EQ[e.eq] || '').includes(qq))).sort((a, b) => score(b) - score(a) || a.n.localeCompare(b.n));
+    const list = Object.values(EX).filter(e => e.id !== like && (!m || e.p.includes(m) || (!L && e.s.includes(m))) && (!eq || e.eq === eq) && (!canOnly || !pp0.onlyGym || gymHas(e.id)) && (!qq || norm(e.n).includes(qq) || norm(e.en || '').includes(qq) || e.p.concat(e.s).some(x => norm(MUS[x]).includes(qq)) || norm(EQ[e.eq] || '').includes(qq))).sort((a, b) => score(b) - score(a) || a.n.localeCompare(b.n));
     const html = `${L ? `<p class="sm mut" style="margin-top:0">Vježbe za ${esc(L.p.map(x => MUS[x]).join(', '))}, najsličnije prve. Odaberi drugu mišićnu skupinu ili "Sve" za ostale.</p>` : ''}<input class="in" id="pq" placeholder="Traži vježbu ili mišić" value="${esc(q)}"><div style="height:8px"></div>
     <div class="mchips"><button data-m="" class="${!m ? 'on' : ''}">Svi mišići</button>${Object.entries(MUS).map(([k, v]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${v}</button>`).join('')}</div>
-    <div class="mchips"><button data-eq="" class="${!eq ? 'on' : ''}">Sva oprema</button>${Object.entries(EQ).map(([k, v]) => `<button data-eq="${k}" class="${eq === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+    ${canOnly ? `<div class="row" style="flex-wrap:nowrap;padding:2px 2px 8px"><span style="flex:1" class="sm"><b>Samo moj gym</b><span class="exen">vježbe za koje ${esc(gG.name)} ima opremu</span></span><button class="tgl${pp0.onlyGym ? ' on' : ''}" id="ponly" aria-pressed="${!!pp0.onlyGym}" aria-label="Samo moj gym"></button></div>` : ''}<div class="mchips"><button data-eq="" class="${!eq ? 'on' : ''}">Sva oprema</button>${Object.entries(EQ).map(([k, v]) => `<button data-eq="${k}" class="${eq === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div>${list.map(e => `<button class="pick" data-id="${esc(e.id)}">${e.img ? `<span class="thumb"><img src="img/${esc(e.id)}_1.jpg" alt="" loading="lazy"></span>` : '<span class="thumb"></span>'}<span><b>${esc(e.n)}</b>${e.en ? `<span class="exen">${esc(e.en)}</span>` : ''}<span class="xs mut">${esc(e.p.map(x => MUS[x]).join(', '))} · ${esc(EQ[e.eq] || '')}</span></span></button>`).join('') || '<p class="mut">Nema rezultata.</p>'}</div>
     <div style="height:10px"></div><button class="btn w" id="pnew">+ Nova vlastita vježba</button>`;
     modal(L ? 'Zamijeni: ' + L.n : 'Odaberi vježbu', html, b => {
       const inp = b.querySelector('#pq'); inp.oninput = () => { q = inp.value; const pos = inp.selectionStart; draw(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos, pos); };
       b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { m = x.dataset.m; draw(); });
       b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { eq = x.dataset.eq; draw(); });
+      const po = b.querySelector('#ponly'); if (po) po.onclick = async () => { pp0.onlyGym = !pp0.onlyGym; await saveProf(pp0); draw(); };
       b.querySelectorAll('.mchips .on').forEach(c => { const p = c.parentElement; p.scrollLeft = c.offsetLeft - p.clientWidth / 2 + c.clientWidth / 2; });
       b.querySelectorAll('[data-id]').forEach(x => x.onclick = () => { closeModal(); onPick(x.dataset.id); });
       b.querySelector('#pnew').onclick = () => newExercise(id => { closeModal(); onPick(id); });
@@ -1232,7 +1233,7 @@ function bindCoach() {
   document.querySelectorAll('[data-keep]').forEach(b => b.onclick = async () => { p.stallSnooze = Object.assign({}, p.stallSnooze || {}, {[b.dataset.keep]: Date.now()}); await saveProf(p); toast('U redu, pratim je još 3 tjedna'); render(); });
 }
 /* ---------- sprava zauzeta (#27) ---------- */
-const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: 'bench', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', hlr: 'pullup', dips: 'dips'};
+const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: 'bench', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
 const needOf = id => NEED[id] || (EX[id] && EX[id].eq === 'cable' ? 'cable' : null);
 function busyAlts(id, used) {
   const x = EX[id]; if (!x) return []; const g = activeGym(); const have = g && (g.eq || []).length ? new Set(g.eq) : null; const mine = needOf(id);
@@ -2076,13 +2077,25 @@ const fmtDs = s => { const [y, m, d] = s.split('-'); return +d + '. ' + +m + '.'
 const DB_KG = [1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10, 12, 12.5, 14, 15, 16, 17.5, 18, 20, 22, 22.5, 24, 25, 26, 27.5, 28, 30, 32, 32.5, 34, 35, 36, 37.5, 40, 42.5, 45, 47.5, 50];
 const DB_LB = [2.5, 3, 5, 8, 10, 12, 15, 17.5, 20, 22.5, 25, 27.5, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120];
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
-const GYM_EQ = [['bench', 'Ravna klupa'], ['incline', 'Kosa klupa'], ['rack', 'Stalak za čučanj'], ['cable', 'Sajla / kabel'], ['latpd', 'Lat sprava'], ['legpress', 'Nožni potisak'], ['legext', 'Ekstenzija nogu'], ['legcurl', 'Pregib nogu'], ['preacher', 'Scott klupa'], ['pullup', 'Šipka za zgibove'], ['dips', 'Razboj'], ['chestm', 'Sprava za prsa'], ['calf', 'Sprava za listove'], ['kb', 'Kettlebell'], ['bands', 'Elastične gume'], ['trx', 'TRX / prstenovi']];
+const GYM_GROUPS = [
+  ['Klupe i slobodni utezi', [['bench', 'Ravna klupa'], ['incline', 'Kosa klupa'], ['decline', 'Negativna klupa'], ['rack', 'Stalak za čučanj'], ['smith', 'Smith sprava'], ['ez', 'EZ šipka'], ['trapbar', 'Trap šipka'], ['landmine', 'Landmine'], ['kb', 'Kettlebell'], ['medball', 'Medicinka'], ['box', 'Kutija za skokove'], ['bands', 'Elastične gume'], ['trx', 'TRX / prstenovi'], ['cable', 'Sajla / kabel']]],
+  ['Prsa', [['chestm', 'Sprava za prsa'], ['chestinc', 'Kosa sprava za prsa'], ['pecdeck', 'Butterfly (pec deck)'], ['dips', 'Razboj']]],
+  ['Leđa', [['latpd', 'Lat sprava'], ['rowm', 'Veslanje u sjedu (sprava)'], ['tbar', 'T-bar veslanje'], ['csrow', 'Veslanje s osloncem na prsa'], ['pullup', 'Šipka za zgibove'], ['assist', 'Potpomognuti zgibovi'], ['pullm', 'Pullover sprava'], ['hyper', 'Klupa za hiperekstenziju']]],
+  ['Ramena', [['shpress', 'Sprava za potisak ramena'], ['latraise', 'Sprava za odručenje'], ['revpec', 'Obrnuti butterfly']]],
+  ['Ruke', [['preacher', 'Scott klupa'], ['bicm', 'Sprava za biceps'], ['trim', 'Sprava za triceps']]],
+  ['Noge i gluteus', [['legpress', 'Nožni potisak'], ['hack', 'Hack čučanj'], ['belt', 'Belt squat'], ['legext', 'Ekstenzija nogu'], ['legcurl', 'Pregib nogu ležeći'], ['legcurls', 'Pregib nogu u sjedu'], ['abd', 'Abduktor'], ['add', 'Aduktor'], ['hipm', 'Sprava za potisak kukom'], ['kickm', 'Sprava za zabacivanje noge'], ['calf', 'Listovi stojeći'], ['calfs', 'Listovi u sjedu'], ['ghd', 'GHD']]],
+  ['Trbuh', [['abm', 'Sprava za trbušnjake'], ['captain', 'Kapetanova stolica'], ['abbench', 'Klupa za trbušnjake']]],
+  ['Kardio', [['tread', 'Traka za trčanje'], ['bike', 'Sobni bicikl'], ['rower', 'Veslački ergometar'], ['ellip', 'Eliptični trenažer'], ['stairs', 'Stepenice'], ['airbike', 'Air bike'], ['ski', 'Ski erg']]]];
+const GYM_EQ = GYM_GROUPS.flatMap(g => g[1]);
+/* kardio vrsta → sprava u gymu */
+const CARDIO_EQ = {c_walk: 'tread', c_run: 'tread', c_bike: 'bike', c_row: 'rower', c_ellip: 'ellip', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski'};
+const gymHas = (id, pid) => { const g = activeGym(pid); if (!g || !(g.eq || []).length) return true; const n = needOf(id); return !n || g.eq.includes(n); };
 const activeGym = pid => { const p = prof(pid || S.pid) || {}; return (p.gyms || []).find(g => g.id === p.gym) || null; };
 function gymModal(g0) {
   Usage.hit('gym');
   const p = prof(); const isNew = !g0;
   const G = g0 ? JSON.parse(JSON.stringify(g0)) : {id: 'g_' + uid(), name: '', dbUnit: 'kg', db: [], bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], cable: 5, eq: []};
-  let active = isNew ? !(p.gyms || []).length || true : p.gym === G.id;
+  let active = isNew ? !(p.gyms || []).length || true : p.gym === G.id; const openG = new Set(G.eq.length ? [] : [0]);
   const draw = () => {
     const cand = [...new Set((G.dbUnit === 'lb' ? DB_LB : DB_KG).concat(G.db))].sort((a, b) => a - b);
     modal(isNew ? 'Novi gym' : G.name || 'Gym', `<label class="sm mut" for="gnm2">Naziv</label><input class="in" id="gnm2" maxlength="40" value="${esc(G.name)}" placeholder="npr. Fitness Plus Ožujska">
@@ -2094,8 +2107,9 @@ function gymModal(g0) {
     <div class="sec">Šipka i pločice (kg)</div><div class="row" style="flex-wrap:nowrap"><span style="flex:1" class="sm">Težina šipke</span><input class="in" id="gbar" inputmode="decimal" value="${esc(fmt(G.bar))}" style="width:90px;text-align:center"></div>
     <div class="dbl" style="margin-top:10px">${PLATES.map(w => `<button data-pl="${w}" class="${G.plates.includes(w) ? 'on' : ''}">${String(w).replace('.', ',')}</button>`).join('')}</div>
     <div class="sec">Sajla / sprave</div><div class="row" style="flex-wrap:nowrap"><span style="flex:1" class="sm">Korak utega</span><div class="seg" style="margin:0;width:200px">${[1, 2.5, 5].map(v => `<button data-cs="${v}" class="${G.cable === v ? 'on' : ''}">${fmt(v)} kg</button>`).join('')}</div></div>
-    <div class="sec">Oprema</div><div class="gch">${GYM_EQ.map(([k, l]) => `<button data-eq2="${k}" class="${G.eq.includes(k) ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <p class="xs mut">Oprema će služiti za prijedloge zamjenskih vježbi i planove.</p>
+    <div class="sec">Oprema <span class="xs mut" style="font-weight:600">· ${G.eq.length} označeno</span></div>
+    <p class="xs mut" style="margin:-2px 0 8px">Označi što tvoj gym ima. Koristi se za „Sprava zauzeta”, zamjene, „Samo moj gym” kod dodavanja vježbi i kardio.</p>
+    ${GYM_GROUPS.map(([gn, ks], gi) => { const n = ks.filter(([k]) => G.eq.includes(k)).length; const all = n === ks.length; return `<details class="geg"${openG.has(gi) ? ' open' : ''} data-gg="${gi}"><summary><span style="flex:1">${gn}</span><span class="xs mut">${n}/${ks.length}</span></summary><div class="gch">${ks.map(([k, l]) => `<button data-eq2="${k}" class="${G.eq.includes(k) ? 'on' : ''}">${G.eq.includes(k) ? '✓ ' : ''}${l}</button>`).join('')}</div><button class="btn sm" data-gall="${gi}" style="margin-top:8px">${all ? 'Odznači sve' : 'Označi sve'}</button></details>`; }).join('')}
     <button class="btn p w" id="gsv2">Spremi</button>${isNew ? '' : '<div style="height:8px"></div><button class="btn d w" id="gdel">Obriši gym</button>'}`, b => {
       const sync = () => { G.name = b.querySelector('#gnm2').value.trim(); const br = num(b.querySelector('#gbar').value); if (br != null) G.bar = br; };
       const tog = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); arr.sort((a, c) => typeof a === 'number' ? a - c : 0); };
@@ -2106,6 +2120,8 @@ function gymModal(g0) {
       b.querySelectorAll('[data-pl]').forEach(x => x.onclick = () => { sync(); tog(G.plates, +x.dataset.pl); G.plates.sort((a, c) => c - a); draw(); });
       b.querySelectorAll('[data-cs]').forEach(x => x.onclick = () => { sync(); G.cable = +x.dataset.cs; draw(); });
       b.querySelectorAll('[data-eq2]').forEach(x => x.onclick = () => { sync(); const i = G.eq.indexOf(x.dataset.eq2); if (i >= 0) G.eq.splice(i, 1); else G.eq.push(x.dataset.eq2); draw(); });
+      b.querySelectorAll('details[data-gg]').forEach(d => d.ontoggle = () => { if (d.open) openG.add(+d.dataset.gg); else openG.delete(+d.dataset.gg); });
+      b.querySelectorAll('[data-gall]').forEach(x => x.onclick = () => { sync(); const ks = GYM_GROUPS[+x.dataset.gall][1].map(k => k[0]); const all = ks.every(k => G.eq.includes(k)); G.eq = G.eq.filter(k => !ks.includes(k)); if (!all) G.eq.push(...ks); openG.add(+x.dataset.gall); draw(); });
       b.querySelector('#gsv2').onclick = async () => { sync(); if (!G.name) { toast('Upiši naziv'); return; } const gs = (p.gyms || []).filter(x => x.id !== G.id); gs.push(G); p.gyms = gs; if (active) p.gym = G.id; else if (p.gym === G.id) delete p.gym; await saveProf(p); toast('Gym spremljen'); render(); settingsModal(); };
       const del = b.querySelector('#gdel'); if (del) del.onclick = () => confirmBox('Obrisati gym?', 'Brišu se samo postavke opreme za ' + (G.name || 'ovaj gym') + '. Treninzi ostaju.', 'Obriši', async () => { p.gyms = (p.gyms || []).filter(x => x.id !== G.id); if (p.gym === G.id) delete p.gym; await saveProf(p); render(); settingsModal(); }, true);
     });
@@ -2204,11 +2220,13 @@ async function newPlanGroup(days, exp, goal) {
 /* ---------- Kardio, kalorije, cross (WOD), gotovi planovi, kod kuće (17. 12.) ---------- */
 const isCardio = id => !!(EX[id] && EX[id].eq === 'cardio');
 const INT_L = {1: 'Lagano', 2: 'Umjereno', 3: 'Jako'};
-const MET = {c_run: [7, 9.5, 11.5], c_walk: [3.5, 5, 7], c_bike: [5, 7, 10], c_row: [5, 7, 9.5], c_ellip: [4.5, 6, 8], c_swim: [5, 7, 9.5], c_hiit: [6, 8, 10], c_sport: [5, 7, 9]};
-const CARDIO_IDS = ['c_run', 'c_walk', 'c_bike', 'c_row', 'c_ellip', 'c_swim', 'c_hiit', 'c_sport'];
-const CICO = {c_run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-3 4 1 3 4h4M11 15l-2-4"/>', c_walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6-2-3 1-5 4 3 3 1M12 15l3 6"/>', c_bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l3 8M14 6h3"/>', c_row: '<path d="M3 18h18M6 18l4-7h5M15 11l3-4M8 8h4"/>', c_ellip: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>', c_swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M8 13l4-4 3 3"/><circle cx="16" cy="7" r="2"/>', c_hiit: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', c_sport: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>'};
+const MET = {c_run: [7, 9.5, 11.5], c_walk: [3.5, 5, 7], c_bike: [5, 7, 10], c_row: [5, 7, 9.5], c_ellip: [4.5, 6, 8], c_swim: [5, 7, 9.5], c_hiit: [6, 8, 10], c_sport: [5, 7, 9], c_stairs: [6, 8, 9.5], c_airbike: [6, 8.5, 11], c_ski: [5, 7, 10]};
+const CARDIO_ALL = ['c_run', 'c_walk', 'c_bike', 'c_row', 'c_ellip', 'c_stairs', 'c_airbike', 'c_ski', 'c_swim', 'c_hiit', 'c_sport'];
+const cardioIds = () => { const g = activeGym(); const have = g && (g.eq || []).length ? g.eq : []; const mine = CARDIO_ALL.filter(id => CARDIO_EQ[id] && have.includes(CARDIO_EQ[id])); return mine.concat(CARDIO_ALL.filter(id => !mine.includes(id))); };
+const CICO_B = '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l-1-3H7"/>';
+const CICO = {c_run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-3 4 1 3 4h4M11 15l-2-4"/>', c_walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6-2-3 1-5 4 3 3 1M12 15l3 6"/>', c_bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l3 8M14 6h3"/>', c_row: '<path d="M3 18h18M6 18l4-7h5M15 11l3-4M8 8h4"/>', c_ellip: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>', c_swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M8 13l4-4 3 3"/><circle cx="16" cy="7" r="2"/>', c_hiit: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', c_sport: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>', c_stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/>', c_airbike: CICO_B, c_ski: '<path d="M7 3l3 14M17 3l-3 14M4 21h16"/>'};
 const cIco = (id, s) => `<svg aria-hidden="true" width="${s || 24}" height="${s || 24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CICO[id] || CICO.c_hiit}</svg>`;
-const CSHORT = {c_run: 'Trčanje', c_walk: 'Hodanje', c_bike: 'Bicikl', c_row: 'Veslanje', c_ellip: 'Eliptični', c_swim: 'Plivanje', c_hiit: 'Intervali', c_sport: 'Sport'};
+const CSHORT = {c_run: 'Trčanje', c_walk: 'Hodanje', c_bike: 'Bicikl', c_row: 'Veslanje', c_ellip: 'Eliptični', c_swim: 'Plivanje', c_hiit: 'Intervali', c_sport: 'Sport', c_stairs: 'Stepenice', c_airbike: 'Air bike', c_ski: 'Ski erg'};
 function myKg(pid) { pid = pid || S.pid; const b = (S.bw || []).filter(x => x.profile === pid && x.kg).sort((a, c) => c.t - a.t)[0]; return b ? b.kg : (prof(pid) || {}).kcalKg || null; }
 function myAge() { const a = ageOf(S.basics && S.basics.birth); return a > 10 && a < 100 ? a : null; }
 function cardioKcal(c, ex, kg) {
@@ -2232,13 +2250,13 @@ const cardioLine = e => { const c = e.cardio || {}; const km = num(c.km); const 
 const pace = (mn, km) => { const p = mn / km; const m = Math.floor(p), s = Math.round((p - m) * 60); return m + ':' + pad(s === 60 ? 0 : s); };
 function cardioModal(w0) {
   const p = prof(); const e0 = w0 && w0.entries && w0.entries[0];
-  const C = e0 ? Object.assign({ex: e0.ex}, e0.cardio) : {ex: ls.get('tl_cex', 'c_run'), int: 2};
+  const C = e0 ? Object.assign({ex: e0.ex}, e0.cardio) : {ex: ls.get('tl_cex', null) || cardioIds()[0], int: 2};
   C.date = w0 ? w0.date : dstr(new Date());
   const paceTxt = () => num(C.min) && num(C.km) && ['c_run', 'c_walk'].includes(C.ex) ? 'Tempo ' + pace(num(C.min), num(C.km)) + ' min/km' : '';
   const read = b => { ['min', 'km', 'hr', 'incl'].forEach(k => { const v = b.querySelector('#cd_' + k); if (v) C[k] = num(v.value) ?? ''; }); const d = b.querySelector('#cd_date'); if (d) C.date = d.value || C.date; };
   const draw = () => {
     const kg = myKg(); const kc = kcalOn() && kg ? cardioKcal(C, C.ex, kg) : 0;
-    modal(w0 ? 'Uredi kardio' : 'Novi kardio', `<div class="cgrid">${CARDIO_IDS.map(id => `<button class="cty${C.ex === id ? ' on' : ''}" data-cty="${id}">${cIco(id)}<span>${CSHORT[id]}</span></button>`).join('')}</div>
+    modal(w0 ? 'Uredi kardio' : 'Novi kardio', `<div class="cgrid">${cardioIds().map(id => `<button class="cty${C.ex === id ? ' on' : ''}" data-cty="${id}">${cIco(id)}<span>${CSHORT[id]}</span></button>`).join('')}</div>
     <div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:12px"><label class="cfl"><span>TRAJANJE · min</span><input class="in" id="cd_min" inputmode="numeric" value="${esc(C.min ?? '')}" placeholder="30"></label><label class="cfl"><span>UDALJENOST · km</span><input class="in" id="cd_km" inputmode="decimal" value="${esc(C.km != null && C.km !== '' ? String(C.km).replace('.', ',') : '')}" placeholder="—"></label></div>
     <p class="xs mut" id="cd_pace" style="margin:6px 0 0;font-weight:700">${paceTxt()}</p>
     <div class="xs mut" style="font-weight:900;margin:14px 0 6px">KOLIKO JE BILO NAPORNO?</div><div class="seg">${[1, 2, 3].map(v => `<button data-cint="${v}" class="${C.int === v ? 'on' : ''}">${INT_L[v]}</button>`).join('')}</div><p class="xs mut" style="margin:-4px 0 10px">Umjereno = možeš pričati, ali ne pjevati.</p>
@@ -2265,7 +2283,7 @@ function cardioModal(w0) {
 function cardioBlock(e, i) {
   const c = e.cardio, it = e.item || {};
   return `<div class="info"><span class="xs" style="font-weight:800;color:var(--acct)">VJEŽBA ${i + 1} OD ${S.active.entries.length} · KARDIO</span>${it.note || it.cmin ? `<br>Cilj: <b>${esc(it.note || it.cmin + ' min')}</b>` : ''}</div>
-  <div class="fblock"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${CARDIO_IDS.map(id => `<button class="btn sm${e.ex === id ? ' p' : ''}" data-ctyp="${i}:${id}">${CSHORT[id]}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap;gap:10px"><label class="cfl"><span>MINUTE</span><input class="in" data-cmin="${i}" inputmode="numeric" value="${esc(c.min ?? '')}" placeholder="${esc(it.cmin || '')}"></label><label class="cfl"><span>KM</span><input class="in" data-ckm="${i}" inputmode="decimal" value="${esc(c.km ?? '')}" placeholder="—"></label></div>
+  <div class="fblock"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${cardioIds().map(id => `<button class="btn sm${e.ex === id ? ' p' : ''}" data-ctyp="${i}:${id}">${CSHORT[id]}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap;gap:10px"><label class="cfl"><span>MINUTE</span><input class="in" data-cmin="${i}" inputmode="numeric" value="${esc(c.min ?? '')}" placeholder="${esc(it.cmin || '')}"></label><label class="cfl"><span>KM</span><input class="in" data-ckm="${i}" inputmode="decimal" value="${esc(c.km ?? '')}" placeholder="—"></label></div>
   <div class="seg" style="margin:10px 0">${[1, 2, 3].map(v => `<button data-cint2="${i}:${v}" class="${(c.int || 2) === v ? 'on' : ''}">${INT_L[v]}</button>`).join('')}</div>
   ${c.done ? `<button class="btn w" data-cdone="${i}">Poništi</button>` : `<button class="btn p w fgo" data-cdone="${i}">✓ Gotovo</button>`}</div></div>`;
 }
@@ -2920,8 +2938,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-17s';
+const WN_VER = '2026-12-18a';
 const WHATS_NEW = [
+  ['2026-12-18a', 'Moj gym: 60 vrsta opreme po mišićnim skupinama, 41 nova vježba na spravama (Smith, hack čučanj, butterfly, abduktor…), prekidač Samo moj gym kod dodavanja vježbi i tvoje kardio sprave prve'],
   ['2026-12-17x', 'Uređeniji izgled: mirnije oznake u treningu, ujednačene slike vježbi, ikone umjesto emojija, Prvi koraci kao popis s kvačicama, zagrijavanje se skupi kad kreneš, razina po vježbama sad je u Spotter skoru'],
   ['2026-12-17w', 'Spotter skor (Napredak): jedan broj 0–100 za snagu, radar 6 skupina, najslabija karika i kretanje kroz 12 tjedana'],
   ['2026-12-17v', 'Postavke plana (⚙ u pregledu treninga ili u Uredi): drop tjedan (automatski ili ručno odabrane vježbe), jači tjedan ili lakši tjedan, 1 ili 2 tjedna, i koliko serija plan daje svakom mišiću'],
