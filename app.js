@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18p';
+const APP_VERSION = '2026-12-18q';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3232,7 +3232,7 @@ function avCard() {
   const st = avState(myW(), p); S.avSt = st; S.avW = S.avQuiet ? 120 : 104;
   if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
   const M = avMsgs(st); const [k, t] = M[0];
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span>${p.av && (p.av.hidOnce || 'hide' in p.av) ? '' : '<button class="xs mut gskip" id="avhide">Sakrij</button>'}</div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><span class="avk">${esc(k)}</span><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
   const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { S.avQuiet = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } } AvAnim.tap($('#avtap')); }; }
@@ -3508,7 +3508,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18p';
+const WN_VER = '2026-12-18q';
 const WHATS_NEW = [
   ['2026-12-18o', 'Avatar je oživio: dodirni ga pa napinje mišiće, radi pregibe s bučicama, čučnjeve, pokušava dići preteški uteg, divi se sebi u ogledalu ili maše. Sam od sebe se protegne, pogleda okolo ili zijevne kad je pospan'],
   ['2026-12-18k', 'Novo: tvoj avatar! Raste s treninzima (mišići po skupinama, odjeća po razini), raspoloženje prati oporavak, a na početnoj ti govori zanimljivosti, pohvale i malo te zeza kad ne treniraš. Dodirni ga. Izgled i zezancija: Postavke › Avatar. Može se sakriti s početne'],
