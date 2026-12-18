@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18m';
+const APP_VERSION = '2026-12-18n';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3179,7 +3179,8 @@ const AV_TEASE = {
 };
 function avMsgs(st) {
   const p = prof() || {}, tone = (p.av && p.av.tone) || 'blago', M = [];
-  const pick = a => a[(new Date().getDate() + (S.avSeed || 0)) % a.length];
+  if (S.avSeed == null) { S.avSeed = (ls.get('tl_av_n', 0) || 0) + 1; ls.set('tl_av_n', S.avSeed); }
+  const pick = a => a[S.avSeed % a.length];
   if (!p.av) M.push(['Bok!', 'Ja sam tvoj Spotter i rastem s tvojim treninzima. Dodirni me!']);
   if (onVac(new Date())) M.push(['Odmor', 'Uživaj u odmoru! Niz te čeka, a ja čuvam mišiće.']);
   if (st.pr) M.push(['Pohvala', pick(['Novi rekord: ' + exName(st.pr.ex) + ' ' + prTxt(st.pr.ex, st.pr.w, st.pr.r, S.pid) + '! Tko je to trenirao?', 'Rekord na vježbi ' + exName(st.pr.ex) + '! Danas si jači nego jučer.'])]);
@@ -3189,6 +3190,7 @@ function avMsgs(st) {
     if (tone === 'off') M.push(['Podsjetnik', 'Već ' + st.days + ' dana bez treninga. Kad budeš spreman, tu sam.']);
     else { const lv = AV_TEASE[tone === 'jace' ? 'jace' : 'blago'].filter(x => st.days >= x[0]).pop(); M.push(['Zezancija', pick(lv[1]).replace('{n}', st.days)]); }
   }
+  const H = M.length; /* do ovdje važne poruke, dalje se izmjenjuju po otvaranju */
   if (st.low && !doneT) M.push(['Oporavak', (MUS[st.low] || 'Mišić') + ' se još oporavlja. Ako danas treniraš, uzmi nešto drugo ili lakše.']);
   const TP = !doneT && !S.active ? todayPick() : null;
   if (TP && TP.r && TP.k === 'Danas na redu' || TP && TP.r && TP.k === 'Na redu' && (st.days == null || st.days >= 1)) {
@@ -3196,20 +3198,21 @@ function avMsgs(st) {
     M.push(['Prije treninga', legs ? 'Danas su noge na redu. Znam da ih voliš.' : 'Danas je na redu ' + TP.r.name + '. Ja sam spreman, a ti?']);
   }
   const GH = gymHist(); if (GH.streak >= 3) M.push(['Niz', GH.streak + ' tjedana zaredom! Ovako izgleda redovitost.']);
-  const k0 = (new Date().getDate() * 7 + new Date().getMonth() * 31) % AV_FACTS.length;
-  for (let i = 0; i < 6; i++) M.push(['Zanimljivost', AV_FACTS[(k0 + i * 11) % AV_FACTS.length]]);
-  return M;
+  const k0 = (S.avSeed * 7) % AV_FACTS.length;
+  for (let i = 0; i < 3; i++) M.push(['Zanimljivost', AV_FACTS[(k0 + i * 11) % AV_FACTS.length]]);
+  if (H) return M.slice(0, H);
+  const soft = M.slice(H); return [soft[S.avSeed % soft.length]];
 }
 function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
   const st = avState(myW(), p); const mood = S.avReact ? 'slavi' : st.mood;
-  if (ls.get('tl_av_quiet', '') === dstr(new Date())) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(Object.assign({}, st, {mood}), 120, S.avReact ? 'hop' : '')}</button></div>`;
-  const M = avMsgs(st); const i = (S.avI || 0) % M.length; const [k, t] = M[i];
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(Object.assign({}, st, {mood}), 104, S.avReact ? 'hop' : '')}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span><button class="xs mut gskip" id="avhide">Sakrij</button></div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(Object.assign({}, st, {mood}), 120, S.avReact ? 'hop' : '')}</button></div>`;
+  const M = avMsgs(st); const [k, t] = M[0];
+  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(Object.assign({}, st, {mood}), 104, S.avReact ? 'hop' : '')}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span>${p.av && p.av.hidOnce ? '' : '<button class="xs mut gskip" id="avhide">Sakrij</button>'}</div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
-  const tap = $('#avtap'); if (tap) tap.onclick = () => { const q = ls.get('tl_av_quiet', '') === dstr(new Date()); if (!q) { S.avI = (S.avI || 0) + 1; if (S.avI >= 3) ls.set('tl_av_quiet', dstr(new Date())); } S.avReact = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } clearTimeout(S.avT); S.avT = setTimeout(() => { S.avReact = false; const c2 = $('#avcard'); if (c2) { c2.outerHTML = avCard(); bindAv(); } }, 1600); };
-  const h = $('#avhide'); if (h) h.onclick = async () => { const p = prof(); p.av = Object.assign(avLook(p), p.av || {}, {hide: true}); await saveProf(p); toast('Avatar je sad samo na tvom profilu. Vratiš ga u Postavkama › Avatar.'); render(); };
+  const tap = $('#avtap'); if (tap) tap.onclick = () => { S.avQuiet = true; S.avReact = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } clearTimeout(S.avT); S.avT = setTimeout(() => { S.avReact = false; const c2 = $('#avcard'); if (c2) { c2.outerHTML = avCard(); bindAv(); } }, 1600); };
+  const h = $('#avhide'); if (h) h.onclick = async () => { const p = prof(); p.av = Object.assign(avLook(p), p.av || {}, {hide: true, hidOnce: true}); await saveProf(p); toast('Avatar je sad samo na tvom profilu. Vratiš ga u Postavkama › Avatar.'); render(); };
   const e = $('#avedit'); if (e) e.onclick = () => avatarModal();
 }
 function avatarModal(back) {
@@ -3429,7 +3432,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18m';
+const WN_VER = '2026-12-18n';
 const WHATS_NEW = [
   ['2026-12-18k', 'Novo: tvoj avatar! Raste s treninzima (mišići po skupinama, odjeća po razini), raspoloženje prati oporavak, a na početnoj ti govori zanimljivosti, pohvale i malo te zeza kad ne treniraš. Dodirni ga. Izgled i zezancija: Postavke › Avatar. Može se sakriti s početne'],
   ['2026-12-18j', 'Gotovi planovi provjereni prema znanstvenim smjernicama: dodane serije za bočno rame i listove u planovima za masu. Dodirni „?” uz Gotove planove za objašnjenje izvora'],
