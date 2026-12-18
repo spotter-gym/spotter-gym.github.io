@@ -182,7 +182,7 @@ function setXP(exId, s) { const x = EX[exId]; const out = {}; if (!x || !working
 /* po treningu: najviše 20 serija po mišiću nose bodove, bonus za rekord jednom po vježbi */
 /* kardio: bodovi po minuti (lagano 6, umjereno 8, jako 11), najviše 120 min po treningu, dijele se mišićima koji rade */
 const C_LEGS = ['quads', 'glutes', 'hamstrings', 'calves'], C_ALL = ['quads', 'glutes', 'hamstrings', 'lats', 'midBack', 'chest', 'frontDelt', 'triceps', 'abs'];
-const CARDIO_MUS = {c_run: C_LEGS, c_walk: C_LEGS, c_bike: C_LEGS, c_stairs: C_LEGS, c_ellip: C_LEGS, c_row: ['lats', 'midBack', 'quads', 'glutes', 'biceps'], c_ski: ['lats', 'triceps', 'abs', 'quads'], c_airbike: ['quads', 'glutes', 'frontDelt', 'triceps'], c_swim: C_ALL, c_hiit: C_ALL, c_sport: C_ALL};
+const CARDIO_MUS = {c_run: C_LEGS, c_walk: C_LEGS, c_bike: C_LEGS, c_stairs: C_LEGS, c_rope: C_LEGS, c_ellip: C_LEGS, c_row: ['lats', 'midBack', 'quads', 'glutes', 'biceps'], c_ski: ['lats', 'triceps', 'abs', 'quads'], c_airbike: ['quads', 'glutes', 'frontDelt', 'triceps'], c_swim: C_ALL, c_hiit: C_ALL, c_sport: C_ALL};
 const C_RATE = {1: 6, 2: 8, 3: 11};
 function xpTotals(ws) { const t = {}; Object.keys(MUS).forEach(m => t[m] = 0); ws.forEach(w => { const cnt = {}; let cmin = 0;
   (w.entries || []).forEach(e => { if (!e.cardio || !isCardio(e.ex)) return; const mn = Math.max(0, Math.min(num(e.cardio.min) || 0, 120 - cmin)); if (!mn) return; cmin += mn; const ms = CARDIO_MUS[e.ex] || C_ALL; const pts = mn * (C_RATE[e.cardio.int] || 8) / ms.length; ms.forEach(m => t[m] += pts); }); (w.entries || []).forEach(e => { let prDone = false; (e.sets || []).forEach(s => { const s2 = s.pr && !prDone ? s : Object.assign({}, s, {pr: false}); if (s.pr && working(s)) prDone = true; const x = setXP(e.ex, s2); for (const m in x) { cnt[m] = (cnt[m] || 0) + 1; if (cnt[m] <= 20) t[m] += x[m]; } }); }); }); return t; }
@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18s';
+const APP_VERSION = '2026-12-18t';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1109,7 +1109,7 @@ function muscleCard(m) {
 }
 function trainMuscle(m) {
   const rs = myR(); const inR = new Set(rs.flatMap(r => r.items.map(i => i.ex))); const g = activeGym(); const have = g && (g.eq || []).length ? new Set(g.eq) : null;
-  const c = Object.values(EX).filter(e => e.p[0] === m && e.eq !== 'time' && (!have || !needOf(e.id) || have.has(needOf(e.id)))).map(e => ({e, v: (inR.has(e.id) ? 2 : 0) + (e.img ? 1 : 0) + (e.eq === 'bw' ? -1 : 0)})).sort((a, b) => b.v - a.v).slice(0, 3).map(o => o.e);
+  const c = Object.values(EX).filter(e => e.p[0] === m && e.eq !== 'time' && (!have || needIn(e.id, have))).map(e => ({e, v: (inR.has(e.id) ? 2 : 0) + (e.img ? 1 : 0) + (e.eq === 'bw' ? -1 : 0)})).sort((a, b) => b.v - a.v).slice(0, 3).map(o => o.e);
   if (!c.length) { toast('Nema vježbi za ' + MUS[m]); return; }
   const small = !BIG.includes(m); const items = c.map(e => ({ex: e.id, sets: 3, rmin: small ? 10 : 8, rmax: small ? 15 : 12, rest: small ? 60 : 90}));
   modal('Treniraj: ' + MUS[m], `<p class="sm mut" style="margin-top:0">Kratki trening za ${MUS[m].toLowerCase()}: ${items.length} vježbe po 3 serije.</p>${items.map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">3 × ${it.rmin}–${it.rmax}</span></div>`).join('')}<div style="height:12px"></div><div class="row"><button class="btn p" id="tmgo" style="flex:1">Započni</button>${S.profiles.length > 1 ? `<button class="btn" id="tmgo2" style="flex:1">${esc(partnerLabel())}</button>` : ''}</div>`, b => {
@@ -1268,13 +1268,14 @@ function bindCoach() {
   document.querySelectorAll('[data-keep]').forEach(b => b.onclick = async () => { p.stallSnooze = Object.assign({}, p.stallSnooze || {}, {[b.dataset.keep]: Date.now()}); await saveProf(p); toast('U redu, pratim je još 3 tjedna'); render(); });
 }
 /* ---------- sprava zauzeta (#27) ---------- */
-const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: 'bench', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
+const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: ['bench', 'htbench'], nordic_curl: ['nordic', 'ghd'], sled_push: 'sled', battle_rope: 'battle', iso_row_m: 'isorow', back_ext_m: 'backext', pendulum_sq: 'pendulum', vsquat_m: 'vsquat', sissy_sq: 'sissy', rev_hyper: 'revhyper', ab_wheel: 'abwheel', torso_rot_m: 'torso', c_rope: 'jrope', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
 const needOf = id => NEED[id] || (EX[id] && EX[id].eq === 'cable' ? 'cable' : null);
+const needIn = (id, have) => { const n = needOf(id); return !n || [].concat(n).some(x => have.has(x)); };
 function busyAlts(id, used) {
   const x = EX[id]; if (!x) return []; const g = activeGym(); const have = g && (g.eq || []).length ? new Set(g.eq) : null; const mine = needOf(id);
   return Object.values(EX).filter(e => e.id !== id && !used.has(e.id) && e.p[0] === x.p[0] && e.eq !== 'time')
-    .filter(e => { const n = needOf(e.id); return !have || !n || have.has(n); })
-    .map(e => ({e, v: (needOf(e.id) !== mine ? 3 : 0) + (e.eq !== x.eq ? 1 : 0) + e.s.filter(m => x.s.includes(m) || x.p.includes(m)).length * .5 + (e.img ? 1 : 0) + (e.p.length === x.p.length ? .5 : 0) - (e.eq === 'bw' && x.eq !== 'bw' ? 2 : 0)}))
+    .filter(e => !have || needIn(e.id, have))
+    .map(e => ({e, v: (String(needOf(e.id)) !== String(mine) ? 3 : 0) + (e.eq !== x.eq ? 1 : 0) + e.s.filter(m => x.s.includes(m) || x.p.includes(m)).length * .5 + (e.img ? 1 : 0) + (e.p.length === x.p.length ? .5 : 0) - (e.eq === 'bw' && x.eq !== 'bw' ? 2 : 0)}))
     .sort((a, b) => b.v - a.v).slice(0, 3).map(o => o.e);
 }
 function busyModal(i) {
@@ -2369,18 +2370,18 @@ const DB_KG = [1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10, 12, 12.5, 14, 15, 16, 17
 const DB_LB = [2.5, 3, 5, 8, 10, 12, 15, 17.5, 20, 22.5, 25, 27.5, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120];
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
 const GYM_GROUPS = [
-  ['Klupe i slobodni utezi', [['bench', 'Ravna klupa'], ['incline', 'Kosa klupa'], ['decline', 'Negativna klupa'], ['rack', 'Stalak za čučanj'], ['smith', 'Smith sprava'], ['ez', 'EZ šipka'], ['trapbar', 'Trap šipka'], ['landmine', 'Landmine'], ['kb', 'Kettlebell'], ['medball', 'Medicinka'], ['box', 'Kutija za skokove'], ['bands', 'Elastične gume'], ['trx', 'TRX / prstenovi'], ['cable', 'Sajla / kabel']]],
+  ['Klupe i slobodni utezi', [['bench', 'Ravna klupa'], ['incline', 'Kosa klupa'], ['decline', 'Negativna klupa'], ['rack', 'Stalak za čučanj'], ['smith', 'Smith sprava'], ['ez', 'EZ šipka'], ['trapbar', 'Trap šipka'], ['landmine', 'Landmine'], ['kb', 'Kettlebell'], ['medball', 'Medicinka'], ['box', 'Kutija za skokove'], ['bands', 'Elastične gume'], ['trx', 'TRX / prstenovi'], ['cable', 'Sajla / kabel'], ['htbench', 'Klupa za hip thrust'], ['nordic', 'Oslonac za nordijski pregib'], ['sled', 'Sanjke za guranje'], ['battle', 'Konopci (battle ropes)']]],
   ['Prsa', [['chestm', 'Sprava za prsa'], ['chestinc', 'Kosa sprava za prsa'], ['pecdeck', 'Butterfly (pec deck)'], ['dips', 'Razboj']]],
-  ['Leđa', [['latpd', 'Lat sprava'], ['rowm', 'Veslanje u sjedu (sprava)'], ['tbar', 'T-bar veslanje'], ['csrow', 'Veslanje s osloncem na prsa'], ['pullup', 'Šipka za zgibove'], ['assist', 'Potpomognuti zgibovi'], ['pullm', 'Pullover sprava'], ['hyper', 'Klupa za hiperekstenziju']]],
+  ['Leđa', [['latpd', 'Lat sprava'], ['rowm', 'Veslanje u sjedu (sprava)'], ['tbar', 'T-bar veslanje'], ['csrow', 'Veslanje s osloncem na prsa'], ['pullup', 'Šipka za zgibove'], ['assist', 'Potpomognuti zgibovi'], ['pullm', 'Pullover sprava'], ['hyper', 'Klupa za hiperekstenziju'], ['isorow', 'Iso-lateral veslanje (Hammer)'], ['backext', 'Sprava za ekstenziju leđa']]],
   ['Ramena', [['shpress', 'Sprava za potisak ramena'], ['latraise', 'Sprava za odručenje'], ['revpec', 'Obrnuti butterfly']]],
   ['Ruke', [['preacher', 'Scott klupa'], ['bicm', 'Sprava za biceps'], ['trim', 'Sprava za triceps']]],
-  ['Noge i gluteus', [['legpress', 'Nožni potisak'], ['hack', 'Hack čučanj'], ['belt', 'Belt squat'], ['legext', 'Ekstenzija nogu'], ['legcurl', 'Pregib nogu ležeći'], ['legcurls', 'Pregib nogu u sjedu'], ['abd', 'Abduktor'], ['add', 'Aduktor'], ['hipm', 'Sprava za potisak kukom'], ['kickm', 'Sprava za zabacivanje noge'], ['calf', 'Listovi stojeći'], ['calfs', 'Listovi u sjedu'], ['ghd', 'GHD']]],
-  ['Trbuh', [['abm', 'Sprava za trbušnjake'], ['captain', 'Kapetanova stolica'], ['abbench', 'Klupa za trbušnjake']]],
-  ['Kardio', [['tread', 'Traka za trčanje'], ['bike', 'Sobni bicikl'], ['rower', 'Veslački ergometar'], ['ellip', 'Eliptični trenažer'], ['stairs', 'Stepenice'], ['airbike', 'Air bike'], ['ski', 'Ski erg']]]];
+  ['Noge i gluteus', [['legpress', 'Nožni potisak'], ['hack', 'Hack čučanj'], ['pendulum', 'Pendulum čučanj'], ['vsquat', 'V-squat'], ['belt', 'Belt squat'], ['sissy', 'Klupa za sissy čučanj'], ['legext', 'Ekstenzija nogu'], ['legcurl', 'Pregib nogu ležeći'], ['legcurls', 'Pregib nogu u sjedu'], ['abd', 'Abduktor'], ['add', 'Aduktor'], ['hipm', 'Sprava za potisak kukom'], ['kickm', 'Sprava za zabacivanje noge'], ['calf', 'Listovi stojeći'], ['calfs', 'Listovi u sjedu'], ['ghd', 'GHD'], ['revhyper', 'Reverse hyper']]],
+  ['Trbuh', [['abm', 'Sprava za trbušnjake'], ['captain', 'Kapetanova stolica'], ['abbench', 'Klupa za trbušnjake'], ['abwheel', 'Kotačić za trbuh'], ['torso', 'Sprava za rotaciju trupa']]],
+  ['Kardio', [['tread', 'Traka za trčanje'], ['bike', 'Sobni bicikl'], ['rower', 'Veslački ergometar'], ['ellip', 'Eliptični trenažer'], ['stairs', 'Stepenice'], ['airbike', 'Air bike'], ['ski', 'Ski erg'], ['jrope', 'Uže za preskakanje']]]];
 const GYM_EQ = GYM_GROUPS.flatMap(g => g[1]);
 /* kardio vrsta → sprava u gymu */
-const CARDIO_EQ = {c_walk: 'tread', c_run: 'tread', c_bike: 'bike', c_row: 'rower', c_ellip: 'ellip', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski'};
-const gymHas = (id, pid) => { const g = activeGym(pid); if (!g || !(g.eq || []).length) return true; const n = needOf(id); return !n || g.eq.includes(n); };
+const CARDIO_EQ = {c_rope: 'jrope', c_walk: 'tread', c_run: 'tread', c_bike: 'bike', c_row: 'rower', c_ellip: 'ellip', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski'};
+const gymHas = (id, pid) => { const g = activeGym(pid); if (!g || !(g.eq || []).length) return true; return needIn(id, new Set(g.eq)); };
 const activeGym = pid => { const p = prof(pid || S.pid) || {}; return (p.gyms || []).find(g => g.id === p.gym) || null; };
 function gymModal(g0) {
   Usage.hit('gym');
@@ -2511,13 +2512,13 @@ async function newPlanGroup(days, exp, goal) {
 /* ---------- Kardio, kalorije, cross (WOD), gotovi planovi, kod kuće (17. 12.) ---------- */
 const isCardio = id => !!(EX[id] && EX[id].eq === 'cardio');
 const INT_L = {1: 'Lagano', 2: 'Umjereno', 3: 'Jako'};
-const MET = {c_run: [7, 9.5, 11.5], c_walk: [3.5, 5, 7], c_bike: [5, 7, 10], c_row: [5, 7, 9.5], c_ellip: [4.5, 6, 8], c_swim: [5, 7, 9.5], c_hiit: [6, 8, 10], c_sport: [5, 7, 9], c_stairs: [6, 8, 9.5], c_airbike: [6, 8.5, 11], c_ski: [5, 7, 10]};
-const CARDIO_ALL = ['c_run', 'c_walk', 'c_bike', 'c_row', 'c_ellip', 'c_stairs', 'c_airbike', 'c_ski', 'c_swim', 'c_hiit', 'c_sport'];
+const MET = {c_rope: [8.8, 11.8, 12.3], c_run: [7, 9.5, 11.5], c_walk: [3.5, 5, 7], c_bike: [5, 7, 10], c_row: [5, 7, 9.5], c_ellip: [4.5, 6, 8], c_swim: [5, 7, 9.5], c_hiit: [6, 8, 10], c_sport: [5, 7, 9], c_stairs: [6, 8, 9.5], c_airbike: [6, 8.5, 11], c_ski: [5, 7, 10]};
+const CARDIO_ALL = ['c_run', 'c_walk', 'c_bike', 'c_row', 'c_ellip', 'c_stairs', 'c_rope', 'c_airbike', 'c_ski', 'c_swim', 'c_hiit', 'c_sport'];
 const cardioIds = () => { const g = activeGym(); const have = g && (g.eq || []).length ? g.eq : []; const mine = CARDIO_ALL.filter(id => CARDIO_EQ[id] && have.includes(CARDIO_EQ[id])); return mine.concat(CARDIO_ALL.filter(id => !mine.includes(id))); };
 const CICO_B = '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l-1-3H7"/>';
-const CICO = {c_run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-3 4 1 3 4h4M11 15l-2-4"/>', c_walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6-2-3 1-5 4 3 3 1M12 15l3 6"/>', c_bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l3 8M14 6h3"/>', c_row: '<path d="M3 18h18M6 18l4-7h5M15 11l3-4M8 8h4"/>', c_ellip: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>', c_swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M8 13l4-4 3 3"/><circle cx="16" cy="7" r="2"/>', c_hiit: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', c_sport: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>', c_stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/>', c_airbike: CICO_B, c_ski: '<path d="M7 3l3 14M17 3l-3 14M4 21h16"/>'};
+const CICO = {c_rope: '<path d="M6 4v5M18 4v5"/><path d="M6 9c0 9 12 9 12 0"/><circle cx="12" cy="6" r="1.6"/>', c_run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-3 4 1 3 4h4M11 15l-2-4"/>', c_walk: '<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6-2-3 1-5 4 3 3 1M12 15l3 6"/>', c_bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17l4-8h5l3 8M10 9l3 8M14 6h3"/>', c_row: '<path d="M3 18h18M6 18l4-7h5M15 11l3-4M8 8h4"/>', c_ellip: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>', c_swim: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M8 13l4-4 3 3"/><circle cx="16" cy="7" r="2"/>', c_hiit: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', c_sport: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>', c_stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/>', c_airbike: CICO_B, c_ski: '<path d="M7 3l3 14M17 3l-3 14M4 21h16"/>'};
 const cIco = (id, s) => `<svg aria-hidden="true" width="${s || 24}" height="${s || 24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CICO[id] || CICO.c_hiit}</svg>`;
-const CSHORT = {c_run: 'Trčanje', c_walk: 'Hodanje', c_bike: 'Bicikl', c_row: 'Veslanje', c_ellip: 'Eliptični', c_swim: 'Plivanje', c_hiit: 'Intervali', c_sport: 'Sport', c_stairs: 'Stepenice', c_airbike: 'Air bike', c_ski: 'Ski erg'};
+const CSHORT = {c_rope: 'Uže', c_run: 'Trčanje', c_walk: 'Hodanje', c_bike: 'Bicikl', c_row: 'Veslanje', c_ellip: 'Eliptični', c_swim: 'Plivanje', c_hiit: 'Intervali', c_sport: 'Sport', c_stairs: 'Stepenice', c_airbike: 'Air bike', c_ski: 'Ski erg'};
 function myKg(pid) { pid = pid || S.pid; const b = (S.bw || []).filter(x => x.profile === pid && x.kg).sort((a, c) => c.t - a.t)[0]; return b ? b.kg : (prof(pid) || {}).kcalKg || null; }
 function myAge() { const a = ageOf(S.basics && S.basics.birth); return a > 10 && a < 100 ? a : null; }
 function cardioKcal(c, ex, kg) {
@@ -3733,8 +3734,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18s';
+const WN_VER = '2026-12-18t';
 const WHATS_NEW = [
+  ['2026-12-18t', 'Moj gym: 13 novih sprava (klupa za hip thrust, pendulum, V-squat, sissy, reverse hyper, nordijski pregib, iso-lateral veslanje, ekstenzija leđa, kotačić, rotacija trupa, sanjke, konopci, uže) i 12 novih vježbi uz njih'],
   ['2026-12-18r', 'Značke 2.0: medalje sa sličicama i stupnjevima (bronca, srebro, zlato, dijamant), 36 značaka, sramotne (krumpir!), skrivene i tajna značka mjeseca koju nitko ne zna. Nova značka iskoči uz avatara. Istakni do 3 značke: vidi ih tvoj tim. Profil › Značke'],
   ['2026-12-18o', 'Avatar je oživio: dodirni ga pa napinje mišiće, radi pregibe s bučicama, čučnjeve, pokušava dići preteški uteg, divi se sebi u ogledalu ili maše. Sam od sebe se protegne, pogleda okolo ili zijevne kad je pospan'],
   ['2026-12-18k', 'Novo: tvoj avatar! Raste s treninzima (mišići po skupinama, odjeća po razini), raspoloženje prati oporavak, a na početnoj ti govori zanimljivosti, pohvale i malo te zeza kad ne treniraš. Dodirni ga. Izgled i zezancija: Postavke › Avatar. Može se sakriti s početne'],
