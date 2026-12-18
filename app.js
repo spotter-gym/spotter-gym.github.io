@@ -313,7 +313,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18b';
+const APP_VERSION = '2026-12-18c';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1105,8 +1105,9 @@ function renderBody() {
     const gr = GROUPS.map(([gn, ks]) => [gn, Math.round(ks.reduce((a, k) => a + r[k], 0) / ks.length)]);
     const ready = gr.filter(x => x[1] >= 90).map(x => x[0]), tired = gr.filter(x => x[1] < 70).map(x => x[0]);
     const nx = ownR().find(x => routineDay(x) === tom.getDay());
-    const head = tired.length ? `${ready.length ? 'Spremno: ' + ready.join(', ').toLowerCase() + '.' : 'Većina mišića se još oporavlja.'}` : 'Sve je odmorno, možeš punom snagom.';
-    const sub = (tired.length ? tired.join(', ') + (tired.length === 1 ? ' treba' : ' trebaju') + ' još malo odmora. ' : '') + (nx ? 'Sutra ti je ' + nx.name + '.' : '');
+    const part = gr.filter(x => x[1] >= 70 && x[1] < 90).map(x => x[0]); const allOk = !tired.length && !part.length && Object.keys(MUS).every(k => r[k] >= 70);
+    const head = allOk ? 'Sve je odmorno, možeš punom snagom.' : ready.length ? 'Spremno: ' + ready.join(', ').toLowerCase() + '.' : 'Većina mišića se još oporavlja.';
+    const sub = (tired.length ? tired.join(', ') + (tired.length === 1 ? ' treba' : ' trebaju') + ' još malo odmora. ' : '') + (part.length ? part.join(', ') + (part.length === 1 ? ' se još malo oporavlja' : ' se još malo oporavljaju') + '. ' : '') + (nx ? 'Sutra ti je ' + nx.name + '.' : '');
     const fill = k => recCol(r[k]);
     body = `<div class="card" style="background:color-mix(in srgb,var(--ok) 12%,var(--card))"><b class="cond" style="font-size:19px">${esc(head)}</b>${sub ? `<div class="sm mut" style="margin-top:4px">${esc(sub)}</div>` : ''}</div>
       <div class="card"><div class="bodies2">${figSvg('front', fill, {tag: 1})}${figSvg('back', fill, {tag: 1})}</div>
