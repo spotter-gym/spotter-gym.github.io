@@ -336,7 +336,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18zc';
+const APP_VERSION = '2026-12-18zd';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -605,6 +605,12 @@ function saveDraft(now) {
   if (now) go(); else draftT = setTimeout(go, 1500);
 }
 function clearDraft() { clearTimeout(draftT); delete S.drafts[S.pid]; ls.set('tl_draft_' + S.pid, null); Store.del('drafts', S.pid).catch(() => {}); }
+function bfAll() {
+  const A = S.active; if (!A) return;
+  A.entries.forEach(e => { const it = e.item || {}; if (e.cardio) { e.cardio.done = true; if (!num(e.cardio.min)) e.cardio.min = it.cmin || 30; return; }
+    [e.sets, e.sets2].forEach(ss => (ss || []).forEach(s => { if (s.done) return; if (s.r === '' || s.r == null) s.r = s.t === 'w' ? (s.pr0 || it.rmin || 10) : (it.rmin || 10); s.done = true; })); });
+  saveDraft(); render(); toast('Sve označeno. Ispravi kile i ponavljanja gdje je bilo drugačije, pa Spremi.');
+}
 function discardActive() { const ed = S.active && S.active.editing; const A0 = S.active; if (A0 && !ed && !A0.backfill && (Date.now() - A0.start > 5 * 60000 || (A0.entries || []).some(e => (e.sets || []).some(x => x.done)))) { const p = prof(); if (p) { p.discN = (p.discN || 0) + 1; saveProf(p); } } S.active = null; stopTimer(); if (!ed) clearDraft(); render(); }
 function prevLine(ex, pid) { const h = histFor(ex, S.active.id, true, pid)[0]; if (!h) return ''; const ws = h.e.sets.filter(working); return ws.map(s => isTime(ex) ? s.r + ' s' : (s.w ? wx(ex, s.w, pid) + '×' : '') + s.r).join(' · '); }
 const SETS = (e, who) => who === 'b' ? e.sets2 : e.sets;
@@ -784,14 +790,14 @@ function renderActive() {
   }).join('');
   const doneN = A.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length + (e.sets2 || []).filter(s => s.done).length, 0);
   $('#app').innerHTML = `<div class="wohd"><button class="btn sm" id="wmin" aria-label="Smanji">↓</button><div class="tt"><b>${esc(A.name)}</b><span class="xs mut">${A.backfill ? 'Upis odrađenog treninga' : A.editing ? 'Uređivanje spremljenog treninga' : el + ' min · ' + doneN + ' serija gotovo' + (A.partner ? ' · s ' + esc(pname(A.partner)) : '')}</span></div>${A.editing ? '' : '<button class="btn sm" id="wrest" aria-label="Pokreni odmor">⏱</button>'}<button class="btn g" id="wfin">${A.editing ? 'Spremi' : 'Završi'}</button></div>
-  <div class="wrap">${!A.editing && !ls.get('tl_tip_wo', 0) ? `<div class="card tipc"><b>Kako upisuješ</b><div class="sm" style="margin-top:4px"><b>Fokus</b> pokazuje jednu seriju s velikim tipkama, <b>Tablica</b> sve serije odjednom. Oznake: <b>W</b> zagrijavanje, <b>F</b> do otkaza, <b>D</b> drop set. Dodir na oznaku mijenja vrstu serije.</div><button class="btn sm w" id="tipok" style="margin-top:8px">Jasno</button></div>` : ''}${warmupCard(A)}${A.editing ? `<div class="card"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="xs mut">Datum</label><input class="in" id="ed_d" type="date" value="${dstr(new Date(A.start))}"></div><div><label class="xs mut">Početak</label><input class="in" id="ed_t" type="time" value="${pad(new Date(A.start).getHours())}:${pad(new Date(A.start).getMinutes())}"></div><div><label class="xs mut">Trajanje (min)</label><input class="in" id="ed_m" inputmode="numeric" value="${Math.max(1, Math.round(((A.end || A.start) - A.start) / 60000))}"></div></div>${A.backfill ? '<p class="xs mut" style="margin:8px 0 0">Upiši težine i ponavljanja. Serije s upisanim ponavljanjima spremaju se kao odrađene, ne trebaš tapkati kvačice. Prazne serije se preskaču.</p>' : ''}</div>` : ''}${A.editing ? '' : `<div class="seg vseg"><button class="${TV ? 'on' : ''}" data-view="tab">Tablica</button><button class="${TV ? '' : 'on'}" data-view="det">Fokus</button></div>`}${cards || '<div class="empty">Dodaj prvu vježbu.</div>'}<button class="btn w" id="wadd">+ Dodaj vježbu</button><div style="height:10px"></div><button class="btn d w" id="wdisc">${A.editing ? 'Odustani od izmjena' : 'Odbaci trening'}</button></div>`;
+  <div class="wrap">${A.backfill && A.entries.some(e => e.cardio ? !e.cardio.done : (e.sets || []).some(x => !x.done)) ? '<div class="card"><div class="row" style="flex-wrap:nowrap;gap:10px"><span class="sm" style="flex:1">Brzo: označi sve serije kao odrađene prema planu, pa ispravi samo ono što je bilo drugačije.</span><button class="btn sm p" id="bfall">Sve odrađeno</button></div></div>' : ''}${!A.editing && !ls.get('tl_tip_wo', 0) ? `<div class="card tipc"><b>Kako upisuješ</b><div class="sm" style="margin-top:4px"><b>Fokus</b> pokazuje jednu seriju s velikim tipkama, <b>Tablica</b> sve serije odjednom. Oznake: <b>W</b> zagrijavanje, <b>F</b> do otkaza, <b>D</b> drop set. Dodir na oznaku mijenja vrstu serije.</div><button class="btn sm w" id="tipok" style="margin-top:8px">Jasno</button></div>` : ''}${warmupCard(A)}${A.editing ? `<div class="card"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="xs mut">Datum</label><input class="in" id="ed_d" type="date" value="${dstr(new Date(A.start))}"></div><div><label class="xs mut">Početak</label><input class="in" id="ed_t" type="time" value="${pad(new Date(A.start).getHours())}:${pad(new Date(A.start).getMinutes())}"></div><div><label class="xs mut">Trajanje (min)</label><input class="in" id="ed_m" inputmode="numeric" value="${Math.max(1, Math.round(((A.end || A.start) - A.start) / 60000))}"></div></div>${A.backfill ? '<p class="xs mut" style="margin:8px 0 0">Upiši težine i ponavljanja. Serije s upisanim ponavljanjima spremaju se kao odrađene, ne trebaš tapkati kvačice. Prazne serije se preskaču.</p>' : ''}</div>` : ''}${A.editing ? '' : `<div class="seg vseg"><button class="${TV ? 'on' : ''}" data-view="tab">Tablica</button><button class="${TV ? '' : 'on'}" data-view="det">Fokus</button></div>`}${cards || '<div class="empty">Dodaj prvu vježbu.</div>'}<button class="btn w" id="wadd">+ Dodaj vježbu</button><div style="height:10px"></div><button class="btn d w" id="wdisc">${A.editing ? 'Odustani od izmjena' : 'Odbaci trening'}</button></div>`;
   bindActive();
 }
 function idx(s) { const [who, a, b] = s.split('.'); const i = +a, j = +b; const e = S.active.entries[i]; return [e, i, j, who, SETS(e, who)]; }
 function bindActive() {
   const A = S.active;
   $('#wmin').onclick = () => { if (A.editing) { toast('Spremi ili odustani od izmjena'); return; } A.open = false; render(); };
-  $('#wfin').onclick = finishWorkout;
+  $('#wfin').onclick = finishWorkout; { const bfa = $('#bfall'); if (bfa) bfa.onclick = bfAll; }
   const tk = $('#tipok'); if (tk) tk.onclick = () => { ls.set('tl_tip_wo', 1); render(); };
   const wr = $('#wrest'); if (wr) wr.onclick = () => { if (T) { T.mini = false; restDraw(); tick(); return; } const e = A.entries.find(x => allSetsOf(x).some(o => !o.done)) || A.entries[A.entries.length - 1]; const it = (e && e.item) || {}; startTimer(it.rest || 90, e ? 'Sljedeće: ' + exName(e.ex) : 'Odmor', true); };
   document.querySelectorAll('[data-wu]').forEach(x => x.onclick = () => { A.wu = Object.assign({}, A.wu || {}); A.wu[x.dataset.wu] = !A.wu[x.dataset.wu]; saveDraft(); render(); if (WU.every(([k]) => A.wu[k])) toast('Zagrijavanje gotovo, kreni s prvom vježbom'); });
@@ -3899,8 +3905,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18zc';
+const WN_VER = '2026-12-18zd';
 const WHATS_NEW = [
+  ['2026-12-18zd', 'Upis odrađenog treninga: tipka „Sve odrađeno” označi sve serije prema planu, pa ispraviš samo ono što je bilo drugačije'],
   ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
   ['2026-12-18zb', 'Uklanjanje bilo koje serije: dvaput brzo dodirni oznaku serije (1, W, F, D ili vrstu u Fokusu) i potvrdi. Dugi pritisak otvara izbor vrste i brisanje'],
   ['2026-12-18za', 'Ekran se više ne gasi dok radi štoperica, odmor između serija ili WOD odbrojavanje'],
