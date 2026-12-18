@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18l';
+const APP_VERSION = '2026-12-18m';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2070,10 +2070,10 @@ function myProfileModal() {
   <div class="row"><label class="btn sm" for="mpf" style="display:inline-flex;align-items:center">${okPhoto(p.photo) ? 'Promijeni sliku' : 'Dodaj sliku'}</label><input type="file" id="mpf" accept="image/*" style="display:none">${okPhoto(p.photo) ? '<button class="btn sm d" id="mprm">Ukloni sliku</button>' : ''}</div>
   <p class="xs mut" style="margin:0;text-align:center">Bez slike krug je u tvojoj boji s inicijalom. Sliku vidi i partner.</p></div>
   <label class="sm mut" for="mpn">Nadimak</label><div class="row"><input class="in" id="mpn" maxlength="30" value="${esc(p.name)}" style="flex:1"><button class="btn p" id="mps">Spremi</button></div>
-  <div style="display:flex;align-items:center;gap:14px;margin-top:14px" class="card"><button class="avb" id="mpavt" aria-label="Avatar: dodirni">${avSvg(AVST, 104)}</button><div style="flex:1"><b>Tvoj avatar</b><div class="xs mut" style="margin:4px 0 10px">Raste s tvojim treninzima. Dodirni ga.</div><button class="btn sm" id="mpave">Uredi avatara</button></div></div>
+  <div class="card" style="position:relative;display:flex;justify-content:center;margin-top:14px;padding:16px 12px 10px"><button class="btn sm avg" id="mpave" aria-label="Postavke avatara">${ico('gear', 18)}</button><button class="avb" id="mpavt" aria-label="Avatar: dodirni">${avSvg(AVST, 170)}</button></div>
   <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><div class="stat" data-tip="${esc('Razina ' + lvl + ' od ' + LV_MAX + ' · ' + lvlTier(lvl) + '. Raste s bodovima iz radnih serija. Razine po mišićima su u Tijelo › Razine.')}"><b>${lvl}</b><span>${lvlTier(lvl).toLowerCase()}</span></div><div class="stat" data-tip="Niz: tjedni zaredom u kojima si ispunio tjedni cilj treninga. Jedan propušteni trening mjesečno pokriva džoker."><b>${GH.streak}</b><span>tjedana zaredom</span></div><div class="stat"><b>${ws.filter(w => !w.challenge).length}</b><span>treninga ukupno</span></div><div class="stat"><b>${thisM}</b><span>ovaj mjesec</span></div>${(() => { const sc = lastBw() ? spotterScore().score : null; return sc != null ? `<div class="stat" style="grid-column:1/-1"><b>${Math.round(sc)}</b><span>Spotter skor · ${scTier(sc)}</span></div>` : ''; })()}</div>
   ${typeof badgeCard === 'function' ? badgeCard() : ''}`, b => {
-    b.querySelector('#mpave').onclick = () => avatarModal('me'); b.querySelector('#mpavt').onclick = e => avPop(e.currentTarget, AVST, 104);
+    b.querySelector('#mpave').onclick = () => avatarModal('me'); b.querySelector('#mpavt').onclick = e => avPop(e.currentTarget, AVST, 170);
     b.querySelector('#mps').onclick = async () => { p.name = b.querySelector('#mpn').value.trim() || p.name; await saveProf(p); toast('Spremljeno'); render(); myProfileModal(); };
     b.querySelector('#mpf').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { p.photo = await photoFrom(f); await saveProf(p); toast('Slika spremljena'); render(); myProfileModal(); } catch (er) { toast('Ne mogu učitati sliku'); } };
     const rm = b.querySelector('#mprm'); if (rm) rm.onclick = async () => { delete p.photo; await saveProf(p); toast('Slika uklonjena'); render(); myProfileModal(); };
@@ -3202,12 +3202,13 @@ function avMsgs(st) {
 }
 function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
-  const st = avState(myW(), p); const M = avMsgs(st); const i = (S.avI || 0) % M.length; const [k, t] = M[i];
-  const mood = S.avReact ? 'slavi' : st.mood;
+  const st = avState(myW(), p); const mood = S.avReact ? 'slavi' : st.mood;
+  if (ls.get('tl_av_quiet', '') === dstr(new Date())) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(Object.assign({}, st, {mood}), 120, S.avReact ? 'hop' : '')}</button></div>`;
+  const M = avMsgs(st); const i = (S.avI || 0) % M.length; const [k, t] = M[i];
   return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(Object.assign({}, st, {mood}), 104, S.avReact ? 'hop' : '')}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span><button class="xs mut gskip" id="avhide">Sakrij</button></div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
-  const tap = $('#avtap'); if (tap) tap.onclick = () => { S.avI = (S.avI || 0) + 1; S.avReact = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } clearTimeout(S.avT); S.avT = setTimeout(() => { S.avReact = false; const c2 = $('#avcard'); if (c2) { c2.outerHTML = avCard(); bindAv(); } }, 1600); };
+  const tap = $('#avtap'); if (tap) tap.onclick = () => { const q = ls.get('tl_av_quiet', '') === dstr(new Date()); if (!q) { S.avI = (S.avI || 0) + 1; if (S.avI >= 3) ls.set('tl_av_quiet', dstr(new Date())); } S.avReact = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } clearTimeout(S.avT); S.avT = setTimeout(() => { S.avReact = false; const c2 = $('#avcard'); if (c2) { c2.outerHTML = avCard(); bindAv(); } }, 1600); };
   const h = $('#avhide'); if (h) h.onclick = async () => { const p = prof(); p.av = Object.assign(avLook(p), p.av || {}, {hide: true}); await saveProf(p); toast('Avatar je sad samo na tvom profilu. Vratiš ga u Postavkama › Avatar.'); render(); };
   const e = $('#avedit'); if (e) e.onclick = () => avatarModal();
 }
@@ -3428,7 +3429,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18l';
+const WN_VER = '2026-12-18m';
 const WHATS_NEW = [
   ['2026-12-18k', 'Novo: tvoj avatar! Raste s treninzima (mišići po skupinama, odjeća po razini), raspoloženje prati oporavak, a na početnoj ti govori zanimljivosti, pohvale i malo te zeza kad ne treniraš. Dodirni ga. Izgled i zezancija: Postavke › Avatar. Može se sakriti s početne'],
   ['2026-12-18j', 'Gotovi planovi provjereni prema znanstvenim smjernicama: dodane serije za bočno rame i listove u planovima za masu. Dodirni „?” uz Gotove planove za objašnjenje izvora'],
