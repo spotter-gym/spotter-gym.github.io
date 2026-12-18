@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18k';
+const APP_VERSION = '2026-12-18l';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3124,7 +3124,7 @@ function avSvg(o, w, cls) {
   });
   out.push(avExtras(f));
   const aura = O.aura ? `<radialGradient id="${id}a" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="${AV_GOLD}" stop-opacity=".55"/><stop offset=".6" stop-color="${AV_GOLD}" stop-opacity=".18"/><stop offset="1" stop-color="${AV_GOLD}" stop-opacity="0"/></radialGradient>` : '';
-  return `<svg class="avs ${cls || ''}" viewBox="0 0 200 320" width="${w}" height="${Math.round(w * 1.6)}" role="img" aria-label="Avatar: ${esc(AV_MOODL[o.mood] || 'odmoran')}, razina ${o.lvl || 1}"><defs>${defs.join('')}${aura}</defs>${O.aura ? `<ellipse cx="100" cy="170" rx="98" ry="150" fill="url(#${id}a)"/>` : ''}<ellipse cx="100" cy="303" rx="${f1(52 + f.mm * 14)}" ry="6" fill="#000" opacity=".13"/>${out.join('')}</svg>`;
+  return `<svg class="avs ${cls || ''}" viewBox="0 30 200 284" width="${w}" height="${Math.round(w * 1.42)}" role="img" aria-label="Avatar: ${esc(AV_MOODL[o.mood] || 'odmoran')}, razina ${o.lvl || 1}"><defs>${defs.join('')}${aura}</defs>${O.aura ? `<ellipse cx="100" cy="170" rx="98" ry="150" fill="url(#${id}a)"/>` : ''}<ellipse cx="100" cy="303" rx="${f1(52 + f.mm * 14)}" ry="6" fill="#000" opacity=".13"/>${out.join('')}</svg>`;
 }
 const AV_MOODL = {odmoran: 'odmoran', umoran: 'umoran', pospan: 'pospan', slavi: 'slavi'};
 /* stanje lika iz treninga: razina, mišići po skupinama, raspoloženje */
@@ -3204,7 +3204,7 @@ function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
   const st = avState(myW(), p); const M = avMsgs(st); const i = (S.avI || 0) % M.length; const [k, t] = M[i];
   const mood = S.avReact ? 'slavi' : st.mood;
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(Object.assign({}, st, {mood}), 84, S.avReact ? 'hop' : '')}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span><button class="xs mut gskip" id="avhide">Sakrij</button></div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(Object.assign({}, st, {mood}), 104, S.avReact ? 'hop' : '')}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span><button class="xs mut gskip" id="avhide">Sakrij</button></div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
   const tap = $('#avtap'); if (tap) tap.onclick = () => { S.avI = (S.avI || 0) + 1; S.avReact = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } clearTimeout(S.avT); S.avT = setTimeout(() => { S.avReact = false; const c2 = $('#avcard'); if (c2) { c2.outerHTML = avCard(); bindAv(); } }, 1600); };
@@ -3428,7 +3428,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18k';
+const WN_VER = '2026-12-18l';
 const WHATS_NEW = [
   ['2026-12-18k', 'Novo: tvoj avatar! Raste s treninzima (mišići po skupinama, odjeća po razini), raspoloženje prati oporavak, a na početnoj ti govori zanimljivosti, pohvale i malo te zeza kad ne treniraš. Dodirni ga. Izgled i zezancija: Postavke › Avatar. Može se sakriti s početne'],
   ['2026-12-18j', 'Gotovi planovi provjereni prema znanstvenim smjernicama: dodane serije za bočno rame i listove u planovima za masu. Dodirni „?” uz Gotove planove za objašnjenje izvora'],
