@@ -336,7 +336,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18z';
+const APP_VERSION = '2026-12-18za';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -936,12 +936,17 @@ async function finishWorkout() {
 /* ---------- rest timer ---------- */
 let T = null, tInt = null, actx = null, Last = null;
 function tick1(f) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); const os = actx.createOscillator(), g = actx.createGain(); os.frequency.value = f || 660; os.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .18); os.start(); os.stop(actx.currentTime + .2); } catch (e) {} }
+/* ekran ostaje upaljen dok radi štoperica, odmor ili WOD (Screen Wake Lock; gdje ga preglednik nema, ništa se ne mijenja) */
+const Wake = {why: new Set(), lock: null,
+  async on(k) { this.why.add(k); if (this.lock || !('wakeLock' in navigator)) return; try { this.lock = await navigator.wakeLock.request('screen'); this.lock.addEventListener('release', () => { this.lock = null; }); } catch (e) { this.lock = null; } },
+  off(k) { this.why.delete(k); if (!this.why.size && this.lock) { try { this.lock.release(); } catch (e) {} this.lock = null; } }};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Wake.why.size && !Wake.lock) Wake.on([...Wake.why][0]); });
 function stopwatch(key, tgt) {
   const [e] = idx(key); const rIn = document.querySelector(`[data-r="${key}"]`); const target = num(rIn && (rIn.value || rIn.placeholder)) || tgt || 0;
   const sides = /po strani/i.test(exName(e.ex)); const res = []; let t0 = 0, iv = null, phase = 'pre';
   stopTimer && stopTimer();
-  const ov = document.createElement('div'); ov.className = 'swov'; document.body.appendChild(ov);
-  const close = () => { clearInterval(iv); ov.remove(); };
+  const ov = document.createElement('div'); ov.className = 'swov'; document.body.appendChild(ov); Wake.on('sw');
+  const close = () => { clearInterval(iv); ov.remove(); Wake.off('sw'); };
   const draw = (big, sub, btn, cls) => { ov.innerHTML = `<div class="swin"><div class="swn">${esc(exName(e.ex))}</div><div class="swt ${cls || ''}">${big}</div><div class="sws">${sub}</div><button class="btn p swgo" id="swgo">${btn}</button><button class="btn swx" id="swx">Odustani</button></div>`; ov.querySelector('#swx').onclick = close; ov.querySelector('#swgo').onclick = act; };
   const side = () => sides ? (res.length ? 'Druga strana · ' : 'Prva strana · ') : '';
   function countdown() {
@@ -968,8 +973,8 @@ function stopwatch(key, tgt) {
   draw('▶', (sides ? 'Prva strana · ' : '') + (target ? 'cilj ' + target + ' s' : 'drži koliko možeš'), 'Kreni');
 }
 function beep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.frequency.value = 880; os.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime + o); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + o + .2); os.start(actx.currentTime + o); os.stop(actx.currentTime + o + .22); }); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
-function startTimer(sec, label, manual) { if (!manual && (prof() || {}).restOff) { Last = null; return; } try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} T = {end: Date.now() + sec * 1000, total: sec, label, rang: false, mini: !!ls.get('tl_rest_mini', false), last: Last && Last.key}; restDraw(); tick(); clearInterval(tInt); tInt = setInterval(tick, 250); }
-function stopTimer() { T = null; clearInterval(tInt); $('#timer').className = 'timer'; const r = document.getElementById('rest'); if (r) r.remove(); }
+function startTimer(sec, label, manual) { if (!manual && (prof() || {}).restOff) { Last = null; return; } try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} Wake.on('rest'); T = {end: Date.now() + sec * 1000, total: sec, label, rang: false, mini: !!ls.get('tl_rest_mini', false), last: Last && Last.key}; restDraw(); tick(); clearInterval(tInt); tInt = setInterval(tick, 250); }
+function stopTimer() { Wake.off('rest'); T = null; clearInterval(tInt); $('#timer').className = 'timer'; const r = document.getElementById('rest'); if (r) r.remove(); }
 /* ---------- D: odmor preko cijelog ekrana ---------- */
 function restSet() { if (!T || !T.last || !S.active) return null; try { const [, , j, , ss] = idx(T.last); return ss[j] || null; } catch (e) { return null; } }
 function restDraw() {
@@ -2651,12 +2656,12 @@ function wodModal(W) {
 const myWods = () => myW().filter(w => w.wod);
 function wodRun(W) {
   const ov = document.createElement('div'); ov.className = 'wodov'; document.body.appendChild(ov);
-  let lock = null; try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => lock = l).catch(() => {}); } catch (e) {}
+  Wake.on('wod');
   const st = {t0: Date.now(), paused: 0, pAt: 0, r: 0, cd: 10};
   const dur = W.fmt === 'amrap' || W.fmt === 'emom' ? (W.min || 15) * 60 : W.fmt === 'tabata' ? W.moves.length * 8 * 30 : 0;
   let iv = null, lastBeep = -1;
   const el = () => ((st.pAt || Date.now()) - st.t0 - st.paused) / 1000;
-  const close = () => { clearInterval(iv); ov.remove(); try { lock && lock.release(); } catch (e) {} };
+  const close = () => { clearInterval(iv); ov.remove(); Wake.off('wod'); };
   const finish = () => { const t = Math.round(el()); close(); wodResult(W, {t: dur ? Math.min(t, dur) : t, r: st.r}); };
   const draw = () => {
     const e = el(); let big, lab, sub = '';
@@ -3863,8 +3868,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18z';
+const WN_VER = '2026-12-18za';
 const WHATS_NEW = [
+  ['2026-12-18za', 'Ekran se više ne gasi dok radi štoperica, odmor između serija ili WOD odbrojavanje'],
   ['2026-12-18u', 'Novo u izborniku profila: Sprave i vježbe. Za svaku spravu i opremu: što je, kako se namjesti, česte greške, koje mišiće radi (na figuri) i sve vježbe na njoj. Jednim dodirom označiš da je imaš u svom gymu'],
   ['2026-12-18t', 'Moj gym: 13 novih sprava (klupa za hip thrust, pendulum, V-squat, sissy, reverse hyper, nordijski pregib, iso-lateral veslanje, ekstenzija leđa, kotačić, rotacija trupa, sanjke, konopci, uže) i 12 novih vježbi uz njih'],
   ['2026-12-18r', 'Značke 2.0: medalje sa sličicama i stupnjevima (bronca, srebro, zlato, dijamant), 36 značaka, sramotne (krumpir!), skrivene i tajna značka mjeseca koju nitko ne zna. Nova značka iskoči uz avatara. Istakni do 3 značke: vidi ih tvoj tim. Profil › Značke'],
