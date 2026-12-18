@@ -336,7 +336,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18y';
+const APP_VERSION = '2026-12-18z';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -689,11 +689,12 @@ function cellEditor(key) {
   const hasW = !isTime(e.ex) && (EX[e.ex] || {}).eq !== 'bw'; const step = inc(e.ex, pid) || 1;
   const prevW = ss.slice(0, j).reverse().find(o => num(o.w) > 0 && o.t !== 'w'); let w = num(s.w) || (prevW ? num(prevW.w) : 0) || (s.t === 'w' ? 0 : 20), r = num(v.r) || (s.t === 'f' ? num(cellVal(e, Object.assign({}, s, {t: 'n'}), who).r) || 10 : 10);
   const u = unitOf(e.ex, pid);
-  const body = () => `<p class="sm mut" style="margin-top:0">${esc(pname(pid))} · ${s.t === 'w' ? 'zagrijavanje' : s.t === 'f' ? 'serija do otkaza: upiši koliko si stvarno napravio' : 'serija ' + (j + 1)}</p>
+  const body = () => `<div class="seg" style="margin:-4px 0 10px" role="group" aria-label="Vrsta serije">${[['w', 'Zagrij.', 'Zagrijavanje'], ['n', 'Radna', 'Radna serija'], ['f', 'Otkaz', 'Do otkaza'], ['d', 'Drop', 'Drop serija']].map(([k, l, al]) => `<button data-sty="${k}" aria-label="${al}" class="${(s.t || 'n') === k ? 'on' : ''}" aria-pressed="${(s.t || 'n') === k}">${l}</button>`).join('')}</div><p class="sm mut" style="margin-top:0">${esc(pname(pid))} · ${s.t === 'w' ? 'zagrijavanje' : s.t === 'd' ? 'drop serija: lakša kila odmah nakon prethodne' : s.t === 'f' ? 'serija do otkaza: upiši koliko si stvarno napravio' : 'serija ' + (j + 1)}</p>
   ${hasW ? `<div class="stp"><button class="btn" data-d="w:-1">−</button><div><b>${fmt(toU(e.ex, w, pid))}</b><span class="xs mut"> ${u}</span></div><button class="btn" data-d="w:1">+</button></div>` : ''}
   <div class="stp"><button class="btn" data-d="r:-1">−</button><div><b>${r}</b><span class="xs mut"> ${isTime(e.ex) ? 's' : 'pon.'}</span></div><button class="btn" data-d="r:1">+</button></div>
   <button class="btn p w" id="ced">✓ Odrađeno</button>${isTime(e.ex) ? '<div style="height:8px"></div><button class="btn w" id="cesw">▶ Štoperica</button>' : ''}`;
   modal(exName(e.ex), body(), b => { const mount = () => {
+    b.querySelectorAll('[data-sty]').forEach(x => x.onclick = () => { s.t = x.dataset.sty; saveDraft(); render(); $('#mb').innerHTML = body(); mount(); });
     b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { const [f, d] = x.dataset.d.split(':'); if (f === 'w') w = Math.max(0, Math.round((w + d * step) * 1000) / 1000); else r = Math.max(0, r + d * (isTime(e.ex) ? 5 : 1)); $('#mb').innerHTML = body(); mount(); });
     b.querySelector('#ced').onclick = () => { closeModal(); if (hasW && s.t !== 'w') { for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w' && !(num(ss[k].w) > 0 && num(s.w) > 0 && ss[k].w !== s.w)) ss[k].w = w; s.w = w; if (j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e, +key.split('.')[1], who); } checkSet(key, {w: hasW ? w : s.w, r}); };
     const sw = b.querySelector('#cesw'); if (sw) sw.onclick = () => { closeModal(); stopwatch(key, r); }; }; mount(); });
@@ -3862,7 +3863,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18y';
+const WN_VER = '2026-12-18z';
 const WHATS_NEW = [
   ['2026-12-18u', 'Novo u izborniku profila: Sprave i vježbe. Za svaku spravu i opremu: što je, kako se namjesti, česte greške, koje mišiće radi (na figuri) i sve vježbe na njoj. Jednim dodirom označiš da je imaš u svom gymu'],
   ['2026-12-18t', 'Moj gym: 13 novih sprava (klupa za hip thrust, pendulum, V-squat, sissy, reverse hyper, nordijski pregib, iso-lateral veslanje, ekstenzija leđa, kotačić, rotacija trupa, sanjke, konopci, uže) i 12 novih vježbi uz njih'],
