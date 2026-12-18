@@ -340,7 +340,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18zf';
+const APP_VERSION = '2026-12-18zg';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1550,7 +1550,15 @@ function backfillModal() {
   const rs = myR(); const now = new Date(); const t0 = pad(Math.max(0, now.getHours() - 1)) + ':00';
   modal('Upiši odrađen trening', `<p class="sm mut">Za trening koji si odradio bez aplikacije. Odaberi trening, datum i vrijeme, pa upiši težine i ponavljanja.</p>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><label class="xs mut">Datum</label><input class="in" id="bfd" type="date" value="${dstr(now)}"></div><div><label class="xs mut">Početak</label><input class="in" id="bft" type="time" value="${t0}"></div><div><label class="xs mut">Trajanje (min)</label><input class="in" id="bfm" inputmode="numeric" value="60"></div></div>
-  <h2>Trening</h2><div class="menu">${rs.map(r => `<button data-bfr="${esc(r.id)}">${esc(r.name)}<span class="xs mut" style="display:block;font-weight:400">${esc(r.sub || '')}</span></button>`).join('')}<button data-bfr="">Bez spremljenog treninga (dodajem vježbe sam)</button></div>`, b => {
+  <h2>Trening</h2>${(() => { const btn = r => `<button data-bfr="${esc(r.id)}">${esc(r.name)}<span class="xs mut" style="display:block;font-weight:400">${esc(r.sub || '')}</span></button>`;
+    const pf = prof().planFolder || '', mine = rs.filter(r => Cloud.isMine('routines', r.id, r) && !r.until), part = rs.filter(r => !Cloud.isMine('routines', r.id, r) && !r.priv && !r.until && !ownFolder(r).startsWith(READY_P));
+    const ord = L => L.slice().sort((a, c) => (a.order || 0) - (c.order || 0)); const grp = L => { const g = {}; L.forEach(r => { const f = ownFolder(r); (g[f] = g[f] || []).push(r); }); return g; };
+    const own = grp(mine.filter(r => !ownFolder(r).startsWith(READY_P))), ready = grp(mine.filter(r => ownFolder(r).startsWith(READY_P)));
+    const ok = Object.keys(own).sort((a, c) => (a === pf ? -1 : c === pf ? 1 : a.localeCompare(c, 'hr')));
+    return ok.map(k => `<div class="sec" style="margin:10px 0 4px">${esc(k)}${k === pf ? ' · tjedni plan' : ''}</div><div class="menu">${ord(own[k]).map(btn).join('')}</div>`).join('')
+      + (part.length ? `<div class="sec" style="margin:10px 0 4px">${esc((partnerProf() || {}).name || 'Partner')}</div><div class="menu">${ord(part).map(btn).join('')}</div>` : '')
+      + `<div class="menu" style="margin-top:10px"><button data-bfr="">Bez spremljenog treninga (dodajem vježbe sam)</button></div>`
+      + (Object.keys(ready).length ? `<details class="bmore"><summary>Gotovi planovi</summary>${Object.keys(ready).sort((a, c) => readyOrd(a) - readyOrd(c)).map(k => `<div class="sec" style="margin:8px 0 4px">${esc(k.slice(READY_P.length))}</div><div class="menu">${ord(ready[k]).map(btn).join('')}</div>`).join('')}</details>` : ''); })()}`, b => {
     b.querySelectorAll('[data-bfr]').forEach(x => x.onclick = () => {
       const d = b.querySelector('#bfd').value, t = b.querySelector('#bft').value || '18:00', m = Math.max(5, parseInt(b.querySelector('#bfm').value) || 60);
       const st = pdate(d || dstr(now)); const [hh, mm] = t.split(':').map(Number); st.setHours(hh || 0, mm || 0, 0, 0);
@@ -3925,7 +3933,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18zf';
+const WN_VER = '2026-12-18zg';
 const WHATS_NEW = [
   ['2026-12-18zd', 'Upis odrađenog treninga: tipka „Sve odrađeno” označi sve serije prema planu, pa ispraviš samo ono što je bilo drugačije'],
   ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
