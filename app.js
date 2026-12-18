@@ -172,15 +172,20 @@ function suggest(exId, item, pid) {
 /* ---------- XP / levels / recovery ---------- */
 /* razine: najviše 100 (dogovor 18. 12.); m = razina jednog mišića (blaža krivulja) */
 const LV_MAX = 100;
-const lvlBase = (L, m) => Math.round((m ? 18 : 40) * Math.pow(L - 1, 1.75));
+const lvlBase = (L, m) => Math.round((m ? 9 : 20) * Math.pow(L - 1, 1.75));
 const lvlFrom = (xp, m) => { let L = 1; while (L < LV_MAX && lvlBase(L + 1, m) <= xp) L++; return L; };
 const lvlNext = (L, m) => L >= LV_MAX ? lvlBase(L, m) + 1 : lvlBase(L + 1, m);
-const LV_TIERS = [[50, 'Legenda'], [40, 'Elita'], [30, 'Napredni'], [20, 'Iskusni'], [10, 'Rekreativac'], [1, 'Početnik']];
-const lvlTier = L => L >= LV_MAX ? 'Legenda' : (LV_TIERS.find(([n]) => L >= n) || [0, 'Početnik'])[1];
-const lvlTierI = L => L >= LV_MAX ? 5 : L >= 40 ? 4 : L >= 30 ? 3 : L >= 20 ? 2 : L >= 10 ? 1 : 0;
+const LV_TIERS = [[85, 'Legenda'], [65, 'Elita'], [45, 'Napredni'], [25, 'Iskusni'], [10, 'Rekreativac'], [1, 'Početnik']];
+const lvlTier = L => (LV_TIERS.find(([n]) => L >= n) || [0, 'Početnik'])[1];
+const lvlTierI = L => L >= 85 ? 5 : L >= 65 ? 4 : L >= 45 ? 3 : L >= 25 ? 2 : L >= 10 ? 1 : 0;
 function setXP(exId, s) { const x = EX[exId]; const out = {}; if (!x || !working(s)) return out; x.p.forEach(m => out[m] = (out[m] || 0) + 10 + (s.pr ? 25 : 0)); x.s.forEach(m => out[m] = (out[m] || 0) + 5); return out; }
 /* po treningu: najviše 20 serija po mišiću nose bodove, bonus za rekord jednom po vježbi */
-function xpTotals(ws) { const t = {}; Object.keys(MUS).forEach(m => t[m] = 0); ws.forEach(w => { const cnt = {}; (w.entries || []).forEach(e => { let prDone = false; (e.sets || []).forEach(s => { const s2 = s.pr && !prDone ? s : Object.assign({}, s, {pr: false}); if (s.pr && working(s)) prDone = true; const x = setXP(e.ex, s2); for (const m in x) { cnt[m] = (cnt[m] || 0) + 1; if (cnt[m] <= 20) t[m] += x[m]; } }); }); }); return t; }
+/* kardio: bodovi po minuti (lagano 6, umjereno 8, jako 11), najviše 120 min po treningu, dijele se mišićima koji rade */
+const C_LEGS = ['quads', 'glutes', 'hamstrings', 'calves'], C_ALL = ['quads', 'glutes', 'hamstrings', 'lats', 'midBack', 'chest', 'frontDelt', 'triceps', 'abs'];
+const CARDIO_MUS = {c_run: C_LEGS, c_walk: C_LEGS, c_bike: C_LEGS, c_stairs: C_LEGS, c_ellip: C_LEGS, c_row: ['lats', 'midBack', 'quads', 'glutes', 'biceps'], c_ski: ['lats', 'triceps', 'abs', 'quads'], c_airbike: ['quads', 'glutes', 'frontDelt', 'triceps'], c_swim: C_ALL, c_hiit: C_ALL, c_sport: C_ALL};
+const C_RATE = {1: 6, 2: 8, 3: 11};
+function xpTotals(ws) { const t = {}; Object.keys(MUS).forEach(m => t[m] = 0); ws.forEach(w => { const cnt = {}; let cmin = 0;
+  (w.entries || []).forEach(e => { if (!e.cardio || !isCardio(e.ex)) return; const mn = Math.max(0, Math.min(num(e.cardio.min) || 0, 120 - cmin)); if (!mn) return; cmin += mn; const ms = CARDIO_MUS[e.ex] || C_ALL; const pts = mn * (C_RATE[e.cardio.int] || 8) / ms.length; ms.forEach(m => t[m] += pts); }); (w.entries || []).forEach(e => { let prDone = false; (e.sets || []).forEach(s => { const s2 = s.pr && !prDone ? s : Object.assign({}, s, {pr: false}); if (s.pr && working(s)) prDone = true; const x = setXP(e.ex, s2); for (const m in x) { cnt[m] = (cnt[m] || 0) + 1; if (cnt[m] <= 20) t[m] += x[m]; } }); }); }); return t; }
 function fracSets(ws) { const t = {}; Object.keys(MUS).forEach(m => t[m] = 0); ws.forEach(w => (w.entries || []).forEach(e => { const x = EX[e.ex]; if (!x) return; const n = (e.sets || []).filter(working).length; x.p.forEach(m => t[m] += n); x.s.forEach(m => t[m] += n * .5); })); return t; }
 function weekStart(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
 function recovery() {
@@ -330,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18e';
+const APP_VERSION = '2026-12-18f';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -898,7 +903,7 @@ async function finishWorkout() {
   const after = xpTotals(myW());
   const ups = Object.keys(MUS).filter(m => lvlFrom(after[m], 1) > lvlFrom(before[m], 1)).map(m => `<li><b>${MUS[m]}</b> je sad razina ${lvlFrom(after[m], 1)}</li>`).join('');
   const newB = earnedBadges(S.pid).filter(b => !badgesBefore.some(x => x.id === b.id));
-  const xpGain = Object.keys(MUS).map(m => [m, after[m] - before[m]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const xpGain = Object.keys(MUS).map(m => [m, Math.round(after[m] - before[m])]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const vol = entries.reduce((n, e) => n + e.sets.filter(working).reduce((a, s) => a + s.w * s.r, 0), 0);
   const nsets = entries.reduce((n, e) => n + e.sets.filter(working).length, 0);
   const prList = []; entries.forEach(e => e.sets.forEach(s => { if (s.pr) prList.push({ex: e.ex, w: s.w, r: s.r, pid: A.profile}); }));
@@ -1140,8 +1145,8 @@ function renderBody() {
     body = `<h2 style="margin-top:4px">Zadnja 4 tjedna</h2><div class="card" style="padding:12px 8px"><div class="wk4">${weeks.map(([f, d]) => `<div>${figSvg('front', k => volHeat(f[k] || 0))}<span>od ${d}</span></div>`).join('')}</div></div>
       ${weak.length ? `<p class="sm mut" style="margin-top:-4px">Malo rada u 3 od 4 tjedna: <b style="color:var(--ink)">${weak.slice(0, 4).join(', ')}</b>. Tu je mjesto za napredak.</p>` : ''}
       <h2>Razine mišića</h2><div class="lvg">${GROUPS.map(([gn, ks]) => { const t = ks.reduce((a, k) => a + (xp[k] || 0), 0) / ks.length; const L = lvlFrom(t, 1); const base = lvlBase(L, 1), nx = lvlNext(L, 1); return `<div class="card" data-tip="${esc(gn + ': razina ' + L + ' od ' + LV_MAX + ' · ' + lvlTier(L))}"><span class="lb t${lvlTierI(L)}">${L}</span><b>${gn}</b><span class="pb"><i style="width:${Math.min(100, (t - base) / (nx - base) * 100)}%"></i></span></div>`; }).join('')}</div>
-      <details class="card"><summary class="sm" style="font-weight:700">Svi mišići</summary>${Object.keys(MUS).sort((a, b) => xp[b] - xp[a]).map(k => { const L = lvlFrom(xp[k], 1); return `<div class="mrow"><span class="n">${MUS[k]}</span><span class="lvl" data-tip="R = razina mišića (najviše 100). Raste s bodovima iz radnih serija za taj mišić.">R${L}</span><span class="v" style="width:auto;flex:1">${xp[k]} b.</span></div>`; }).join('')}</details>
-      <p class="xs mut">Svaka radna serija daje 10 bodova glavnim i 5 bodova pomoćnim mišićima. Novi rekord donosi +25 bodova (jednom po vježbi u treningu). Po treningu se za svaki mišić broji najviše 20 serija. Najviša razina je 100.</p>`;
+      <details class="card"><summary class="sm" style="font-weight:700">Svi mišići</summary>${Object.keys(MUS).sort((a, b) => xp[b] - xp[a]).map(k => { const L = lvlFrom(xp[k], 1); return `<div class="mrow"><span class="n">${MUS[k]}</span><span class="lvl" data-tip="R = razina mišića (najviše 100). Raste s bodovima iz radnih serija za taj mišić.">R${L}</span><span class="v" style="width:auto;flex:1">${Math.round(xp[k])} b.</span></div>`; }).join('')}</details>
+      <p class="xs mut">Svaka radna serija daje 10 bodova glavnim i 5 bodova pomoćnim mišićima. Novi rekord donosi +25 bodova (jednom po vježbi u treningu). Po treningu se za svaki mišić broji najviše 20 serija. Kardio daje 6, 8 ili 11 bodova po minuti (lagano, umjereno, jako), najviše 120 minuta po treningu. Najviša razina je 100.</p>`;
   }
   $('#app').innerHTML = topBar('Tijelo') + `<div class="wrap"><div class="seg"><button data-bm="vol" class="${m === 'vol' ? 'on' : ''}">Ovaj tjedan</button><button data-bm="rec" class="${m === 'rec' ? 'on' : ''}">Oporavak</button><button data-bm="lvl" class="${m === 'lvl' ? 'on' : ''}">Razine</button></div>${body}<h2>Vaga i mjerenja</h2>${bwCard()}</div>`;
   bindBw();
@@ -1917,7 +1922,7 @@ function renderTrain() {
     <button class="btn p w" data-start="${esc(r.id)}">Kreni</button>
     <div class="row" style="margin-top:8px">${S.profiles.length > 1 ? `<button class="btn sm" data-duo="${esc(r.id)}" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" data-quick="${esc(r.id)}" style="flex:1">Imam 30 min</button></div></div>`; }
   const strip = `<div class="strip"><div class="s1"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="18" cy="18" r="14" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, thisWeek / goal) * 88).toFixed(1)} 88" transform="rotate(-90 18 18)"/></svg><span data-tip="${esc('Treninga ovaj tjedan od tjednog cilja. Cilj je broj dana iz tvog plana; tjedan s praznikom ili godišnjim traži manje.')}"><b>${thisWeek}/${goal}</b> ovaj tjedan${vacWeek(wk, S.pid) ? ' · odmor' : goal < (p.days || 3) ? ' · praznik' : ''}</span></div>
-    <span class="row" style="gap:4px;color:var(--acct)" data-tip="${esc('Niz: ' + GH.streak + ' ' + (GH.streak % 10 === 1 && GH.streak % 100 !== 11 ? 'tjedan' : 'tjedana') + ' zaredom u kojima si ispunio tjedni cilj treninga. Ako ne ispuniš cilj, niz se prekida, osim ako ga spasi džoker.')}">${ico('flame', 16)}<b>${GH.streak}</b></span><span class="xs mut" data-tip="${esc('Džoker: ' + GYM_JOKERS + ' na mjesec. Ako u tjednu propustiš trening, džoker ga pokrije i niz ostaje. Ovaj mjesec ti je ostalo ' + GH.left + '. Novi džoker dobiješ 1. u mjesecu.')}" style="display:inline-flex;align-items:center;gap:3px">${ico('joker', 15)} ${GH.left}</span><span class="xs mut" data-tip="${esc('Razina ' + lvl + ' od ' + LV_MAX + ' · ' + lvlTier(lvl) + '. Raste s bodovima iz radnih serija. Stupnjevi: Početnik, Rekreativac (10), Iskusni (20), Napredni (30), Elita (40), Legenda (50+). Razine po mišićima su u Tijelo › Razine.')}">Razina <b>${lvl}</b></span></div>`;
+    <span class="row" style="gap:4px;color:var(--acct)" data-tip="${esc('Niz: ' + GH.streak + ' ' + (GH.streak % 10 === 1 && GH.streak % 100 !== 11 ? 'tjedan' : 'tjedana') + ' zaredom u kojima si ispunio tjedni cilj treninga. Ako ne ispuniš cilj, niz se prekida, osim ako ga spasi džoker.')}">${ico('flame', 16)}<b>${GH.streak}</b></span><span class="xs mut" data-tip="${esc('Džoker: ' + GYM_JOKERS + ' na mjesec. Ako u tjednu propustiš trening, džoker ga pokrije i niz ostaje. Ovaj mjesec ti je ostalo ' + GH.left + '. Novi džoker dobiješ 1. u mjesecu.')}" style="display:inline-flex;align-items:center;gap:3px">${ico('joker', 15)} ${GH.left}</span><span class="xs mut" data-tip="${esc('Razina ' + lvl + ' od ' + LV_MAX + ' · ' + lvlTier(lvl) + '. Raste s bodovima iz radnih serija. Stupnjevi: Početnik, Rekreativac (10), Iskusni (25), Napredni (45), Elita (65), Legenda (85+). Bodove daju trening snage, cross i kardio. Razine po mišićima su u Tijelo › Razine.')}">Razina <b>${lvl}</b></span></div>`;
   const row = r => { if (S.editPlans && Cloud.isMine('routines', r.id, r)) return `<div class="rl"><span class="t"><b>${esc(r.name)}</b><span>${esc(r.sub || '')}</span></span><span class="ectl"><button class="btn sm" data-rmv="${esc(r.id)}" data-d="-1" aria-label="Trening gore">↑</button><button class="btn sm" data-rmv="${esc(r.id)}" data-d="1" aria-label="Trening dolje">↓</button><button class="btn sm" data-red="${esc(r.id)}" aria-label="Uredi trening">${ico('pen2', 16)}</button><button class="btn sm d" data-rdel="${esc(r.id)}" aria-label="Obriši trening">${ico('trash', 16)}</button></span></div>`;
     const last = ws.find(w => w.routine === r.id); const fav = (p.fav || []).includes(r.id); const isT = TP && TP.r && TP.r.id === r.id;
     return `<button class="rl" data-r="${esc(r.id)}"><span class="t"><b>${fav ? '<span style="color:var(--warm)">★</span> ' : ''}${esc(r.name)}</b><span>${esc(r.sub || r.items.filter(i => !i.opt).slice(0, 3).map(i => exName(i.ex)).join(', '))}</span></span><span class="w${isT ? ' on' : ''}">${last ? relShort(last.start) : ''}</span><span class="mut">${ico('chev', 16)}</span></button>`; };
@@ -2977,9 +2982,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18e';
+const WN_VER = '2026-12-18f';
 const WHATS_NEW = [
-  ['2026-12-18e', 'Nove razine: najviše 100, brži napredak na početku i stupnjevi Početnik, Rekreativac, Iskusni, Napredni, Elita i Legenda. Po treningu se za svaki mišić broji najviše 20 serija'],
+  ['2026-12-18f', 'Nove razine: najviše 100, brži napredak, stupnjevi Početnik → Legenda. Kardio sad daje bodove za razinu (po minuti, prema intenzitetu). Po treningu se za mišić broji najviše 20 serija'],
   ['2026-12-18d', 'Zaštita od krivog upisa: najveće dopuštene težine po vrsti opreme (npr. šipka 500 kg, bučica 100 kg) i pitanje „Je li težina točno upisana?” kad upišeš puno više od svog rekorda'],
   ['2026-12-18b', 'Dodirni oznaku pa ti kratko objasni što znači: niz, džoker, tjedni cilj, razina, oznake u treningu (zagrij, superset, do otkaza), procijenjeni max i način plana'],
   ['2026-12-18a', 'Moj gym: 60 vrsta opreme po mišićnim skupinama, 41 nova vježba na spravama (Smith, hack čučanj, butterfly, abduktor…), prekidač Samo moj gym kod dodavanja vježbi i tvoje kardio sprave prve'],
