@@ -340,7 +340,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18ze';
+const APP_VERSION = '2026-12-18zf';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1903,15 +1903,30 @@ async function workoutCard(w) {
   const L = 80; let y = 250;
   g.fillStyle = AC; g.font = F(700, 46, 'c'); g.fillText('SPOTTER', L, y);
   g.fillStyle = '#9a9ca3'; g.font = F(500, 38, 'b'); g.textAlign = 'right'; g.fillText((p.name ? p.name + ' · ' : '') + new Date(w.start).toLocaleDateString('hr-HR', {day: 'numeric', month: 'long', year: 'numeric'}), W - L, y); g.textAlign = 'left';
-  y += 120; g.fillStyle = '#f1efe9'; g.font = F(700, 108, 'c'); g.fillText((w.name || 'Trening').toUpperCase(), L, y);
+  y += 120; g.fillStyle = '#f1efe9'; { const tt = (w.name || 'Trening').toUpperCase(); let fs = 108; g.font = F(700, fs, 'c'); while (fs > 56 && g.measureText(tt).width > W - 2 * L) { fs -= 4; g.font = F(700, fs, 'c'); } g.fillText(tt, L, y); }
   const sub = r && r.sub ? r.sub : top.join(' · ');
   if (sub) { y += 62; g.fillStyle = '#b9bbc1'; g.font = F(500, 42, 'b'); g.fillText(sub, L, y); }
+  /* kondicijski trening (vlastita težina, vježbe na vrijeme, kardio, girje): umjesto kila ističe minute, serije, ponavljanja i vrijeme rada */
+  const heavy = ws.filter(({e, s}) => !isTime(e.ex) && (s.w || 0) > 0).length, cmin = w.entries.reduce((a, e) => a + (e.cardio ? num(e.cardio.min) || 0 : 0), 0);
+  const fit = ws.length > 0 && (vol < 1500 || heavy < ws.length * .4);
+  const reps = ws.filter(({e}) => !isTime(e.ex)).reduce((a, {s}) => a + (s.r || 0), 0), secs = ws.filter(({e}) => isTime(e.ex)).reduce((a, {s}) => a + (s.r || 0), 0);
+  const maxKg = Math.max(0, ...ws.map(({s}) => Math.max(num(s.kg) || 0, s.w || 0)));
+  let tiles;
+  if (fit) {
+    y += 210; g.fillStyle = AC; g.font = F(700, 210, 'c'); g.fillText(String(mins), L - 6, y);
+    y += 62; g.fillStyle = '#f1efe9'; g.font = F(600, 44, 'b'); g.fillText('minuta kondicijskog treninga', L, y);
+    const extra = [cmin ? Math.round(cmin) + ' min kardija' : '', maxKg ? 'uteg do ' + fmt(maxKg) + ' kg' : '', new Set(w.entries.map(e => e.ex)).size + ' vježbi'].filter(Boolean).join(' · ');
+    y += 70; g.fillStyle = '#b9bbc1'; g.font = F(500, 44, 'b'); g.fillText(extra, L, y);
+    const mmss = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    y += 70; tiles = [[ws.length + '', 'serija'], [reps + '', 'ponavljanja'], secs ? [mmss(secs), 'na vrijeme'] : [prs + '', prs === 1 ? 'rekord' : 'rekorda']];
+  } else {
   y += 210; g.fillStyle = AC; g.font = F(700, 210, 'c'); const vt = skR(vol, w.profile); g.fillText(vt, L - 6, y);
   y += 62; g.fillStyle = '#f1efe9'; g.font = F(600, 44, 'b'); g.fillText('ukupno dignuto', L, y);
   const fun = funFor(vol, w.id || w.start);
   if (fun) { y += 70; g.fillStyle = '#b9bbc1'; g.font = F(500, 44, 'b'); const pre = 'kao da si dignuo '; g.fillText(pre, L, y); const pw = g.measureText(pre).width; g.fillStyle = '#f1efe9'; g.font = F(700, 44, 'b'); g.fillText(fun, L + pw, y); }
-  y += 70; const tiles = [[mins + '', 'minuta'], [ws.length + '', 'radnih serija'], [prs + '', prs === 1 ? 'rekord' : 'rekorda']]; const tw = (W - 2 * L - 40) / 3;
-  tiles.forEach(([v, l], i) => { const x = L + i * (tw + 20); g.fillStyle = '#1b1c20'; g.beginPath(); g.roundRect ? g.roundRect(x, y, tw, 190, 28) : g.rect(x, y, tw, 190); g.fill(); g.fillStyle = i === 2 && prs ? AC : '#f1efe9'; g.font = F(700, 96, 'c'); g.fillText(v, x + 32, y + 108); g.fillStyle = '#9a9ca3'; g.font = F(500, 34, 'b'); g.fillText(l, x + 32, y + 158); });
+  y += 70; tiles = [[mins + '', 'minuta'], [ws.length + '', 'radnih serija'], [prs + '', prs === 1 ? 'rekord' : 'rekorda']]; }
+  const tileHi = i => fit ? false : i === 2 && prs; const tw = (W - 2 * L - 40) / 3;
+  tiles.forEach(([v, l], i) => { const x = L + i * (tw + 20); g.fillStyle = '#1b1c20'; g.beginPath(); g.roundRect ? g.roundRect(x, y, tw, 190, 28) : g.rect(x, y, tw, 190); g.fill(); g.fillStyle = tileHi(i) ? AC : '#f1efe9'; g.font = F(700, 96, 'c'); g.fillText(v, x + 32, y + 108); g.fillStyle = '#9a9ca3'; g.font = F(500, 34, 'b'); g.fillText(l, x + 32, y + 158); });
   y += 250;
   const [fr, bk] = await Promise.all([bodyImg('front', f, mx, AC), bodyImg('back', f, mx, AC)]);
   const bh = 500, bw = bh * 200 / 420; const cx = W / 2;
@@ -3910,7 +3925,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18ze';
+const WN_VER = '2026-12-18zf';
 const WHATS_NEW = [
   ['2026-12-18zd', 'Upis odrađenog treninga: tipka „Sve odrađeno” označi sve serije prema planu, pa ispraviš samo ono što je bilo drugačije'],
   ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
