@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18t';
+const APP_VERSION = '2026-12-18v';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1026,7 +1026,8 @@ function exInfo(id) {
   modal(x.n, `${x.en ? `<p class="sm mut" style="margin:-8px 0 10px">${esc(x.en)}</p>` : ''}${x.img ? `<div class="pics"><img src="img/${esc(id)}_0.jpg" alt="Početni položaj" data-zoom="0"><img src="img/${esc(id)}_1.jpg" alt="Završni položaj" data-zoom="1"></div><p class="xs mut">Lijevo početni, desno završni položaj. Dodirni sliku za povećanje.</p>` : ''}${x.cue ? `<p>${esc(x.cue)}</p>` : ''}
   <p class="sm mut">Glavni: ${esc(x.p.map(m => MUS[m]).join(', '))}${x.s.length ? ' · Pomoćni: ' + esc(x.s.map(m => MUS[m]).join(', ')) : ''}</p>
   ${x.eq !== 'time' && x.eq !== 'bw' ? `<div class="row" style="margin-bottom:10px"><span class="sm" style="flex:1">Jedinica za ovu vježbu</span><div class="seg" style="margin:0;width:180px">${['auto', 'kg', 'lb'].map(u => `<button data-un="${u}" class="${((p.exUnit || {})[id] || 'auto') === u ? 'on' : ''}">${u === 'auto' ? 'Auto' : u}</button>`).join('')}</div></div>` : ''}
-  <label class="sm mut" for="nt">Moja bilješka (npr. sjedalo na 4)</label><textarea class="in" id="nt" rows="3" maxlength="300">${esc(note)}</textarea><div style="height:8px"></div><button class="btn p w" id="ns">Spremi bilješku</button>`, b => {
+  <label class="sm mut" for="nt">Moja bilješka (npr. sjedalo na 4)</label><textarea class="in" id="nt" rows="3" maxlength="300">${esc(note)}</textarea><div style="height:8px"></div><button class="btn p w" id="ns">Spremi bilješku</button>${S.eqBack ? '<button class="btn w" id="exeqb" style="margin-top:8px">Natrag na spravu</button>' : ''}`, b => {
+    const eb = b.querySelector('#exeqb'); if (eb) { const [ei, eq] = S.eqBack; eb.onclick = () => { S.eqBack = null; eqDetail(ei, eq); }; } else S.eqBack = null;
     b.querySelectorAll('[data-zoom]').forEach(x => x.onclick = () => zoomImg(id, +x.dataset.zoom));
     b.querySelectorAll('[data-un]').forEach(x => x.onclick = async () => { p.exUnit = Object.assign({}, p.exUnit || {}); if (x.dataset.un === 'auto') delete p.exUnit[id]; else p.exUnit[id] = x.dataset.un; const {id: pid0, ...d} = p; await Store.put('profiles', pid0, d); toast('Jedinica: ' + unitOf(id)); exInfo(id); if (S.active && S.active.open) render(); });
     b.querySelector('#ns').onclick = async () => { const v = b.querySelector('#nt').value.trim(); p.notes = Object.assign({}, p.notes || {}); if (v) p.notes[id] = v; else delete p.notes[id]; const {id: pid, ...d} = p; await Store.put('profiles', pid, d); closeModal(); toast('Bilješka spremljena'); render(); };
@@ -2242,7 +2243,7 @@ function plusMenu() {
 function profileMenu() {
   const p = prof(), pp = partnerProf(); const GH = gymHist(); const lvl = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5);
   modal('Profil', `<div class="row" style="gap:14px;margin:0 0 12px;flex-wrap:nowrap">${avatar(p, 'av avl', 'pav')}<div style="flex:1"><div class="cond" style="font-size:22px;text-transform:uppercase">${esc(p.name)}</div><div class="xs mut">Razina ${lvl} · ${lvlTier(lvl)} · niz ${GH.streak} ${GH.streak === 1 ? 'tjedan' : 'tjedana'}</div><div class="xs mut" style="word-break:break-all">${esc(Cloud.user.email || '')}</div></div></div>
-  <div>${mi('pm_me', 'user', 'Moj profil')}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_ptn', 'users', 'Partner', Cloud.partner ? esc(pp ? pp.name : 'povezan') : 'poveži')}${mi('pm_team', 'trophy', 'Tim', Team.st && Team.st.team ? esc(Team.st.team.name) : (Team.st && Team.st.invites && Team.st.invites.length ? '<span style="color:var(--fail)">poziv</span>' : 'napravi'))}${mi('pm_bas', 'id', 'Osnovni podaci', 'ciljevi, dani, visina')}${mi('pm_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mi('pm_inst', 'dl', 'Dodaj na početni zaslon')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
+  <div>${mi('pm_me', 'user', 'Moj profil')}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_ptn', 'users', 'Partner', Cloud.partner ? esc(pp ? pp.name : 'povezan') : 'poveži')}${mi('pm_team', 'trophy', 'Tim', Team.st && Team.st.team ? esc(Team.st.team.name) : (Team.st && Team.st.invites && Team.st.invites.length ? '<span style="color:var(--fail)">poziv</span>' : 'napravi'))}${mi('pm_eq', 'dumb', 'Sprave i vježbe', 'opis, mišići, imam u gymu')}${mi('pm_bas', 'id', 'Osnovni podaci', 'ciljevi, dani, visina')}${mi('pm_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mi('pm_inst', 'dl', 'Dodaj na početni zaslon')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
   <button class="mi dg" id="pm_out"><span class="ic">${ico('out')}</span><span class="l">Odjava</span></button></div>
   <p class="xs" style="text-align:center;margin-top:14px"><a href="privatnost.html" target="_blank" class="mut">Pravila privatnosti</a> · <span class="mut">verzija ${APP_VERSION}</span></p>`, b => {
     b.querySelector('#pav').onclick = () => myProfileModal();
@@ -2250,6 +2251,7 @@ function profileMenu() {
     b.querySelector('#pm_set').onclick = () => settingsModal();
     b.querySelector('#pm_ptn').onclick = () => partnerModal();
     b.querySelector('#pm_team').onclick = () => teamModal();
+    b.querySelector('#pm_eq').onclick = () => equipModal();
     b.querySelector('#pm_bas').onclick = () => basicsModal();
     b.querySelector('#pm_fb').onclick = () => feedbackModal();
     const pi = b.querySelector('#pm_inst'); if (pi) pi.onclick = () => installModal();
@@ -2341,7 +2343,7 @@ function lookModal() {
 function gymsModal() {
   const p = prof(); const gyms = p.gyms || [];
   modal('Moj gym i oprema', `<p class="sm mut" style="margin:0 0 10px">Upiši koje bučice, pločice i sprave tvoja teretana ima. Prijedlozi težine tada idu samo na težine koje stvarno postoje, a zamjene i „Samo moj gym” na sprave koje imaš.</p>
-  <div class="sgrp"${gyms.length ? '' : ' hidden'}>${gyms.map(g => `<button class="mi" data-gym=""${esc(g.id)}"><span class="ic" style="${p.gym === g.id ? 'background:var(--acc);color:var(--on)' : ''}">${ico('dumb')}</span><span class="l">${esc(g.name)}<span class="exen">${p.gym === g.id ? 'aktivan · ' : ''}${(g.eq || []).length} opreme · ${(g.db || []).length ? 'bučice ' + g.db.length + ' težina u ' + g.dbUnit : 'bučice nisu upisane'}</span></span><span class="mut">${ico('chev', 16)}</span></button>`).join('')}</div>
+  <div class="sgrp"${gyms.length ? '' : ' hidden'}>${gyms.map(g => `<button class="mi" data-gym="${esc(g.id)}"><span class="ic" style="${p.gym === g.id ? 'background:var(--acc);color:var(--on)' : ''}">${ico('dumb')}</span><span class="l">${esc(g.name)}<span class="exen">${p.gym === g.id ? 'aktivan · ' : ''}${(g.eq || []).length} opreme · ${(g.db || []).length ? 'bučice ' + g.db.length + ' težina u ' + g.dbUnit : 'bučice nisu upisane'}</span></span><span class="mut">${ico('chev', 16)}</span></button>`).join('')}</div>
   <button class="btn w" id="st_gadd" style="border-style:dashed;color:var(--acct);margin-top:8px">+ Dodaj gym</button>
   <button class="btn w" id="gy_back" style="margin-top:8px">Natrag na postavke</button>`, b => {
     b.querySelectorAll('[data-gym]').forEach(x => x.onclick = () => gymModal(gyms.find(g => g.id === x.dataset.gym)));
@@ -2386,7 +2388,7 @@ const activeGym = pid => { const p = prof(pid || S.pid) || {}; return (p.gyms ||
 function gymModal(g0) {
   Usage.hit('gym');
   const p = prof(); const isNew = !g0;
-  const G = g0 ? JSON.parse(JSON.stringify(g0)) : {id: 'g_' + uid(), name: '', dbUnit: 'kg', db: [], bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], cable: 5, eq: []};
+  const G = Object.assign({id: 'g_' + uid(), name: '', dbUnit: 'kg', db: [], bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], cable: 5, eq: []}, g0 ? JSON.parse(JSON.stringify(g0)) : {});
   let active = isNew ? !(p.gyms || []).length || true : p.gym === G.id; const openG = new Set(G.eq.length ? [] : [0]);
   const draw = () => {
     const cand = [...new Set((G.dbUnit === 'lb' ? DB_LB : DB_KG).concat(G.db))].sort((a, b) => a - b);
@@ -3539,6 +3541,128 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
+/* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
+/* [što je i kako se namjesti, česte greške] */
+const EQ_INFO = {
+  smith: ['Šipka vođena po tračnicama, s kukicama za odlaganje na svakoj visini. Namjesti graničnike malo ispod najniže točke pokreta, a šipku skidaš okretom zapešća.', 'Stopala preblizu ili predaleko od šipke, pa se pokret osjeća „krivo”. Zaboraviti graničnike.'],
+  cable: ['Stup sa sajlom i kolotur koji se pomiče gore-dolje, uz razne drške (uže, ravna, D-drška). Visinu kolotura namjesti prema vježbi: gore za potiskivanje, dolje za pregibe.', 'Previše kila pa se tijelo njiše. Puštati da uteg sam vuče ruke natrag umjesto kontroliranog povratka.'],
+  chestm: ['Sjedeća sprava za potisak naprijed. Sjedalo namjesti tako da su ručke u visini sredine prsa, a leđa i glava na naslonu.', 'Ručke previsoko, pa rade ramena umjesto prsa. Odvajanje leđa od naslona.'],
+  chestinc: ['Kao sprava za prsa, ali potisak ide koso prema gore, više za gornji dio prsa. Ručke na visini ključne kosti ili malo niže.', 'Sjedalo prenisko pa ručke idu iznad ramena. Laktovi skroz u stranu.'],
+  pecdeck: ['Butterfly: ruke se spajaju ispred prsa. Sjedalo tako da su ručke u visini ramena ili malo niže, laktovi blago savijeni.', 'Prerano zatvaranje laktova pa radi biceps. Predubok povratak koji napinje rame.'],
+  dips: ['Razboj s dvije paralelne ručke za propadanja. Uspravnije tijelo više radi triceps, nagnuto naprijed više prsa.', 'Prenisko spuštanje kad rame boli. Ljuljanje nogama.'],
+  latpd: ['Lat sprava: povlačenje šipke odozgo prema prsima. Jastuk za bedra namjesti da te drži čvrsto dolje.', 'Povlačenje iza glave. Zabacivanje tijela unatrag da se pomogne kilama.'],
+  rowm: ['Veslanje u sjedu na spravi s osloncem za prsa ili bez njega. Ručke trebaju biti u visini donjeg dijela prsa.', 'Povlačenje rukama umjesto laktovima. Skupljena ramena prema ušima.'],
+  tbar: ['Veslanje s jednim krajem šipke učvršćenim u podu ili na spravi s osloncem. Leđa ravna, trup nagnut naprijed.', 'Zaobljena leđa. Trzanje cijelim tijelom.'],
+  csrow: ['Veslanje s osloncem na prsa: prsa naslonjena, pa leđa rade bez pomoći tijela. Oslonac namjesti da ručke dohvatiš ispruženih ruku.', 'Odvajanje prsa od oslonca. Prekratak pokret bez skupljanja lopatica.'],
+  pullup: ['Šipka za zgibove. Širi hvat više radi širinu leđa, uži i okrenut prema sebi više biceps.', 'Pola pokreta. Ljuljanje i trzanje nogama.'],
+  assist: ['Sprava za potpomognute zgibove i propadanja: jastuk pod koljenima te gura gore. Više kila znači više pomoći.', 'Previše pomoći pa nema napretka. Prebrz spust.'],
+  pullm: ['Pullover sprava: ruke idu u luku iznad glave prema bokovima. Odlično izolira latissimus.', 'Savijanje laktova pa rade triceps. Pretjerani opseg kod ukočenih ramena.'],
+  hyper: ['Klupa za hiperekstenziju (45° ili vodoravna). Jastuk namjesti tik ispod kosti kuka da se možeš slobodno saviti.', 'Prebacivanje preko vodoravnog položaja i trzanje. Jastuk previsoko na trbuhu.'],
+  isorow: ['Iso-lateral veslanje (Hammer): svaka ruka ima svoju polugu, pa se može raditi i jednom rukom. Prsa na osloncu.', 'Rotiranje trupa kad se radi jednom rukom. Previše kila na štetu opsega.'],
+  backext: ['Sjedeća sprava za ekstenziju leđa: leđa guraju jastuk unatrag. Pojas preko bedara drži te na mjestu.', 'Naglo zabacivanje. Previše kila za donji dio leđa.'],
+  shpress: ['Sprava za potisak ramena iznad glave. Sjedalo tako da su ručke u visini ramena na početku.', 'Prevelik luk u donjem dijelu leđa. Ručke prenisko pa se ramena previše opterećuju dolje.'],
+  latraise: ['Sprava za odručenje: jastuci na vanjskoj strani nadlaktica dižu ruke u stranu. Rame u ravnini s osi okretanja.', 'Podizanje ramena prema ušima. Dizanje iznad visine ramena.'],
+  revpec: ['Obrnuti butterfly za stražnja ramena: lice prema naslonu, ruke idu unatrag u stranu.', 'Skupljanje lopatica umjesto rada stražnjeg ramena. Previše kila.'],
+  preacher: ['Scott klupa: nadlaktice na kosom jastuku, pa biceps radi bez varanja. Sjedalo tako da je pazuh na vrhu jastuka.', 'Odbijanje kile s dna. Odizanje laktova s jastuka.'],
+  bicm: ['Sprava za biceps s osloncem za nadlaktice. Laktovi trebaju biti u ravnini s osi okretanja sprave.', 'Laktovi izvan osi pa pokret „škripi”. Trzanje tijelom.'],
+  trim: ['Sprava za triceps: guraš ručke prema dolje ili naprijed ispruženim laktovima. Laktovi u osi sprave.', 'Laktovi se razilaze u stranu. Pomaganje ramenima.'],
+  legpress: ['Nožni potisak: guraš platformu nogama dok leđa leže na naslonu. Više stopala gore radi gluteus i stražnju ložu, niže kvadriceps.', 'Zaključavanje koljena na vrhu. Prenisko spuštanje uz odizanje zdjelice s naslona.'],
+  hack: ['Hack čučanj: leđa na kosom naslonu, ramena ispod jastuka. Odličan za kvadriceps uz manje opterećenja leđa.', 'Pete se odižu. Kratak pokret samo do pola.'],
+  pendulum: ['Pendulum čučanj: platforma se njiše u luku, pa koljena mogu duboko naprijed uz oslonac leđa. Vrlo jak za kvadriceps.', 'Pete se odižu s platforme. Prebrz spust bez kontrole.'],
+  vsquat: ['V-squat: ramena ispod jastuka, stopala na kosoj platformi. Čučanj s osloncem leđa i stabilnom putanjom.', 'Koljena upadaju prema unutra. Pola pokreta.'],
+  belt: ['Belt squat: pojas oko kukova nosi teret, pa leđa nisu opterećena. Dobar za noge kad leđa trebaju odmor.', 'Pojas prenisko ili previsoko. Naginjanje trupa naprijed.'],
+  sissy: ['Klupa za sissy čučanj drži potkoljenice dok se tijelo naginje unatrag. Jako izolira kvadriceps.', 'Savijanje u kuku umjesto ravnog tijela. Prevelik opseg na početku: koljena trebaju vremena.'],
+  legext: ['Ekstenzija nogu: ispružanje koljena protiv jastuka na potkoljenicama. Koljeno u ravnini s osi sprave, jastuk iznad gležnja.', 'Trzanje i zamah. Odizanje stražnjice sa sjedala.'],
+  legcurl: ['Ležeći pregib nogu za stražnju ložu. Koljena tik iza ruba klupe, jastuk iznad peta.', 'Odizanje kukova s klupe. Brzo puštanje kile dolje.'],
+  legcurls: ['Pregib nogu u sjedu: stražnja loža radi u istegnutijem položaju, što je dobro za rast. Jastuk čvrsto preko bedara.', 'Jastuk na bedrima prelabav. Pola pokreta.'],
+  abd: ['Abduktor: koljena guraju jastuke prema van. Radi vanjski dio kuka i gluteus medius.', 'Prebrzo i s trzajem. Naginjanje naprijed bez razloga.'],
+  add: ['Aduktor: koljena stišću jastuke prema unutra. Radi unutarnju stranu bedra.', 'Prevelik početni raskorak koji napinje prepone. Puštanje da kila naglo vrati noge.'],
+  hipm: ['Sprava za potisak kukom: leđa na jastuku, pojas ili jastuk preko kukova. Gluteus bez namještanja šipke.', 'Zabacivanje donjeg dijela leđa na vrhu umjesto stiska gluteusa.'],
+  kickm: ['Sprava za zabacivanje noge unatrag (gluteus). Trup miran, radi samo kuk.', 'Uvijanje donjeg dijela leđa. Zamah umjesto kontrole.'],
+  calf: ['Listovi stojeći: jastuci na ramenima, prednji dio stopala na rubu. Koljena ispružena za gastrocnemius.', 'Prekratak pokret. Odbijanje s dna bez zastoja.'],
+  calfs: ['Listovi u sjedu: jastuk na koljenima. Savijena koljena više rade soleus.', 'Brzo poskakivanje. Pete se ne spuste do kraja.'],
+  ghd: ['GHD (glute-ham developer): stopala zaključana, bedra na jastuku. Za glute-ham podizanje, ekstenziju leđa i trbuh.', 'Prenisko namješten jastuk. Pretjerano zabacivanje kod trbušnjaka.'],
+  revhyper: ['Reverse hyper: trup leži na klupi, a noge se dižu unatrag. Gluteus i stražnja loža uz rasterećenje kralježnice.', 'Zamah nogama bez kontrole. Previsoko dizanje uz uvijanje leđa.'],
+  abm: ['Sprava za trbušnjake: savijanje trupa protiv otpora. Ručke ili jastuk na prsima, trbuh vodi pokret.', 'Vučenje rukama. Preveliko opterećenje pa radi kuk umjesto trbuha.'],
+  captain: ['Kapetanova stolica: podlaktice na osloncima, leđa uz naslon, noge vise. Za podizanje koljena ili nogu.', 'Ljuljanje. Podizanje nogu samo pregibom kuka bez uvijanja zdjelice.'],
+  torso: ['Sprava za rotaciju trupa: kukovi mirni, trup se okreće protiv otpora. Radi kose trbušne mišiće.', 'Previše kila i nagli okreti. Okretanje i kukovima.'],
+  tread: ['Traka za trčanje i hodanje. Nagib od 1 do 2 % bliži je trčanju vani, veći nagib pretvara hodanje u ozbiljan kardio.', 'Držanje za rukohvat pri hodanju na nagibu. Predugi koraci.'],
+  bike: ['Sobni bicikl. Sjedalo namjesti tako da je koljeno u najnižoj točki tek blago savijeno.', 'Sjedalo prenisko pa bole koljena. Preveliki otpor uz poskakivanje.'],
+  rower: ['Veslački ergometar. Redoslijed: noge, pa trup, pa ruke, a natrag obrnuto. Otpor 4–6 je za većinu dovoljan.', 'Vučenje rukama prije nogu. Zaobljena leđa.'],
+  ellip: ['Eliptični trenažer: kardio bez udaraca za zglobove. Ručke dodaju rad rukama.', 'Oslanjanje cijelim tijelom na ručke. Premali otpor.'],
+  stairs: ['Stepenice (stairmaster): penjanje uz zadanu brzinu. Jak za noge i kondiciju.', 'Visiti na rukohvatima. Koraci samo prstima.'],
+  airbike: ['Air bike: otpor raste što jače voziš, a ruke rade zajedno s nogama. Odličan za intervale.', 'Prebrz početak pa nestane snage nakon 20 s.'],
+  ski: ['Ski erg: povlačenje ručki odozgo prema dolje, kao štapovi na skijanju. Radi leđa, triceps i trbuh.', 'Vučenje samo rukama bez savijanja u kuku.'],
+  barbell: ['Olimpijska šipka teži obično 20 kg (ženska 15 kg). Uz pločice je osnova za čučanj, mrtvo dizanje, bench i veslanje.', 'Pločice bez kopči. Neravnomjerno opterećene strane.'],
+  dumbbells: ['Bučice: svaka ruka radi sama, pa se vidi i ispravlja razlika među stranama. Kile koje tvoja teretana ima upiši u Moj gym.', 'Prevelike bučice pa trpi opseg pokreta. Bacanje bučica na pod nakon serije.'],
+  ez: ['EZ šipka je zakrivljena, pa je hvat ugodniji za zapešća kod pregiba i ekstenzija za triceps.', 'Prevelik zamah tijelom kod pregiba.'],
+  trapbar: ['Trap šipka (heksagonalna): staješ unutar šipke, pa je mrtvo dizanje sigurnije za leđa i više radi noge.', 'Zaobljena leđa na startu. Prerano ispružena koljena.'],
+  kb: ['Kettlebell: uteg s ručkom, idealan za zamahe, goblet čučanj i nošenje. Težište je izvan ruke.', 'Zamah rukama umjesto snažnog guranja kukovima.'],
+  medball: ['Medicinka: lopta s utegom za bacanja (wall ball, slam) i trbuh.', 'Bacanje uz zaobljena leđa. Preteška lopta za brze pokrete.'],
+  landmine: ['Landmine: jedan kraj šipke u nosaču na podu. Za potiske, veslanja i rotacije u luku, ugodno za ramena.', 'Nosač bez opterećenja pa šipka klizi. Previše kila za rotacije.'],
+  bench: ['Ravna klupa za potiske, veslanja i mnoge vježbe s bučicama.', 'Stopala u zraku ili na klupi kod benča. Odbijanje šipke od prsa.'],
+  incline: ['Kosa klupa, obično 30–45°. Za gornji dio prsa i ramena.', 'Prevelik nagib pa rade samo ramena.'],
+  decline: ['Negativna klupa s glavom niže od nogu. Za donji dio prsa i trbušnjake.', 'Bez osiguranja noge pod valjcima. Teški potisci bez pomoćnika.'],
+  rack: ['Stalak za čučanj (power rack). Kukice namjesti malo ispod visine ramena, a sigurnosne šipke ispod najniže točke čučnja.', 'Sigurnosne šipke nisu namještene. Kukice previsoko pa se šipka skida na prstima.'],
+  htbench: ['Klupa za hip thrust s jastukom za leđa i mjestom za šipku. Rub klupe ispod lopatica, stopala stabilna.', 'Gledanje u strop pa se izvija vrat. Guranje prstima umjesto petama.'],
+  abbench: ['Klupa za trbušnjake, često podesivog nagiba, s valjcima za stopala.', 'Vučenje glave rukama. Prebrzo spuštanje.'],
+  box: ['Kutija za skokove i step-upove. Za početak niža kutija, visina dolazi s vremenom.', 'Doskok ukočenih koljena. Skakanje dolje s visoke kutije umjesto silaska.'],
+  nordic: ['Oslonac za nordijski pregib: drži pete dok se tijelo polako spušta naprijed. Jedna od najboljih vježbi za stražnju ložu.', 'Savijanje u kuku umjesto ravnog tijela. Prenaglo padanje bez kontrole.'],
+  bands: ['Elastične gume: lagane i prenosive, za zagrijavanje, ramena i vježbe kod kuće. Otpor raste što su više istegnute.', 'Puštanje da guma naglo vrati ruke. Oštećena guma koja može puknuti.'],
+  trx: ['TRX ili prstenovi: vježbe vlastitom težinom, a nagib tijela određuje težinu.', 'Opušten trup pa propadaju kukovi.'],
+  sled: ['Sanjke za guranje ili vučenje po podu. Snaga i kondicija nogu bez spuštanja kile.', 'Uspravno tijelo pa noge ne guraju. Predugi koraci.'],
+  battle: ['Konopci (battle ropes) za kratke, jake intervale. Rade ramena, ruke i trbuh, a brzo podižu puls.', 'Mahanje samo šakama. Ukočena koljena.'],
+  abwheel: ['Kotačić za trbuh: kotrljanje naprijed uz čvrst trbuh. Vrlo zahtjevno, počni s koljenima na podu.', 'Propadanje donjeg dijela leđa. Predaleko odmah na početku.'],
+  jrope: ['Uže za preskakanje: odličan kardio i koordinacija. Duljina: drške do pazuha kad staneš na sredinu užeta.', 'Preveliki skokovi. Okretanje užeta cijelim rukama umjesto zapešćima.']
+};
+const EQ_PSEUDO = {barbell: 'Šipka i pločice', dumbbells: 'Bučice'};
+const EQ_VIEW = [
+  ['Sprave', [['Višenamjenske', ['smith', 'cable']], ['Prsa', ['chestm', 'chestinc', 'pecdeck', 'dips']], ['Leđa', ['latpd', 'rowm', 'tbar', 'csrow', 'isorow', 'pullm', 'pullup', 'assist', 'hyper', 'backext']], ['Ramena', ['shpress', 'latraise', 'revpec']], ['Ruke', ['preacher', 'bicm', 'trim']],
+    ['Noge i gluteus', ['legpress', 'hack', 'pendulum', 'vsquat', 'belt', 'sissy', 'legext', 'legcurl', 'legcurls', 'abd', 'add', 'hipm', 'kickm', 'calf', 'calfs', 'ghd', 'revhyper']], ['Trbuh', ['abm', 'captain', 'torso']], ['Kardio', ['tread', 'bike', 'rower', 'ellip', 'stairs', 'airbike', 'ski']]]],
+  ['Slobodni utezi i oprema', [['Šipke i utezi', ['barbell', 'dumbbells', 'ez', 'trapbar', 'kb', 'medball', 'landmine']], ['Klupe i stalci', ['bench', 'incline', 'decline', 'rack', 'htbench', 'abbench', 'box', 'nordic']], ['Ostala oprema', ['bands', 'trx', 'sled', 'battle', 'abwheel', 'jrope']]]]
+];
+const eqName = id => EQ_PSEUDO[id] || (GYM_EQ.find(x => x[0] === id) || [0, id])[1];
+function eqExercises(id) {
+  if (id === 'barbell') return Object.values(EX).filter(e => e.eq === 'bb' && !NEED[e.id]).concat(Object.values(EX).filter(e => e.eq === 'bb' && NEED[e.id]));
+  if (id === 'dumbbells') return Object.values(EX).filter(e => e.eq === 'db');
+  return Object.values(EX).filter(e => [].concat(needOf(e.id) || []).includes(id));
+}
+function eqMuscles(id) {
+  const t = {}; const L = eqExercises(id);
+  L.forEach(e => { const ms = e.eq === 'cardio' ? (CARDIO_MUS[e.id] || []) : null; if (ms) ms.forEach(m => t[m] = (t[m] || 0) + 1); else { e.p.forEach(m => t[m] = (t[m] || 0) + 1); e.s.forEach(m => t[m] = (t[m] || 0) + .4); } });
+  const mx = Math.max(0, ...Object.values(t)); return {t, mx};
+}
+function eqHave(id) { const g = activeGym(); return g ? (g.eq || []).includes(id) : null; }
+function equipModal(q) {
+  Usage.hit('equip');
+  q = q || ''; const g = activeGym(); const ql = q.toLowerCase();
+  const match = id => !ql || eqName(id).toLowerCase().includes(ql) || eqExercises(id).some(e => (e.n + ' ' + (e.en || '')).toLowerCase().includes(ql));
+  const row = id => { const have = g && (g.eq || []).includes(id), n = eqExercises(id).length; return `<button class="mi" data-eqi="${id}"><span class="ic"${have ? ' style="background:var(--acc);color:var(--on)"' : ''}>${have ? ico('check') : ico('dumb')}</span><span class="l">${esc(eqName(id))}<span class="exen">${n ? plural(n, 'vježba', 'vježbe', 'vježbi') : 'oprema'}${have ? ' · imam u gymu' : ''}</span></span><span class="mut">${ico('chev', 16)}</span></button>`; };
+  const html = EQ_VIEW.map(([top, grs]) => { const G = grs.map(([gn, ids]) => { const L = ids.filter(match); return L.length ? `<div class="sec">${gn}</div><div class="sgrp">${L.map(row).join('')}</div>` : ''; }).join(''); return G ? `<h2 style="margin:16px 0 0">${top}</h2>${G}` : ''; }).join('');
+  modal('Sprave i vježbe', `<p class="sm mut" style="margin:-4px 0 10px">Što je koja sprava, kako se namjesti, koje mišiće radi i koje vježbe na njoj možeš raditi.${g ? ' Kvačica znači da je imaš u gymu „' + esc(g.name) + '”.' : ''}</p>
+  <input class="in" id="eqq" type="search" placeholder="Traži spravu ili vježbu" value="${esc(q)}" aria-label="Traži spravu ili vježbu">
+  ${html || '<p class="mut">Ništa ne odgovara traženju.</p>'}`, b => {
+    const inp = b.querySelector('#eqq'); let t; inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { equipModal(inp.value); const i2 = document.querySelector('#eqq'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 250); };
+    b.querySelectorAll('[data-eqi]').forEach(x => x.onclick = () => eqDetail(x.dataset.eqi, q));
+  });
+}
+function eqDetail(id, q) {
+  const info = EQ_INFO[id] || ['', ''], L = eqExercises(id), {t, mx} = eqMuscles(id), g = activeGym(), have = eqHave(id), pseudo = !!EQ_PSEUDO[id];
+  const img = L.find(e => e.img); const fill = m => t[m] ? `color-mix(in srgb, var(--acc) ${Math.round(30 + 70 * t[m] / mx)}%, var(--card2))` : 'color-mix(in srgb, var(--ink) 9%, var(--card2))';
+  const top = Object.keys(t).sort((a, b) => t[b] - t[a]); const prim = top.filter(m => t[m] >= mx * .5), sec = top.filter(m => t[m] < mx * .5).slice(0, 5);
+  modal(eqName(id), `${img ? `<div class="pics"><img src="img/${esc(img.id)}_0.jpg" alt="${esc(img.n)}"><img src="img/${esc(img.id)}_1.jpg" alt=""></div><p class="xs mut" style="margin:4px 0 8px">Na slici: ${esc(img.n)}</p>` : ''}
+  ${info[0] ? `<p style="margin:6px 0">${esc(info[0])}</p>` : ''}${info[1] ? `<p class="sm" style="margin:6px 0 10px"><b>Česte greške:</b> ${esc(info[1])}</p>` : ''}
+  ${pseudo ? `<button class="btn w" id="eqgym" style="margin:4px 0 12px">Upiši u Moj gym</button>` : g ? `<button class="btn w${have ? '' : ' p'}" id="eqhave" style="margin:4px 0 12px">${have ? ico('check', 16) + ' Imam u gymu „' + esc(g.name) + '”' : 'Imam ovo u svom gymu'}</button>` : `<button class="btn w" id="eqgym" style="margin:4px 0 12px">Dodaj svoj gym da označiš opremu</button>`}
+  ${top.length ? `<div class="card"><b>Mišići</b><div class="row" style="flex-wrap:nowrap;gap:10px;align-items:center;margin-top:6px"><div class="bodies2" style="width:170px;flex:none">${figSvg('front', fill)}${figSvg('back', fill)}</div><div class="sm"><div><b>Najviše:</b> ${esc(prim.map(m => MUS[m]).join(', '))}</div>${sec.length ? `<div class="mut" style="margin-top:4px">Pomaže: ${esc(sec.map(m => MUS[m]).join(', '))}</div>` : ''}</div></div></div>` : ''}
+  ${L.length ? `<div class="sec">Vježbe (${L.length})</div><div class="sgrp">${L.map(e => `<button class="mi" data-exi="${esc(e.id)}">${e.img ? `<img src="img/${esc(e.id)}_0.jpg" alt="" class="eqth">` : `<span class="ic">${ico('dumb')}</span>`}<span class="l">${esc(e.n)}<span class="exen">${esc(e.eq === 'cardio' ? 'kardio' : e.p.map(m => MUS[m]).join(', '))}</span></span><span class="mut">${ico('chev', 16)}</span></button>`).join('')}</div>` : ''}
+  <button class="btn w" id="eqbk" style="margin-top:12px">Natrag na popis</button>`, b => {
+    const hv = b.querySelector('#eqhave'); if (hv) hv.onclick = async () => { const p = prof(), G = (p.gyms || []).find(x => x.id === p.gym); if (!G) return; G.eq = G.eq || []; if (G.eq.includes(id)) G.eq = G.eq.filter(x => x !== id); else G.eq.push(id); await saveProf(p); toast(G.eq.includes(id) ? 'Dodano u ' + G.name : 'Maknuto iz ' + G.name); eqDetail(id, q); };
+    const gy = b.querySelector('#eqgym'); if (gy) gy.onclick = () => gymsModal();
+    b.querySelectorAll('[data-exi]').forEach(x => x.onclick = () => { const e = EX[x.dataset.exi]; if (e && e.eq === 'cardio') { toast('Kardio upisuješ preko + › Kardio'); return; } S.eqBack = [id, q]; exInfo(x.dataset.exi); });
+    b.querySelector('#eqbk').onclick = () => equipModal(q);
+  });
+}
+
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -3734,8 +3858,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18t';
+const WN_VER = '2026-12-18v';
 const WHATS_NEW = [
+  ['2026-12-18u', 'Novo u izborniku profila: Sprave i vježbe. Za svaku spravu i opremu: što je, kako se namjesti, česte greške, koje mišiće radi (na figuri) i sve vježbe na njoj. Jednim dodirom označiš da je imaš u svom gymu'],
   ['2026-12-18t', 'Moj gym: 13 novih sprava (klupa za hip thrust, pendulum, V-squat, sissy, reverse hyper, nordijski pregib, iso-lateral veslanje, ekstenzija leđa, kotačić, rotacija trupa, sanjke, konopci, uže) i 12 novih vježbi uz njih'],
   ['2026-12-18r', 'Značke 2.0: medalje sa sličicama i stupnjevima (bronca, srebro, zlato, dijamant), 36 značaka, sramotne (krumpir!), skrivene i tajna značka mjeseca koju nitko ne zna. Nova značka iskoči uz avatara. Istakni do 3 značke: vidi ih tvoj tim. Profil › Značke'],
   ['2026-12-18o', 'Avatar je oživio: dodirni ga pa napinje mišiće, radi pregibe s bučicama, čučnjeve, pokušava dići preteški uteg, divi se sebi u ogledalu ili maše. Sam od sebe se protegne, pogleda okolo ili zijevne kad je pospan'],
