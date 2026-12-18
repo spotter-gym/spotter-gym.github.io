@@ -106,6 +106,7 @@ function modal(title, html, onMount) {
   $('#mx').onclick = closeModal;
   $('#mbg').onclick = e => { if (e.target.id === 'mbg') closeModal(); };
   if (onMount) onMount($('#mb'));
+  { const bb = [...document.querySelectorAll('#mb button')].find(x => /^Natrag/.test(x.textContent.trim())); if (bb) { const t = document.createElement('button'); t.className = 'x bk'; t.setAttribute('aria-label', bb.textContent.trim()); t.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; t.onclick = () => bb.click(); $('#mx').before(t); } }
   if (keep) { const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = keep; }
 }
 function closeModal() { $('#mod').innerHTML = ''; }
@@ -335,7 +336,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18v';
+const APP_VERSION = '2026-12-18w';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3643,8 +3644,9 @@ function equipModal(q) {
   <input class="in" id="eqq" type="search" placeholder="Traži spravu ili vježbu" value="${esc(q)}" aria-label="Traži spravu ili vježbu">
   ${html || '<p class="mut">Ništa ne odgovara traženju.</p>'}`, b => {
     const inp = b.querySelector('#eqq'); let t; inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { equipModal(inp.value); const i2 = document.querySelector('#eqq'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 250); };
-    b.querySelectorAll('[data-eqi]').forEach(x => x.onclick = () => eqDetail(x.dataset.eqi, q));
+    b.querySelectorAll('[data-eqi]').forEach(x => x.onclick = () => { const sh = document.querySelector('#mod .sheet'); S.eqScroll = sh ? sh.scrollTop : 0; eqDetail(x.dataset.eqi, q); });
   });
+  if (S.eqScroll) { const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = S.eqScroll; S.eqScroll = 0; }
 }
 function eqDetail(id, q) {
   const info = EQ_INFO[id] || ['', ''], L = eqExercises(id), {t, mx} = eqMuscles(id), g = activeGym(), have = eqHave(id), pseudo = !!EQ_PSEUDO[id];
@@ -3858,7 +3860,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18v';
+const WN_VER = '2026-12-18w';
 const WHATS_NEW = [
   ['2026-12-18u', 'Novo u izborniku profila: Sprave i vježbe. Za svaku spravu i opremu: što je, kako se namjesti, česte greške, koje mišiće radi (na figuri) i sve vježbe na njoj. Jednim dodirom označiš da je imaš u svom gymu'],
   ['2026-12-18t', 'Moj gym: 13 novih sprava (klupa za hip thrust, pendulum, V-squat, sissy, reverse hyper, nordijski pregib, iso-lateral veslanje, ekstenzija leđa, kotačić, rotacija trupa, sanjke, konopci, uže) i 12 novih vježbi uz njih'],
