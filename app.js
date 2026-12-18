@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18g';
+const APP_VERSION = '2026-12-18h';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1033,6 +1033,11 @@ function exInfo(id) {
 }
 
 /* ---------- Povijest ---------- */
+/* prazni ekrani za novog korisnika (18. 12.) */
+function emptyCard(ic, t, d, items, btn) {
+  return `<div class="card emc"><span class="emi">${ico(ic, 26)}</span><b class="emt">${t}</b><p class="sm mut" style="margin:6px 0 12px">${d}</p>${items && items.length ? `<div class="eml">${items.map(x => `<div><i>${ico('check', 13)}</i><span>${x}</span></div>`).join('')}</div>` : ''}<button class="btn p w" data-gotrain style="margin-top:14px">${btn || 'Kreni s prvim treningom'}</button></div>`;
+}
+function bindEmpty() { document.querySelectorAll('[data-gotrain]').forEach(b => b.onclick = () => setTab('train')); }
 function renderHist() {
   const ws = myW(); const today = new Date(); const ws0 = weekStart(today); const start = new Date(ws0); start.setDate(start.getDate() - 7 * 15);
   const days = new Set(ws.map(w => w.date));
@@ -1040,6 +1045,7 @@ function renderHist() {
   const month = ws.filter(w => { const d = new Date(w.start); return d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear(); });
   const list = ws.slice(0, 60).map(w => { const d = new Date(w.start); const n = w.entries.reduce((a, e) => a + e.sets.filter(working).length, 0); const v = w.entries.reduce((a, e) => a + e.sets.filter(working).reduce((b, s) => b + s.w * s.r, 0), 0); const pr = w.entries.reduce((a, e) => a + e.sets.filter(s => s.pr).length, 0);
     return `<button class="wl" data-w="${esc(w.id)}"><span class="d"><b>${d.getDate()}</b><span>${MON[d.getMonth()]} · ${DAYS[d.getDay()]}</span></span><span style="flex:1"><b>${esc(w.name)}</b>${w.test ? ' <span class="badge b-f">TEST</span>' : ''}${w.partnerWith ? ` <span class="badge b-g">s ${esc(pname(w.partnerWith))}</span>` : ''}<br><span class="xs mut">${w.cardio ? esc(cardioLine(w.entries[0] || {})) : Math.round(((w.end || w.start) - w.start) / 60000) + ' min · ' + (w.wod ? esc(wodRes(w.wod)) : n + ' serija · ' + skR(v))}${cardioMin(w) && !w.cardio ? ' · kardio ' + cardioMin(w) + ' min' : ''}${kcalOn() && wKcal(w) ? ' · ' + fmtK(wKcal(w)) : ''}${pr ? ` · <span style="color:var(--acct);font-weight:700">${pr} rekord${pr > 1 ? 'a' : ''}</span>` : ''}</span></span></button>`; }).join('');
+  if (!ws.length) { $('#app').innerHTML = topBar('Povijest') + `<div class="wrap">${emptyCard('cal', 'Tvoja povijest počinje danas', 'Svaki trening koji završiš spremi se ovdje, zauvijek.', ['Kalendar zadnjih 16 tjedana i niz tjedana zaredom', 'Svaki trening sa serijama, težinama i rekordima', 'Mjesečni izvještaj i slika treninga za Instagram'])}</div>`; bindEmpty(); return; }
   $('#app').innerHTML = topBar('Povijest') + `<div class="wrap"><div class="stats"><div class="stat"><b>${ws.length}</b><span>treninga ukupno</span></div><div class="stat"><b>${month.length}</b><span>ovaj mjesec</span></div><div class="stat"><b>${weekStreak()}</b><span>tjedana zaredom</span></div></div>
   <div class="card"><b>Zadnjih 16 tjedana</b><div class="cal">${cells}</div><p class="xs mut" style="margin:6px 0 0">Svaki stupac je jedan tjedan, od ponedjeljka (gore) do nedjelje (dolje).</p></div>
   <h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}<h2>Mjesečni izvještaj</h2>${monthReport()}<div class="row"><button class="btn" id="pcw" style="flex:1">Slika ovog tjedna</button><button class="btn" id="pcm" style="flex:1">Slika mjeseca</button></div></div>`;
@@ -1124,7 +1130,7 @@ function renderBody() {
       <div class="hleg"><span>0</span><i></i><span>20+ serija</span></div><p class="xs mut" style="margin:6px 0 0;text-align:center">Dodirni mišić za detalje. Pomoćni mišić broji se kao pola serije.</p></div>
       ${sel ? muscleCard(sel) : ''}
       ${ins.length ? '<h2>Uvidi</h2>' + ins.map(([t, a, d]) => `<div class="card ins"><i class="${t}"></i><div><b>${esc(a)}</b><div class="xs mut">${esc(d)}</div></div></div>`).join('') : ''}
-      <h2>Serije ovaj tjedan</h2><div class="card" style="padding:4px 14px 12px">${gBars(f)}<p class="xs mut" style="margin:10px 0 0">Zeleno polje je cilj za rast mišića (10–20 serija tjedno, manji mišići manje).</p></div>`;
+      ${!ws.length ? emptyCard('body', 'Mišići će ovdje zasvijetliti', 'Nakon treninga figura pokaže koje si mišiće radio ovaj tjedan i koliko serija.', ['Koliko serija tjedno dobiva svaki mišić', 'Uvidi: što zaostaje, a što radiš previše', 'Oporavak: koji su mišići spremni za sljedeći trening']) : `<h2>Serije ovaj tjedan</h2><div class="card" style="padding:4px 14px 12px">${gBars(f)}<p class="xs mut" style="margin:10px 0 0">Zeleno polje je cilj za rast mišića (10–20 serija tjedno, manji mišići manje).</p></div>`}`;
   } else if (m === 'rec') {
     const r = recovery(); const tom = new Date(); tom.setDate(tom.getDate() + 1);
     const gr = GROUPS.map(([gn, ks]) => [gn, Math.round(ks.reduce((a, k) => a + r[k], 0) / ks.length)]);
@@ -1142,7 +1148,7 @@ function renderBody() {
   } else {
     const xp = xpTotals(ws); const weeks = [3, 2, 1, 0].map(b => { const a = weekStart(new Date()); a.setDate(a.getDate() - 7 * b); const e = new Date(a); e.setDate(e.getDate() + 6); return [weekSets(b), a.getDate() + '. ' + (a.getMonth() + 1) + '.']; });
     const weak = Object.keys(MUS).filter(k => !BODY_TGT[k] && weeks.filter(([f]) => (f[k] || 0) < 5).length >= 3).map(k => MUS[k]);
-    body = `<h2 style="margin-top:4px">Zadnja 4 tjedna</h2><div class="card" style="padding:12px 8px"><div class="wk4">${weeks.map(([f, d]) => `<div>${figSvg('front', k => volHeat(f[k] || 0))}<span>od ${d}</span></div>`).join('')}</div></div>
+    body = !ws.length ? emptyCard('trend', 'Razine rastu sa svakom serijom', 'Svaka radna serija daje bodove mišićima koje radi. Već nakon prvog treninga bit ćeš razina 2 ili 3.', ['Razina za svaki mišić, do 100', 'Stupnjevi od Početnika do Legende', 'Pregled zadnja 4 tjedna: što zaostaje']) : `<h2 style="margin-top:4px">Zadnja 4 tjedna</h2><div class="card" style="padding:12px 8px"><div class="wk4">${weeks.map(([f, d]) => `<div>${figSvg('front', k => volHeat(f[k] || 0))}<span>od ${d}</span></div>`).join('')}</div></div>
       ${weak.length ? `<p class="sm mut" style="margin-top:-4px">Malo rada u 3 od 4 tjedna: <b style="color:var(--ink)">${weak.slice(0, 4).join(', ')}</b>. Tu je mjesto za napredak.</p>` : ''}
       <h2>Razine mišića</h2><div class="lvg">${GROUPS.map(([gn, ks]) => { const t = ks.reduce((a, k) => a + (xp[k] || 0), 0) / ks.length; const L = lvlFrom(t, 1); const base = lvlBase(L, 1), nx = lvlNext(L, 1); return `<div class="card" data-tip="${esc(gn + ': razina ' + L + ' od ' + LV_MAX + ' · ' + lvlTier(L))}"><span class="lb t${lvlTierI(L)}">${L}</span><b>${gn}</b><span class="pb"><i style="width:${Math.min(100, (t - base) / (nx - base) * 100)}%"></i></span></div>`; }).join('')}</div>
       <details class="card"><summary class="sm" style="font-weight:700">Svi mišići</summary>${Object.keys(MUS).sort((a, b) => xp[b] - xp[a]).map(k => { const L = lvlFrom(xp[k], 1); return `<div class="mrow"><span class="n">${MUS[k]}</span><span class="lvl" data-tip="R = razina mišića (najviše 100). Raste s bodovima iz radnih serija za taj mišić.">R${L}</span><span class="v" style="width:auto;flex:1">${Math.round(xp[k])} b.</span></div>`; }).join('')}</details>
@@ -1172,6 +1178,7 @@ function renderProg() {
   if (S.progMode === 'cardio' && !(prof().cardioGoal ?? 150)) S.progMode = 'mine';
   if (S.progMode === 'cardio') { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${cardioProg()}</div>`; bindPm(); bindCardioProg(); return; }
   if (S.progMode === 'cmp') { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${compareCard()}</div>`; bindPm(); return; }
+  if (!ws.length && !S.progAll && !S.progQ) { $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${emptyCard('trend', 'Ovdje se vidi koliko jačaš', 'Nakon prvih treninga Spotter crta tvoj napredak za svaku vježbu.', ['Graf procijenjenog maksimuma i rekordi po vježbi', 'Spotter skor 0–100 i usporedba s prosjekom', 'Usporedba s partnerom'])}<button class="btn w" data-pa="1" style="margin-top:4px">Pogledaj sve vježbe</button></div>`; bindPm(); bindEmpty(); document.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { S.progAll = true; render(); }); return; }
   $('#app').innerHTML = topBar('Napredak') + `<div class="wrap">${modeSeg}${scoreCard() || strengthCard()}<input class="in" id="pq2" placeholder="Traži vježbu" value="${esc(S.progQ)}"><div class="seg" style="margin-top:10px"><button data-pa="0" class="${!S.progAll ? 'on' : ''}">Moje vježbe</button><button data-pa="1" class="${S.progAll ? 'on' : ''}">Sve vježbe</button></div>${list || '<div class="empty">Ovdje će se pojaviti vježbe nakon prvog treninga.</div>'}</div>`;
   bindPm();
   const inp = $('#pq2'); inp.oninput = () => { S.progQ = inp.value; const p = inp.selectionStart; render(); const n = $('#pq2'); n.focus(); n.setSelectionRange(p, p); };
@@ -1236,17 +1243,18 @@ function stalls() {
   return out;
 }
 function lastTest() { const t = myW().filter(w => w.test); return t.length ? t[0].start : 0; }
-function coachBanners() {
-  const p = prof(); let h = planModeBanner() + intenseBanner();
-  if (inDeload()) h += `<div class="banner"><b>Lakši tjedan (deload) do ${fmtD(p.deload.end)}</b><div class="sm" style="margin-top:4px">Iste vježbe i težine, pola serija, 3–4 ponavljanja daleko od otkaza. Treninzi se sami skrate kad ih pokreneš.</div><div class="row" style="margin-top:8px"><button class="btn sm" id="dlend">Završi lakši tjedan</button></div></div>`;
+function coachBanners() { return coachParts().join(''); }
+function coachParts() {
+  const p = prof(); const H = [planModeBanner(), intenseBanner()].filter(Boolean);
+  if (inDeload()) H.push(`<div class="banner"><b>Lakši tjedan (deload) do ${fmtD(p.deload.end)}</b><div class="sm" style="margin-top:4px">Iste vježbe i težine, pola serija, 3–4 ponavljanja daleko od otkaza. Treninzi se sami skrate kad ih pokreneš.</div><div class="row" style="margin-top:8px"><button class="btn sm" id="dlend">Završi lakši tjedan</button></div></div>`);
   else {
     const wks = weeksSinceDeload(), fat = fatigueSigns();
-    if ((wks >= 7 || fat.length >= 3) && Date.now() > (p.deloadRemind || 0)) h += `<div class="banner"><b>Vrijeme je za deload</b><div class="sm" style="margin-top:4px">${wks >= 7 ? 'Treniraš ' + wks + ' tjedana bez lakšeg tjedna. ' : ''}${fat.length >= 3 ? 'Snaga ti je pala na ' + fat.length + ' vježbe u zadnja 2 tjedna. ' : ''}Jedan lakši tjedan smanji umor, a nakon njega težine obično opet krenu gore.</div><div class="row" style="margin-top:8px"><button class="btn p sm" id="dlgo">Započni deload tjedan</button><button class="btn sm" id="dlsn">Podsjeti me za tjedan</button></div></div>`;
-    if (p.deloadEnd && Date.now() - p.deloadEnd < 10 * 864e5 && lastTest() < p.deloadEnd) h += `<div class="banner"><b>Deload je gotov</b><div class="sm" style="margin-top:4px">Sad je dobar trenutak za test dan: izmjeriš maksimum i dobiješ nove radne težine.</div><div class="row" style="margin-top:8px"><button class="btn p sm" id="tdgo">Otvori test dan</button></div></div>`;
+    if ((wks >= 7 || fat.length >= 3) && Date.now() > (p.deloadRemind || 0)) H.push(`<div class="banner"><b>Vrijeme je za deload</b><div class="sm" style="margin-top:4px">${wks >= 7 ? 'Treniraš ' + wks + ' tjedana bez lakšeg tjedna. ' : ''}${fat.length >= 3 ? 'Snaga ti je pala na ' + fat.length + ' vježbe u zadnja 2 tjedna. ' : ''}Jedan lakši tjedan smanji umor, a nakon njega težine obično opet krenu gore.</div><div class="row" style="margin-top:8px"><button class="btn p sm" id="dlgo">Započni deload tjedan</button><button class="btn sm" id="dlsn">Podsjeti me za tjedan</button></div></div>`);
+    if (p.deloadEnd && Date.now() - p.deloadEnd < 10 * 864e5 && lastTest() < p.deloadEnd) H.push(`<div class="banner"><b>Deload je gotov</b><div class="sm" style="margin-top:4px">Sad je dobar trenutak za test dan: izmjeriš maksimum i dobiješ nove radne težine.</div><div class="row" style="margin-top:8px"><button class="btn p sm" id="tdgo">Otvori test dan</button></div></div>`);
   }
   const st = stalls();
-  if (st.length) h += `<div class="card"><b>Zapelo je</b><p class="sm mut" style="margin:4px 0 8px">Na ovim vježbama nema napretka u zadnja 3 treninga. Možeš ih zamijeniti sličnom vježbom za isti mišić.</p>${st.map(id => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;font-weight:600">${esc(exName(id))}</span><button class="btn sm p" data-swap="${esc(id)}">Zamijeni</button><button class="btn sm" data-keep="${esc(id)}">Zadrži</button></div>`).join('')}</div>`;
-  return h;
+  if (st.length) H.push(`<div class="card"><b>Zapelo je</b><p class="sm mut" style="margin:4px 0 8px">Na ovim vježbama nema napretka u zadnja 3 treninga. Možeš ih zamijeniti sličnom vježbom za isti mišić.</p>${st.map(id => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;font-weight:600">${esc(exName(id))}</span><button class="btn sm p" data-swap="${esc(id)}">Zamijeni</button><button class="btn sm" data-keep="${esc(id)}">Zadrži</button></div>`).join('')}</div>`);
+  return H.filter(Boolean);
 }
 function bindCoach() {
   bindIntense(); bindPlanMode();
@@ -1823,6 +1831,8 @@ const MONG = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja'
 const GOALS = [['mass', 'Mišićna masa'], ['str', 'Snaga'], ['cut', 'Gubitak masnoće'], ['fit', 'Kondicija i zdravlje'], ['keep', 'Održavanje']];
 const goalsOf = p => p ? (p.goals && p.goals.length ? p.goals : p.goal ? [p.goal] : []) : [];
 const IC = {
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
@@ -1861,6 +1871,7 @@ const IC = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
 };
 const ico = (n, s) => `<svg width="${s || 18}" height="${s || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const mis = (id, icon, label, sub, cls) => `<button class="mi ${cls || ''}" id="${id}"><span class="ic">${ico(icon)}</span><span class="l">${label}${sub ? `<span class="exen">${sub}</span>` : ''}</span><span class="mut">${ico('chev', 16)}</span></button>`;
 const mi = (id, icon, label, right, cls) => `<button class="mi ${cls || ''}" id="${id}"><span class="ic">${ico(icon)}</span><span class="l">${label}</span>${right ? `<span class="r">${right}</span>` : ''}<span class="mut">${ico('chev', 16)}</span></button>`;
 function applyTheme(t) {
   t = t || ls.get('tl_theme', 'light'); ls.set('tl_theme', t);
@@ -1930,7 +1941,7 @@ function renderTrain() {
   const lists = folderView(rs, row);
   const pend = S.pendingN || '';
   $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${avatar(p, 'av', 'pbtn', pend)}</div>
-  <div class="wrap" style="padding-top:4px">${introCard()}${strip}${resume}${today}${weekReportCard()}${teamCard()}${chCard() || (introCard() ? '' : chIntroCard())}${coachBanners()}
+  <div class="wrap" style="padding-top:4px">${introCard()}${strip}${resume}${today}${teamCard()}${homeExtra()}
   <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, koš briše, zupčanik otvara postavke plana. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(S.routines.find(r => r.id === b.dataset.start)));
@@ -1961,6 +1972,12 @@ function planPicker() {
   <button class="mi" data-pf=""><span class="ic">${ico('chev')}</span><span class="l">Bez plana<span class="exen">ne predlaži ništa</span></span>${!p.planFolder ? '<span class="r">odabrano</span>' : ''}</button>`, b => {
     b.querySelectorAll('[data-pf]').forEach(x => x.onclick = async () => { p.planFolder = x.dataset.pf || null; await saveProf(p); closeModal(); toast(p.planFolder ? p.planFolder + ' je sad tvoj tjedni plan' : 'Bez plana: kartica neće predlagati trening'); render(); });
   });
+}
+/* početna: najviše jedna dodatna kartica, po važnosti (dogovor 18. 12.) */
+function homeExtra() {
+  const cands = [() => chCard(), () => coachParts()[0] || '', () => weekReportCard(), () => introCard() ? '' : chIntroCard()];
+  for (const f of cands) { const h = f(); if (h) return h; }
+  return '';
 }
 function introCard() { for (const f of [pushAskCard, guideCard, installCard]) { const h = f(); if (h) return h; } return ''; }
 function guideCard() {
@@ -2064,38 +2081,78 @@ function settingsModal() {
   const p = prof(); const gyms = p.gyms || [];
   const vac = (p.vac || []).filter(v => v.t >= dstr(new Date()));
   const unitTxt = (p.unit === 'lb' ? 'lb' : 'kg') + (p.smallStep ? ' · mali korak' : '');
-  modal('Postavke', `<div class="sec" style="margin-top:0">Općenito</div>
-  <div class="row" style="flex-wrap:nowrap"><span style="flex:1;font-weight:600">Jezik</span><div class="seg" style="margin:0;width:200px"><button class="on" id="lhr">Hrvatski</button><button id="len">English</button></div></div>
-  <div class="sec">Izgled</div>
-  <div style="font-weight:600;margin-bottom:6px">Tema</div><div><div class="seg" style="margin:0 0 12px">${[['light', 'Svijetla'], ['dark', 'Tamna'], ['auto', 'Automatski']].map(([k, l]) => `<button data-thm="${k}" class="${(p.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-  <p class="xs mut" style="margin:-4px 0 12px">Automatski prati postavku mobitela (svijetlo danju, tamno noću ako je tako podešeno).</p>
-  <div class="sec" style="margin-top:4px">Boja</div>
-  <div class="swa">${COLORS.map((c, i) => `<button data-col="${c}" class="${p.color === c ? 'on' : ''}" aria-label="${COLN[i]}"><i style="background:${c}">${p.color === c ? '✓' : ''}</i>${COLN[i]}</button>`).join('')}</div>
-  <div class="sec">Jedinice</div>${mi('st_u', 'dumb', 'Jedinice i povećanje težine', unitTxt)}
-  <div class="sec">Moj gym</div>
-  <div>${gyms.map(g => `<button class="mi" data-gym="${esc(g.id)}"><span class="ic" style="${p.gym === g.id ? 'background:var(--acc);color:var(--on)' : ''}">${ico('dumb')}</span><span class="l">${esc(g.name)}<span class="exen">${p.gym === g.id ? 'aktivan · ' : ''}${(g.db || []).length ? 'bučice ' + g.db.length + ' težina u ' + g.dbUnit : 'bučice nisu upisane'}</span></span><span class="mut">${ico('chev', 16)}</span></button>`).join('')}
-  <button class="btn w" id="st_gadd" style="border-style:dashed;color:var(--acct);margin-top:6px">+ Dodaj gym</button></div>
-  <p class="xs mut">Upiši koje bučice, pločice i sprave tvoja teretana ima. Prijedlozi sljedeće težine tada idu samo na težine koje stvarno postoje.</p>
-  <div class="sec">Trening</div>${mi('st_plan', 'list', 'Moj tjedni plan', esc(p.planFolder || 'nije odabran'))}${mi('st_ch', 'bolt', 'Dnevni izazov', p.chOn ? 'uključen' : 'isključen')}${mi('st_ntf', 'bell', 'Obavijesti', Push.on() ? 'uključene' : 'isključene')}<div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Automatski odmor</b><span class="exen">nakon serije se sam pokrene odmor; ručno uvijek tipkom ⏱</span></span><button class="tgl${p.restOff ? '' : ' on'}" id="st_rest" aria-pressed="${!p.restOff}" aria-label="Automatski odmor"></button></div><div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Procjena kalorija</b><span class="exen">≈ okvirno, iz vrste, trajanja i tvoje tjelesne težine; može odstupati 20–30 %</span></span><button class="tgl${p.kcalOn ? ' on' : ''}" id="st_kcal" aria-pressed="${!!p.kcalOn}" aria-label="Procjena kalorija"></button></div>${p.kcalOn && !(S.bw || []).some(x => x.profile === S.pid && x.kg) ? `<div class="row" style="flex-wrap:nowrap;padding:4px 2px 10px"><span style="flex:1" class="sm">Tvoja tjelesna težina (nema je na vagi)</span><input class="in" id="st_kg" inputmode="decimal" style="width:90px" value="${esc(p.kcalKg || '')}" placeholder="kg"></div>` : ''}<div class="row" style="flex-wrap:nowrap;padding:10px 2px;border-top:1px solid var(--line)"><span style="flex:1"><b>Tjedni cilj kardija</b><span class="exen">minuta umjerene aktivnosti (jaki kardio broji se dvostruko)</span></span><select class="in" id="st_cg" style="width:100px">${[0, 15, 30, 60, 90, 120, 150, 200, 300].map(v => `<option value="${v}"${(p.cardioGoal ?? 150) === v ? ' selected' : ''}>${v ? v + ' min' : 'bez cilja'}</option>`).join('')}</select></div>${mi('st_vac', 'sun', 'Godišnji odmor', vac.length ? 'od ' + fmtDs(vac[0].f) : '')}${mi('st_pl', 'disc', 'Pločice i zagrijavanje')}
-  ${Cloud.partner ? `<div class="sec">Privatnost</div><div class="row" style="flex-wrap:nowrap;padding:6px 0"><span style="flex:1" class="sm">Partner smije vidjeti moje osnovne podatke (spol, dob, visina)</span><button class="tgl${p.shareBasics ? ' on' : ''}" id="st_shb" aria-label="Partner vidi osnovne podatke" aria-pressed="${!!p.shareBasics}"></button></div>` : ''}
-  <div class="sec">Podaci</div>${mi('st_bak', 'dl', 'Preuzmi sigurnosnu kopiju', 'JSON')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a>${mi('st_del', 'trash', 'Obriši račun', '', 'dg')}`, b => {
-    b.querySelector('#len').onclick = () => toast('English is coming soon. Za sada je sve na hrvatskom.');
-    b.querySelectorAll('[data-col]').forEach(x => x.onclick = async () => { p.color = x.dataset.col; await saveProf(p); render(); settingsModal(); });
-    b.querySelectorAll('[data-thm]').forEach(x => x.onclick = async () => { p.theme = x.dataset.thm; applyTheme(p.theme); await saveProf(p); render(); settingsModal(); });
-    b.querySelector('#st_u').onclick = () => unitsModal(false);
-    b.querySelectorAll('[data-gym]').forEach(x => x.onclick = () => gymModal(gyms.find(g => g.id === x.dataset.gym)));
-    b.querySelector('#st_gadd').onclick = () => gymModal(null);
+  const ag = gyms.find(g => g.id === p.gym);
+  const cg = p.cardioGoal ?? 150;
+  const tgl = (id, on, l, d) => `<div class="mi" style="cursor:default"><span class="l">${l}<span class="exen">${d}</span></span><button class="tgl${on ? ' on' : ''}" id="${id}" aria-pressed="${!!on}" aria-label="${l}"></button></div>`;
+  modal('Postavke', `<div class="sec" style="margin-top:0">Trening</div><div class="sgrp">
+  ${mis('st_plan', 'list', 'Moj tjedni plan', esc(p.planFolder || 'nije odabran'))}
+  ${mis('st_gyms', 'dumb', 'Moj gym i oprema', ag ? esc(ag.name) + ' · ' + (ag.eq || []).length + ' opreme' : 'nije upisan')}
+  ${mi('st_u', 'gauge', 'Jedinice i povećanje težine', unitTxt)}
+  ${mi('st_pl', 'disc', 'Pločice i zagrijavanje')}
+  ${tgl('st_rest', !p.restOff, 'Automatski odmor', 'Nakon serije se sam pokrene odmor')}</div>
+  <div class="sec">Motivacija</div><div class="sgrp">
+  ${mis('st_ntf', 'bell', 'Obavijesti', Push.on() ? 'uključene' : 'isključene')}
+  ${mis('st_ch', 'bolt', 'Dnevni izazov', p.chOn ? 'uključen' : 'isključen')}
+  ${mis('st_vac', 'sun', 'Godišnji odmor', vac.length ? 'od ' + fmtDs(vac[0].f) : 'čuva niz dok si na odmoru')}</div>
+  <div class="sec">Kardio i kalorije</div><div class="sgrp">
+  ${mis('st_cardio', 'heart', 'Tjedni cilj kardija i kalorije', (cg ? cg + ' min tjedno' : 'bez cilja') + ' · kalorije ' + (p.kcalOn ? 'uključene' : 'isključene'))}</div>
+  <div class="sec">Izgled i jezik</div><div class="sgrp">
+  ${mis('st_look', 'palette', 'Tema, boja i jezik', ({light: 'Svijetla', dark: 'Tamna', auto: 'Automatska'})[p.theme || 'light'] + ' · ' + (COLN[COLORS.indexOf(p.color)] || 'Tirkizna') + ' · Hrvatski')}</div>
+  <div class="sec">Privatnost i podaci</div><div class="sgrp">
+  ${Cloud.partner ? tgl('st_shb', p.shareBasics, 'Partner vidi moje osnovne podatke', 'Spol, dob i visina') : ''}
+  ${mi('st_bak', 'dl', 'Preuzmi sigurnosnu kopiju', 'JSON')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a>
+  ${mi('st_del', 'trash', 'Obriši račun', '', 'dg')}</div>`, b => {
     b.querySelector('#st_plan').onclick = () => planPicker();
-    b.querySelector('#st_ch').onclick = () => chSettingsModal(); b.querySelector('#st_ntf').onclick = () => notifModal();
-    b.querySelector('#st_vac').onclick = () => vacationModal();
-    b.querySelector('#st_kcal').onclick = async () => { p.kcalOn = !p.kcalOn; await saveProf(p); toast(p.kcalOn ? 'Procjena kalorija uključena' : 'Procjena kalorija isključena'); settingsModal(); };
-    const skg = b.querySelector('#st_kg'); if (skg) skg.onchange = async () => { p.kcalKg = num(skg.value) || undefined; await saveProf(p); toast('Spremljeno'); };
-    b.querySelector('#st_cg').onchange = async e => { p.cardioGoal = +e.target.value; await saveProf(p); toast('Spremljeno'); };
-    b.querySelector('#st_rest').onclick = async () => { p.restOff = !p.restOff; await saveProf(p); toast(p.restOff ? 'Automatski odmor isključen' : 'Automatski odmor uključen'); settingsModal(); };
+    b.querySelector('#st_gyms').onclick = () => gymsModal();
+    b.querySelector('#st_u').onclick = () => unitsModal(false);
     b.querySelector('#st_pl').onclick = () => toolsModal();
+    b.querySelector('#st_rest').onclick = async () => { p.restOff = !p.restOff; await saveProf(p); toast(p.restOff ? 'Automatski odmor isključen' : 'Automatski odmor uključen'); settingsModal(); };
+    b.querySelector('#st_ntf').onclick = () => notifModal();
+    b.querySelector('#st_ch').onclick = () => chSettingsModal();
+    b.querySelector('#st_vac').onclick = () => vacationModal();
+    b.querySelector('#st_cardio').onclick = () => cardioSetModal();
+    b.querySelector('#st_look').onclick = () => lookModal();
     const shb = b.querySelector('#st_shb'); if (shb) shb.onclick = async () => { p.shareBasics = !p.shareBasics; await saveProf(p); toast(p.shareBasics ? 'Partner sad vidi osnovne podatke' : 'Osnovni podaci su sad samo tvoji'); settingsModal(); };
     b.querySelector('#st_bak').onclick = () => { const mine = (c, x) => Cloud.isMine(c, x.id, x); const data = JSON.stringify({exported: new Date().toISOString(), profiles: S.profiles.filter(x => mine('profiles', x)), basics: S.basics, routines: S.routines.filter(x => mine('routines', x)), custom: S.custom.filter(x => mine('exercises', x)), workouts: S.workouts.filter(x => mine('workouts', x)), bodyweight: S.bw}, null, 1); Downloads.save({filename: 'spotter-kopija-' + dstr(new Date()) + '.json', data: new Blob([data], {type: 'application/json'})}); };
     b.querySelector('#st_del').onclick = () => confirmBox('Obrisati račun?', 'Trajno se brišu tvoj račun, profil, planovi, treninzi, vaga i prijave. Ovo se ne može poništiti. Prije toga možeš preuzeti sigurnosnu kopiju.', 'Obriši sve', async () => { const {error} = await Cloud.sb.rpc('delete_my_account'); if (error) { toast('Brisanje nije uspjelo'); return; } ls.set('tl_draft_' + S.pid, null); await Cloud.sb.auth.signOut(); location.reload(); }, true);
+  });
+}
+function lookModal() {
+  const p = prof();
+  modal('Tema, boja i jezik', `<div class="sec" style="margin-top:0">Tema</div><div class="seg" style="margin:0 0 8px">${[['light', 'Svijetla'], ['dark', 'Tamna'], ['auto', 'Automatski']].map(([k, l]) => `<button data-thm="${k}" class="${(p.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <p class="xs mut" style="margin:0 0 12px">Automatski prati postavku mobitela.</p>
+  <div class="sec">Boja</div><div class="swa">${COLORS.map((c, i) => `<button data-col="${c}" class="${p.color === c ? 'on' : ''}" aria-label="${COLN[i]}"><i style="background:${c}">${p.color === c ? '✓' : ''}</i>${COLN[i]}</button>`).join('')}</div>
+  <div class="sec">Jezik</div><div class="seg" style="margin:0"><button class="on" id="lhr">Hrvatski</button><button id="len">English</button></div>
+  <button class="btn w" id="lk_back" style="margin-top:16px">Natrag na postavke</button>`, b => {
+    b.querySelector('#len').onclick = () => toast('English is coming soon. Za sada je sve na hrvatskom.');
+    b.querySelectorAll('[data-col]').forEach(x => x.onclick = async () => { p.color = x.dataset.col; await saveProf(p); render(); lookModal(); });
+    b.querySelectorAll('[data-thm]').forEach(x => x.onclick = async () => { p.theme = x.dataset.thm; applyTheme(p.theme); await saveProf(p); render(); lookModal(); });
+    b.querySelector('#lk_back').onclick = () => settingsModal();
+  });
+}
+function gymsModal() {
+  const p = prof(); const gyms = p.gyms || [];
+  modal('Moj gym i oprema', `<p class="sm mut" style="margin:0 0 10px">Upiši koje bučice, pločice i sprave tvoja teretana ima. Prijedlozi težine tada idu samo na težine koje stvarno postoje, a zamjene i „Samo moj gym” na sprave koje imaš.</p>
+  <div class="sgrp"${gyms.length ? '' : ' hidden'}>${gyms.map(g => `<button class="mi" data-gym=""${esc(g.id)}"><span class="ic" style="${p.gym === g.id ? 'background:var(--acc);color:var(--on)' : ''}">${ico('dumb')}</span><span class="l">${esc(g.name)}<span class="exen">${p.gym === g.id ? 'aktivan · ' : ''}${(g.eq || []).length} opreme · ${(g.db || []).length ? 'bučice ' + g.db.length + ' težina u ' + g.dbUnit : 'bučice nisu upisane'}</span></span><span class="mut">${ico('chev', 16)}</span></button>`).join('')}</div>
+  <button class="btn w" id="st_gadd" style="border-style:dashed;color:var(--acct);margin-top:8px">+ Dodaj gym</button>
+  <button class="btn w" id="gy_back" style="margin-top:8px">Natrag na postavke</button>`, b => {
+    b.querySelectorAll('[data-gym]').forEach(x => x.onclick = () => gymModal(gyms.find(g => g.id === x.dataset.gym)));
+    b.querySelector('#st_gadd').onclick = () => gymModal(null);
+    b.querySelector('#gy_back').onclick = () => settingsModal();
+  });
+}
+function cardioSetModal() {
+  const p = prof(); const cg = p.cardioGoal ?? 150;
+  modal('Kardio i kalorije', `<div class="sec" style="margin-top:0">Tjedni cilj kardija</div><p class="xs mut" style="margin:0 0 8px">Minute umjerene aktivnosti tjedno (jaki kardio broji se dvostruko). Bez cilja se kartica Kardio u Napretku skriva.</p>
+  <div class="mchips" style="flex-wrap:wrap;overflow:visible">${[0, 15, 30, 60, 90, 120, 150, 200, 300].map(v => `<button data-cg=""${v}" class="${cg === v ? 'on' : ''}">${v ? v + ' min' : 'Bez cilja'}</button>`).join('')}</div>
+  <div class="sec">Procjena kalorija</div>
+  <div class="mi" style="cursor:default"><span class="l">Prikaži okvirnu potrošnju<span class="exen">Iz vrste, trajanja i tvoje tjelesne težine; može odstupati 20–30 %</span></span><button class="tgl${p.kcalOn ? ' on' : ''}" id="st_kcal" aria-pressed="${!!p.kcalOn}" aria-label="Procjena kalorija"></button></div>
+  ${p.kcalOn && !(S.bw || []).some(x => x.profile === S.pid && x.kg) ? `<div class="row" style="flex-wrap:nowrap;padding:8px 2px"><span style="flex:1" class="sm">Tvoja tjelesna težina (nema je na vagi)</span><input class="in" id="st_kg" inputmode="decimal" style="width:90px" value="${esc(p.kcalKg || '')}" placeholder="kg"></div>` : ''}
+  <button class="btn w" id="cs_back" style="margin-top:16px">Natrag na postavke</button>`, b => {
+    b.querySelectorAll('[data-cg]').forEach(x => x.onclick = async () => { p.cardioGoal = +x.dataset.cg; await saveProf(p); render(); cardioSetModal(); });
+    b.querySelector('#st_kcal').onclick = async () => { p.kcalOn = !p.kcalOn; await saveProf(p); toast(p.kcalOn ? 'Procjena kalorija uključena' : 'Procjena kalorija isključena'); cardioSetModal(); };
+    const skg = b.querySelector('#st_kg'); if (skg) skg.onchange = async () => { const v = num(skg.value); if (v != null && (v <= 0 || v > 300)) { toast('Tjelesna težina mora biti između 0 i 300 kg'); return; } p.kcalKg = v || undefined; await saveProf(p); toast('Spremljeno'); };
+    b.querySelector('#cs_back').onclick = () => settingsModal();
   });
 }
 const fmtDs = s => { const [y, m, d] = s.split('-'); return +d + '. ' + +m + '.'; };
@@ -2149,8 +2206,8 @@ function gymModal(g0) {
       b.querySelectorAll('[data-eq2]').forEach(x => x.onclick = () => { sync(); const i = G.eq.indexOf(x.dataset.eq2); if (i >= 0) G.eq.splice(i, 1); else G.eq.push(x.dataset.eq2); draw(); });
       b.querySelectorAll('details[data-gg]').forEach(d => d.ontoggle = () => { if (d.open) openG.add(+d.dataset.gg); else openG.delete(+d.dataset.gg); });
       b.querySelectorAll('[data-gall]').forEach(x => x.onclick = () => { sync(); const ks = GYM_GROUPS[+x.dataset.gall][1].map(k => k[0]); const all = ks.every(k => G.eq.includes(k)); G.eq = G.eq.filter(k => !ks.includes(k)); if (!all) G.eq.push(...ks); openG.add(+x.dataset.gall); draw(); });
-      b.querySelector('#gsv2').onclick = async () => { sync(); if (!G.name) { toast('Upiši naziv'); return; } const gs = (p.gyms || []).filter(x => x.id !== G.id); gs.push(G); p.gyms = gs; if (active) p.gym = G.id; else if (p.gym === G.id) delete p.gym; await saveProf(p); toast('Gym spremljen'); render(); settingsModal(); };
-      const del = b.querySelector('#gdel'); if (del) del.onclick = () => confirmBox('Obrisati gym?', 'Brišu se samo postavke opreme za ' + (G.name || 'ovaj gym') + '. Treninzi ostaju.', 'Obriši', async () => { p.gyms = (p.gyms || []).filter(x => x.id !== G.id); if (p.gym === G.id) delete p.gym; await saveProf(p); render(); settingsModal(); }, true);
+      b.querySelector('#gsv2').onclick = async () => { sync(); if (!G.name) { toast('Upiši naziv'); return; } const gs = (p.gyms || []).filter(x => x.id !== G.id); gs.push(G); p.gyms = gs; if (active) p.gym = G.id; else if (p.gym === G.id) delete p.gym; await saveProf(p); toast('Gym spremljen'); render(); gymsModal(); };
+      const del = b.querySelector('#gdel'); if (del) del.onclick = () => confirmBox('Obrisati gym?', 'Brišu se samo postavke opreme za ' + (G.name || 'ovaj gym') + '. Treninzi ostaju.', 'Obriši', async () => { p.gyms = (p.gyms || []).filter(x => x.id !== G.id); if (p.gym === G.id) delete p.gym; await saveProf(p); render(); gymsModal(); }, true);
     });
   };
   draw();
@@ -3080,8 +3137,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18g';
+const WN_VER = '2026-12-18h';
 const WHATS_NEW = [
+  ['2026-12-18h', 'Urednija početna (najviše jedna dodatna kartica), pregledne Postavke po skupinama i objašnjenja umjesto praznih ekrana za nove korisnike'],
   ['2026-12-18g', 'Obavijesti 🔔 (uključuješ sam, u Postavkama › Obavijesti): podsjetnik sat prije nego obično kreneš na trening, niz u opasnosti, dnevni izazov, kad kum ili tim završi trening i tjedni izvještaj u nedjelju. Na iPhoneu Spotter mora biti na početnom zaslonu'],
   ['2026-12-18f', 'Nove razine: najviše 100, brži napredak, stupnjevi Početnik → Legenda. Kardio sad daje bodove za razinu (po minuti, prema intenzitetu). Po treningu se za mišić broji najviše 20 serija'],
   ['2026-12-18d', 'Zaštita od krivog upisa: najveće dopuštene težine po vrsti opreme (npr. šipka 500 kg, bučica 100 kg) i pitanje „Je li težina točno upisana?” kad upišeš puno više od svog rekorda'],
