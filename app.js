@@ -127,6 +127,16 @@ const calibrated = (exId, pid) => histFor(exId, S.active && S.active.id, true, p
 function calibFloor(exId, pid, bw) { const h = histFor(exId, S.active && S.active.id, true, pid).slice().reverse().slice(0, CALIB); let b = 0; h.forEach(({e}) => e.sets.filter(working).forEach(s => { b = Math.max(b, bw ? (isTime(exId) || !(s.w > 0) ? s.r || 0 : 0) : e1(s.w, s.r)); })); return b * 1.05; }
 function bestBW(exId, excludeId, pid) { let br = 0; histFor(exId, excludeId, false, pid).forEach(({e}) => e.sets.filter(working).forEach(s => { if (isTime(exId) || !(s.w > 0)) br = Math.max(br, s.r || 0); })); return br; }
 const prTxt = (ex, w, r, pid) => isTime(ex) ? r + ' s' : w > 0 ? wt(ex, w, pid) + ' × ' + r : r + ' ponavljanja';
+/* granice upisa (dogovor 18. 12.) */
+const W_BIG = new Set(['leg_press', 'calf_press', 'hack_sq', 'belt_sq']);
+const wMax = id => W_BIG.has(id) ? 1000 : ({bb: 500, db: 100, cable: 200, machine: 400, bw: 150})[(EX[id] || {}).eq] || 500;
+const W_WHAT = id => W_BIG.has(id) ? 'za ovu spravu' : ({bb: 'za šipku', db: 'po bučici', cable: 'na sajli', machine: 'na spravi', bw: 'dodatnog utega'})[(EX[id] || {}).eq] || '';
+function limErr(id, w, r, pid) {
+  if (num(w) > wMax(id) + 1e-6) return 'Najviše ' + fmt(Math.round(toU(id, wMax(id), pid))) + ' ' + unitOf(id, pid) + ' ' + W_WHAT(id) + '. Provjeri upis.';
+  if (num(w) < 0) return 'Težina ne može biti negativna.';
+  if (isTime(id) ? num(r) > 3600 : num(r) > 100) return isTime(id) ? 'Najviše 3600 sekundi (1 sat).' : 'Najviše 100 ponavljanja. Provjeri upis.';
+  return '';
+}
 function bestOf(exId, excludeId, pid) {
   let be = 0, bw = 0, br = 0;
   histFor(exId, excludeId, false, pid).forEach(({e}) => e.sets.filter(working).forEach(s => { be = Math.max(be, e1(s.w, s.r)); bw = Math.max(bw, s.w || 0); br = Math.max(br, s.r || 0); }));
@@ -217,7 +227,7 @@ function readBasics() {
   if (g('obb')) OB.birth = g('obb').value; if (g('obh')) OB.height = g('obh').value; if (g('obw')) OB.weight = g('obw').value;
   const h = num(OB.height), w = num(OB.weight), a = ageOf(OB.birth);
   if (OB.height && (h == null || h < 100 || h > 250)) return 'Visina izgleda pogrešno (cm).';
-  if (OB.weight && (w == null || w < 30 || w > 300)) return 'Tjelesna težina izgleda pogrešno (kg).';
+  if (OB.weight && (w == null || !(w > 0) || w > 300)) return 'Tjelesna težina mora biti između 0 i 300 kg.';
   if (OB.birth && (a == null || a > 100)) return 'Datum rođenja izgleda pogrešno.'; if (OB.birth && a < 16) return 'Spotter je namijenjen osobama od 16 godina naviše.';
   return null;
 }
@@ -257,7 +267,7 @@ function renderOnboard() {
     if (OB.step === 1) { OB.name = g('obn').value.trim(); OB.ok = g('obok').checked; if (!OB.name) { toast('Upiši nadimak'); return; } if (!OB.ok) { toast('Za nastavak prihvati pravila privatnosti'); return; } OB.step = 2; return renderOnboard(); }
     if (OB.step === 2) { const er = readBasics(); if (er) { toast(er); return; } OB.step = 3; return renderOnboard(); }
     if (OB.step === 3) { if (!OB.exp || !OB.goals.length) { toast('Odaberi iskustvo i barem jedan cilj'); return; } OB.goal = OB.goals[0]; OB.step = 4; return renderOnboard(); }
-    readStart(); for (const k in OB.start) { const v = num(OB.start[k]); if (OB.start[k] && (v == null || v <= 0 || v > 400)) { toast('Težina za ' + exName(k) + ' izgleda pogrešno'); return; } }
+    readStart(); for (const k in OB.start) { const v = num(OB.start[k]); if (OB.start[k] && (v == null || v <= 0 || v > wMax(k))) { toast('Težina za ' + exName(k) + ' izgleda pogrešno (najviše ' + wMax(k) + ' kg)'); return; } }
     g('obnext').disabled = true;
     try { await createProfile(OB.name); } catch (e) { console.error(e); toast('Nešto nije uspjelo, pokušaj ponovno'); g('obnext').disabled = false; }
   };
@@ -313,7 +323,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18c';
+const APP_VERSION = '2026-12-18d';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -746,8 +756,8 @@ function bindActive() {
   if (A.editing) { const upd = () => { const d = $('#ed_d').value, t = $('#ed_t').value || '00:00', m = Math.max(1, parseInt($('#ed_m').value) || 60); if (!d) return; const st = pdate(d); const [hh, mm] = t.split(':').map(Number); st.setHours(hh || 0, mm || 0, 0, 0); A.start = st.getTime(); A.end = A.start + m * 60000; }; ['#ed_d', '#ed_t', '#ed_m'].forEach(q => $(q).onchange = upd); }
   $('#wdisc').onclick = () => confirmBox(A.editing ? 'Odustati?' : 'Odbaci trening?', A.editing ? 'Izmjene neće biti spremljene.' : 'Ništa iz ovog treninga neće biti spremljeno.', A.editing ? 'Odustani' : 'Odbaci', discardActive, true);
   $('#wadd').onclick = () => pickExercise(id => { A.entries.push(Object.assign(mkEntry(null, id), {open: true})); saveDraft(); render(); setTimeout(() => { const el = $('#ex' + (A.entries.length - 1)); if (el) el.scrollIntoView({behavior: 'smooth'}); }, 50); });
-  document.querySelectorAll('[data-w]').forEach(x => x.onchange = () => { const [e0, i, j, who, ss] = idx(x.dataset.w); ss[j].w = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); if (ss[j].t !== 'w') for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w') { ss[k].w = ss[j].w; const el = document.querySelector(`[data-w="${who}.${i}.${k}"]`); if (el && el !== document.activeElement) el.value = toU(e0.ex, ss[j].w, PIDW(who)); } if (ss[j].t !== 'w' && j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e0, i, who); saveDraft(); });
-  document.querySelectorAll('[data-r]').forEach(x => x.onchange = () => { const [, , j, , ss] = idx(x.dataset.r); ss[j].r = num(x.value) ?? ''; saveDraft(); });
+  document.querySelectorAll('[data-w]').forEach(x => x.onchange = () => { const [e0, i, j, who, ss] = idx(x.dataset.w); { const nw = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); const er = limErr(e0.ex, nw, '', PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } } ss[j].w = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); if (ss[j].t !== 'w') for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w') { ss[k].w = ss[j].w; const el = document.querySelector(`[data-w="${who}.${i}.${k}"]`); if (el && el !== document.activeElement) el.value = toU(e0.ex, ss[j].w, PIDW(who)); } if (ss[j].t !== 'w' && j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e0, i, who); saveDraft(); });
+  document.querySelectorAll('[data-r]').forEach(x => x.onchange = () => { const [e0, , j, who, ss] = idx(x.dataset.r); const er = limErr(e0.ex, '', num(x.value), PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } ss[j].r = num(x.value) ?? ''; saveDraft(); });
   document.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { const [, , j, , ss] = idx(x.dataset.ty); const s = ss[j]; s.t = s.t === 'n' ? 'w' : s.t === 'w' ? 'f' : s.t === 'f' ? 'd' : 'n'; saveDraft(); render(); });
   const wl = $('#wlegend'); if (wl) wl.onclick = legendModal;
   document.querySelectorAll('[data-ck]').forEach(x => x.onclick = () => checkSet(x.dataset.ck));
@@ -785,6 +795,9 @@ function checkSet(key, ov) {
   { const [ga] = grpOf(i); if (A.tsel) delete A.tsel[ga]; if (A.fj) delete A.fj[i]; }
   Last = {key, A};
   if (s.r === '' || s.r == null) { toast(s.t === 'f' ? 'Upiši koliko si ponavljanja napravio do otkaza' : 'Upiši broj ponavljanja'); return; }
+  { const er = limErr(e.ex, s.w, s.r, pid); if (er) { toast(er); const el = document.querySelector(`[data-w="${key}"]`); if (el && num(s.w) > wMax(e.ex)) el.classList.add('bad'); return; } }
+  if (num(s.w) > 0 && s.t !== 'w' && !(ov && ov.okBig)) { const okK = e.ex + '|' + pid; A.okW = A.okW || {}; const bw0 = bestOf(e.ex, A.id, pid).w; const lim = Math.max(bw0 * 1.5, A.okW[okK] || 0);
+    if (bw0 > 0 && num(s.w) > lim + 1e-6) { const w0 = s.w, r0 = s.r; confirmBox(wt(e.ex, w0, pid) + '?', 'Tvoj najbolji na ovoj vježbi je ' + wt(e.ex, bw0, pid) + '. Je li težina točno upisana?', 'Da, točno', () => { A.okW[okK] = w0; checkSet(key, {w: w0, r: r0, okBig: 1}); }); return; } }
   s.done = true; s.at = Date.now(); S.justDone = key;
   { const nx = ss.find((o, k) => k > j && !o.done); if (nx && nx.t === 'd' && !num(nx.w) && num(s.w)) nx.w = dropW(e.ex, s.w, pid); }
   if (!A.editing && working(s) && (isTime(e.ex) || !(num(s.w) > 0))) {
@@ -1292,7 +1305,7 @@ function testDay() {
     const calc = () => { const X = num(b.querySelector('#cx').value), N = num(b.querySelector('#cn').value), Y = num(b.querySelector('#cy').value); const o = b.querySelector('#cout'); if (!X || !N || !Y) { o.textContent = ''; return; } const E = e1(X, N); const rr = 30 * (E / Y - 1); o.textContent = 'Procijenjeni max ' + fmt(E) + ' kg. S ' + fmt(Y) + ' kg otprilike ' + (Y >= E ? '1 ili nijedno' : rr < 1.5 ? '1' : Math.floor(rr) + '–' + Math.ceil(rr)) + ' ponavljanja.'; };
     ['#cx', '#cn', '#cy'].forEach(s => b.querySelector(s).oninput = calc); calc();
     b.querySelector('#tsave').onclick = async () => {
-      sync(); const done = rows.filter(r => num(r.w) && num(r.r)); if (!done.length) { toast('Upiši barem jedan rezultat'); return; }
+      sync(); const done = rows.filter(r => num(r.w) && num(r.r)); if (!done.length) { toast('Upiši barem jedan rezultat'); return; } for (const r of done) { const er = limErr(r.ex, fromU(r.ex, num(r.w)), num(r.r)); if (er) { toast(exName(r.ex) + ': ' + er); return; } }
       const id = 'w_' + uid(); const entries = done.map(r => { const w = fromU(r.ex, num(r.w)), rr = num(r.r); const b0 = bestOf(r.ex); const s = {w, r: rr, t: 'f'}; if (b0.e1 && e1(w, rr) > b0.e1) s.pr = true; return {ex: r.ex, sets: [s]}; });
       const W = {profile: S.pid, routine: null, name: 'Test dan', test: true, date: dstr(new Date()), start: Date.now(), end: Date.now(), entries};
       S.workouts.push({id, ...W}); await Store.put('workouts', id, W);
@@ -1365,7 +1378,7 @@ function bwForm(pre, editId) {
     b.querySelector('#bwsave').onclick = async () => {
       const o = {profile: S.pid}; b.querySelectorAll('[data-bk]').forEach(x => { const n = num(x.value); if (n != null) o[x.dataset.bk] = n; });
       if (o.kg == null) { toast('Upiši barem težinu'); return; }
-      if (o.kg < 30 || o.kg > 300) { toast('Težina izgleda pogrešno'); return; }
+      if (!(o.kg > 0) || o.kg > 300) { toast('Tjelesna težina mora biti između 0 i 300 kg'); return; }
       const dt = b.querySelector('#bwdt').value; const now = new Date(); const pd = dt ? pdate(dt) : now; pd.setHours(now.getHours(), now.getMinutes()); o.t = dt === dstr(now) ? now.getTime() : pd.getTime();
       const id = editId || 'b_' + uid(); const k = S.bw.findIndex(x => x.id === id); if (k >= 0) S.bw[k] = {id, ...o}; else S.bw.push({id, ...o});
       await Store.put('bodyweight', id, o); closeModal(); toast('Mjerenje spremljeno'); render();
@@ -2268,7 +2281,7 @@ function cardioModal(w0) {
       b.querySelectorAll('[data-cint]').forEach(x => x.onclick = () => { read(b); C.int = +x.dataset.cint; draw(); });
       ['#cd_min', '#cd_km', '#cd_hr'].forEach(q => b.querySelector(q).oninput = () => { read(b); const pc = b.querySelector('#cd_pace'); if (pc) pc.textContent = paceTxt(); const k = b.querySelector('#cd_k'); const kg = myKg(); if (k && kg) { const v = cardioKcal(C, C.ex, kg); k.textContent = v ? fmtK(v) : 'Kalorije'; } });
       b.querySelector('#cd_sv').onclick = async () => {
-        read(b); const mn = num(C.min); if (!mn) { toast('Upiši trajanje'); return; }
+        read(b); const mn = num(C.min); if (!mn) { toast('Upiši trajanje'); return; } if (mn > 600) { toast('Najviše 600 minuta. Provjeri upis.'); return; } if (num(C.km) > 300) { toast('Najviše 300 km. Provjeri upis.'); return; }
         const id = w0 ? w0.id : 'w_' + uid(); const dd = pdate(C.date) || new Date(); const now = new Date();
         let st; if (w0 && w0.date === C.date) st = w0.start; else if (C.date === dstr(now)) st = now.getTime() - mn * 60000; else { dd.setHours(18, 0, 0, 0); st = dd.getTime(); }
         const c = {min: mn, int: C.int || 2}; if (num(C.km)) c.km = num(C.km); if (num(C.hr)) c.hr = num(C.hr);
@@ -2290,11 +2303,11 @@ function cardioBlock(e, i) {
 }
 function bindCardio() {
   const A = S.active; if (!A) return;
-  document.querySelectorAll('[data-cmin]').forEach(x => x.onchange = () => { A.entries[+x.dataset.cmin].cardio.min = num(x.value) ?? ''; saveDraft(); });
-  document.querySelectorAll('[data-ckm]').forEach(x => x.onchange = () => { A.entries[+x.dataset.ckm].cardio.km = num(x.value) ?? ''; saveDraft(); });
+  document.querySelectorAll('[data-cmin]').forEach(x => x.onchange = () => { if (num(x.value) > 600 || num(x.value) < 0) { x.classList.add('bad'); toast('Najviše 600 minuta. Provjeri upis.'); return; } x.classList.remove('bad'); A.entries[+x.dataset.cmin].cardio.min = num(x.value) ?? ''; saveDraft(); });
+  document.querySelectorAll('[data-ckm]').forEach(x => x.onchange = () => { if (num(x.value) > 300 || num(x.value) < 0) { x.classList.add('bad'); toast('Najviše 300 km. Provjeri upis.'); return; } x.classList.remove('bad'); A.entries[+x.dataset.ckm].cardio.km = num(x.value) ?? ''; saveDraft(); });
   document.querySelectorAll('[data-ctyp]').forEach(x => x.onclick = () => { const [i, id] = x.dataset.ctyp.split(':'); A.entries[+i].ex = id; saveDraft(); render(); });
   document.querySelectorAll('[data-cint2]').forEach(x => x.onclick = () => { const [i, v] = x.dataset.cint2.split(':').map(Number); A.entries[i].cardio.int = v; saveDraft(); render(); });
-  document.querySelectorAll('[data-cdone]').forEach(x => x.onclick = () => { const e = A.entries[+x.dataset.cdone]; const inp = document.querySelector(`[data-cmin="${x.dataset.cdone}"]`); if (inp) e.cardio.min = num(inp.value) ?? ''; if (!e.cardio.done && !num(e.cardio.min)) e.cardio.min = num((e.item || {}).cmin) || ''; if (!e.cardio.done && !num(e.cardio.min)) { toast('Upiši minute'); return; } e.cardio.done = !e.cardio.done; saveDraft(); render(); });
+  document.querySelectorAll('[data-cdone]').forEach(x => x.onclick = () => { const e = A.entries[+x.dataset.cdone]; const inp = document.querySelector(`[data-cmin="${x.dataset.cdone}"]`); if (inp) e.cardio.min = num(inp.value) ?? ''; if (!e.cardio.done && !num(e.cardio.min)) e.cardio.min = num((e.item || {}).cmin) || ''; if (!e.cardio.done && !num(e.cardio.min)) { toast('Upiši minute'); return; } if (!e.cardio.done && (num(e.cardio.min) > 600 || num(e.cardio.km) > 300)) { toast('Provjeri minute i kilometre (najviše 600 min, 300 km).'); return; } e.cardio.done = !e.cardio.done; saveDraft(); render(); });
 }
 function cardioWeek(ws, from, to) { let m = 0; ws.filter(w => w.start >= from && w.start < to).forEach(w => (w.entries || []).forEach(e => { if (e.cardio) m += (num(e.cardio.min) || 0) * (e.cardio.int === 3 ? 2 : 1); })); return m; }
 function cardioProg() {
@@ -2957,8 +2970,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18b';
+const WN_VER = '2026-12-18d';
 const WHATS_NEW = [
+  ['2026-12-18d', 'Zaštita od krivog upisa: najveće dopuštene težine po vrsti opreme (npr. šipka 500 kg, bučica 100 kg) i pitanje „Je li težina točno upisana?” kad upišeš puno više od svog rekorda'],
   ['2026-12-18b', 'Dodirni oznaku pa ti kratko objasni što znači: niz, džoker, tjedni cilj, razina, oznake u treningu (zagrij, superset, do otkaza), procijenjeni max i način plana'],
   ['2026-12-18a', 'Moj gym: 60 vrsta opreme po mišićnim skupinama, 41 nova vježba na spravama (Smith, hack čučanj, butterfly, abduktor…), prekidač Samo moj gym kod dodavanja vježbi i tvoje kardio sprave prve'],
   ['2026-12-17x', 'Uređeniji izgled: mirnije oznake u treningu, ujednačene slike vježbi, ikone umjesto emojija, Prvi koraci kao popis s kvačicama, zagrijavanje se skupi kad kreneš, razina po vježbama sad je u Spotter skoru'],
