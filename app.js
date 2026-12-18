@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18n';
+const APP_VERSION = '2026-12-18o';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2073,7 +2073,7 @@ function myProfileModal() {
   <div class="card" style="position:relative;display:flex;justify-content:center;margin-top:14px;padding:16px 12px 10px"><button class="btn sm avg" id="mpave" aria-label="Postavke avatara">${ico('gear', 18)}</button><button class="avb" id="mpavt" aria-label="Avatar: dodirni">${avSvg(AVST, 170)}</button></div>
   <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><div class="stat" data-tip="${esc('Razina ' + lvl + ' od ' + LV_MAX + ' · ' + lvlTier(lvl) + '. Raste s bodovima iz radnih serija. Razine po mišićima su u Tijelo › Razine.')}"><b>${lvl}</b><span>${lvlTier(lvl).toLowerCase()}</span></div><div class="stat" data-tip="Niz: tjedni zaredom u kojima si ispunio tjedni cilj treninga. Jedan propušteni trening mjesečno pokriva džoker."><b>${GH.streak}</b><span>tjedana zaredom</span></div><div class="stat"><b>${ws.filter(w => !w.challenge).length}</b><span>treninga ukupno</span></div><div class="stat"><b>${thisM}</b><span>ovaj mjesec</span></div>${(() => { const sc = lastBw() ? spotterScore().score : null; return sc != null ? `<div class="stat" style="grid-column:1/-1"><b>${Math.round(sc)}</b><span>Spotter skor · ${scTier(sc)}</span></div>` : ''; })()}</div>
   ${typeof badgeCard === 'function' ? badgeCard() : ''}`, b => {
-    b.querySelector('#mpave').onclick = () => avatarModal('me'); b.querySelector('#mpavt').onclick = e => avPop(e.currentTarget, AVST, 170);
+    b.querySelector('#mpave').onclick = () => avatarModal('me'); { const pe = b.querySelector('#mpavt'); AvAnim.bind(pe, AVST, 170); pe.onclick = () => AvAnim.tap(pe); }
     b.querySelector('#mps').onclick = async () => { p.name = b.querySelector('#mpn').value.trim() || p.name; await saveProf(p); toast('Spremljeno'); render(); myProfileModal(); };
     b.querySelector('#mpf').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { p.photo = await photoFrom(f); await saveProf(p); toast('Slika spremljena'); render(); myProfileModal(); } catch (er) { toast('Ne mogu učitati sliku'); } };
     const rm = b.querySelector('#mprm'); if (rm) rm.onclick = async () => { delete p.photo; await saveProf(p); toast('Slika uklonjena'); render(); myProfileModal(); };
@@ -2991,13 +2991,15 @@ function avFig(o) {
   f.wh = (F ? 16 + 3 * mT : 19 + 6 * mT) * u; f.hph = (F ? 23 + 4 * mL : 21 + 6 * mL) * u;
   f.lt = (F ? 17 + 6 * mL : 17 + 10 * mL) * u; f.lc = (F ? 12.5 + 4 * mL : 12.5 + 7 * mL) * u; f.nw = (F ? 7.5 + 3 * mT : 8.5 + 8 * mT) * u;
   f.ysh = f.yn + B * .06; f.yw = f.yn + B * .37; f.yh = f.yn + B * .47; f.yk = f.yn + B * .73; f.ya = 296; f.lx = f.hph * .52; f.upper = B * .21;
-  f.pose = o.mood === 'slavi' ? 'flex' : 'down'; f.tilt = {pospan: 9, umoran: 3}[o.mood] || 0; f.mm = Math.max(mA, mT);
+  const A0 = 8 + 10 * mA, D = o.mood === 'slavi' ? [80, 150] : [A0, 5];
+  f.aL = o.aL || D; f.aR = o.aR || D; f.dy = o.dy || 0; f.sq = o.sq || 0; f.hx = o.hx || 0; f.ht = o.ht || 0; f.lk = o.lk || 0; f.shx = o.shx || 0; f.face = o.face || null; f.props = o.props || [];
+  f.tilt = {pospan: 9, umoran: 3}[o.mood] || 0; f.mm = Math.max(mA, mT);
   return f;
 }
 function avArm(f, s) {
-  const x0 = 100 + s * (f.sw - f.at * .38), y0 = f.ysh + f.at * .42, up = f.upper;
-  if (f.pose === 'flex') { const ex = x0 + s * up * .98, ey = y0 + up * .08; return [[x0, y0], [ex, ey], [ex - s * up * .08, ey - up * .88]]; }
-  const ex = x0 + s * (4 + f.mA * 5), ey = y0 + up; return [[x0, y0], [ex, ey], [ex + s * (2 + f.mA * 3), ey + up * .92 + (f.mood === 'umoran' ? 3 : 0)]];
+  const x0 = 100 + s * (f.sw - f.at * .38), y0 = f.ysh + f.at * .42, up = f.upper, fa = up * .92, A = s < 0 ? f.aL : f.aR, r = Math.PI / 180;
+  const e = [x0 + s * up * Math.sin(A[0] * r), y0 + up * Math.cos(A[0] * r)];
+  return [[x0, y0], e, [e[0] + s * fa * Math.sin(A[1] * r), e[1] + fa * Math.cos(A[1] * r)]];
 }
 function avTorso(f) {
   const c = 100, {sw, wh, hph, nw, yn, ysh, yw, yh, B} = f, lat = sw - f.at * .25;
@@ -3030,43 +3032,62 @@ function avHairB(f) {
   if (f.hs === 'rep') { const x0 = cx + hw * .7, y0 = cy - hh * .42; return `M${f1(x0)},${f1(y0)} Q${f1(x0 + hw * .95)},${f1(y0 + hh * .1)} ${f1(x0 + hw * .55)},${f1(y0 + hh * .95)} Q${f1(x0 + hw * .35)},${f1(y0 + hh * .5)} ${f1(x0 - hw * .1)},${f1(y0 + hh * .25)} Z`; }
   return null;
 }
+const AV_FACE = {odmoran: ['open', 'open', 'smile'], umoran: ['tired', 'tired', 'wavy'], pospan: ['closed', 'closed', 'o'], slavi: ['happy', 'happy', 'big'], happy: ['happy', 'happy', 'big'],
+  strain: ['chev', 'chev', 'grit'], wink: ['open', 'happy', 'smile'], yawn: ['closed', 'closed', 'yawn'], startle: ['wide', 'wide', 'o'], wince: ['closed', 'tired', 'wavy'], meh: ['open', 'open', 'flat']};
 function avFace(f) {
-  const cx = 100, {cy, hw, hh} = f, ink = AV_INK, out = [], ey = cy + hh * .12, ex = hw * .40, ew = hw * .36, eh = hh * .2, iris = '#2c7a8c', sw = 2.2, md = f.mood;
-  const eyes = [];
-  for (const s of [-1, 1]) {
-    const x = cx + s * ex;
-    if (md === 'pospan') out.push(`<path d="M${f1(x - ew)},${f1(ey)} Q${f1(x)},${f1(ey + eh * .55)} ${f1(x + ew)},${f1(ey)}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`);
-    else if (md === 'slavi') out.push(`<path d="M${f1(x - ew)},${f1(ey + eh * .25)} Q${f1(x)},${f1(ey - eh * .75)} ${f1(x + ew)},${f1(ey + eh * .25)}" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`);
+  const cx = 100, {cy, hw, hh} = f, ink = AV_INK, out = [], ey = cy + hh * .12, ex = hw * .40, ew = hw * .36, eh = hh * .2, iris = '#2c7a8c', fm = f.face || f.mood, T = AV_FACE[fm] || AV_FACE.odmoran;
+  const lkx = f.lk * ew * .3, lky = fm === 'meh' ? eh * .18 : 0, eyes = [];
+  [-1, 1].forEach((s, i) => {
+    const x = cx + s * ex, t = T[i];
+    if (t === 'closed') out.push(`<path d="M${f1(x - ew)},${f1(ey)} Q${f1(x)},${f1(ey + eh * .55)} ${f1(x + ew)},${f1(ey)}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`);
+    else if (t === 'happy') out.push(`<path d="M${f1(x - ew)},${f1(ey + eh * .25)} Q${f1(x)},${f1(ey - eh * .75)} ${f1(x + ew)},${f1(ey + eh * .25)}" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`);
+    else if (t === 'chev') out.push(`<path d="M${f1(x - s * ew * .7)},${f1(ey - eh * .45)} L${f1(x + s * ew * .5)},${f1(ey)} L${f1(x - s * ew * .7)},${f1(ey + eh * .45)}" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
     else {
-      const ix = x + s * ew * .08;
-      eyes.push(`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(ew)}" ry="${f1(eh * .62)}" fill="#fff" stroke="${ink}" stroke-width=".8"/><ellipse cx="${f1(ix)}" cy="${f1(ey + eh * .06)}" rx="${f1(ew * .56)}" ry="${f1(eh * .56)}" fill="${iris}"/><ellipse cx="${f1(ix)}" cy="${f1(ey + eh * .12)}" rx="${f1(ew * .27)}" ry="${f1(eh * .3)}" fill="${ink}"/><circle cx="${f1(ix - ew * .22)}" cy="${f1(ey - eh * .16)}" r="${f1(ew * .2)}" fill="#fff"/><circle cx="${f1(ix + ew * .18)}" cy="${f1(ey + eh * .24)}" r="${f1(ew * .09)}" fill="#fff"/>`);
-      if (md === 'umoran') eyes.push(`<path d="M${f1(x - ew * 1.1)},${f1(ey - eh * .75)} L${f1(x + ew * 1.1)},${f1(ey - eh * .75)} L${f1(x + ew * 1.1)},${f1(ey - eh * .05)} Q${f1(x)},${f1(ey + eh * .12)} ${f1(x - ew * 1.1)},${f1(ey - eh * .05)} Z" fill="${f.skinC}"/><path d="M${f1(x - ew * 1.05)},${f1(ey - eh * .05)} Q${f1(x)},${f1(ey + eh * .12)} ${f1(x + ew * 1.05)},${f1(ey - eh * .05)}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`);
-      else eyes.push(`<path d="M${f1(x - ew * 1.08)},${f1(ey - eh * .28)} Q${f1(x - ew * .1)},${f1(ey - eh * .95)} ${f1(x + ew * 1.05)},${f1(ey - eh * .42)}" fill="none" stroke="${ink}" stroke-width="3.1" stroke-linecap="round"/>`);
+      const ix = x + s * ew * .08 + lkx, iy = ey + lky, wide = t === 'wide', ir = wide ? .34 : .56;
+      const E = [`<ellipse cx="${f1(x)}" cy="${f1(ey)}" rx="${f1(ew)}" ry="${f1(eh * (wide ? .72 : .62))}" fill="#fff" stroke="${ink}" stroke-width=".8"/><ellipse cx="${f1(ix)}" cy="${f1(iy + eh * .06)}" rx="${f1(ew * ir)}" ry="${f1(eh * ir)}" fill="${iris}"/><ellipse cx="${f1(ix)}" cy="${f1(iy + eh * .12)}" rx="${f1(ew * ir * .48)}" ry="${f1(eh * ir * .54)}" fill="${ink}"/><circle cx="${f1(ix - ew * .22)}" cy="${f1(iy - eh * .16)}" r="${f1(ew * .2 * ir / .56)}" fill="#fff"/>`];
+      if (t === 'tired') E.push(`<path d="M${f1(x - ew * 1.1)},${f1(ey - eh * .75)} L${f1(x + ew * 1.1)},${f1(ey - eh * .75)} L${f1(x + ew * 1.1)},${f1(ey - eh * .05)} Q${f1(x)},${f1(ey + eh * .12)} ${f1(x - ew * 1.1)},${f1(ey - eh * .05)} Z" fill="${f.skinC}"/><path d="M${f1(x - ew * 1.05)},${f1(ey - eh * .05)} Q${f1(x)},${f1(ey + eh * .12)} ${f1(x + ew * 1.05)},${f1(ey - eh * .05)}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`);
+      else if (!wide) E.push(`<path d="M${f1(x - ew * 1.08)},${f1(ey - eh * .28)} Q${f1(x - ew * .1)},${f1(ey - eh * .95)} ${f1(x + ew * 1.05)},${f1(ey - eh * .42)}" fill="none" stroke="${ink}" stroke-width="3.1" stroke-linecap="round"/>`);
+      (t === 'open' ? eyes : out).push(E.join(''));
     }
-    const by = ey - eh * 1.05;
-    out.push(md === 'umoran' ? `<path d="M${f1(x - s * ew * .9)},${f1(by + 1)} L${f1(x + s * ew * .9)},${f1(by + 3.2)}" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round"/>` : `<path d="M${f1(x - ew * .95)},${f1(by + .6)} Q${f1(x)},${f1(by - 2.2)} ${f1(x + ew * .95)},${f1(by + .6)}" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`);
-  }
+    const by = ey - eh * 1.05 - (T[0] === 'wide' ? 4 : 0), slant = T[0] === 'tired' || fm === 'wince' || fm === 'strain';
+    out.push(slant ? `<path d="M${f1(x - s * ew * .9)},${f1(by + (fm === 'strain' ? 3.2 : 1))} L${f1(x + s * ew * .9)},${f1(by + (fm === 'strain' ? 0 : 3.2))}" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>` : `<path d="M${f1(x - ew * .95)},${f1(by + .6)} Q${f1(x)},${f1(by - 2.2)} ${f1(x + ew * .95)},${f1(by + .6)}" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`);
+  });
   if (eyes.length) out.push(`<g class="ave">${eyes.join('')}</g>`);
-  const my = cy + hh * .3, mw = hw * .14;
-  if (md === 'slavi') out.push(`<path d="M${f1(cx - mw * 1.5)},${f1(my - 2)} Q${cx},${f1(my - 4)} ${f1(cx + mw * 1.5)},${f1(my - 2)} Q${f1(cx + mw)},${f1(my + mw * 1.6)} ${cx},${f1(my + mw * 1.6)} Q${f1(cx - mw)},${f1(my + mw * 1.6)} ${f1(cx - mw * 1.5)},${f1(my - 2)} Z" fill="#7a2630" stroke="${ink}" stroke-width="1.2"/><path d="M${f1(cx - mw * .7)},${f1(my + mw * 1.35)} Q${cx},${f1(my + mw * .6)} ${f1(cx + mw * .7)},${f1(my + mw * 1.35)} Z" fill="#e8737f"/>`);
-  else if (md === 'pospan') out.push(`<ellipse cx="${cx}" cy="${f1(my + 1)}" rx="${f1(mw * .6)}" ry="${f1(mw * .75)}" fill="#7a2630" stroke="${ink}" stroke-width="1.1"/>`);
-  else if (md === 'umoran') out.push(`<path d="M${f1(cx - mw)},${f1(my + 1)} Q${f1(cx - mw * .5)},${f1(my - 1)} ${cx},${f1(my + 1)} Q${f1(cx + mw * .5)},${f1(my + 3)} ${f1(cx + mw)},${f1(my + 1)}" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`);
+  const my = cy + hh * .3, mw = hw * .14, M = T[2];
+  if (M === 'big') out.push(`<path d="M${f1(cx - mw * 1.5)},${f1(my - 2)} Q${cx},${f1(my - 4)} ${f1(cx + mw * 1.5)},${f1(my - 2)} Q${f1(cx + mw)},${f1(my + mw * 1.6)} ${cx},${f1(my + mw * 1.6)} Q${f1(cx - mw)},${f1(my + mw * 1.6)} ${f1(cx - mw * 1.5)},${f1(my - 2)} Z" fill="#7a2630" stroke="${ink}" stroke-width="1.2"/><path d="M${f1(cx - mw * .7)},${f1(my + mw * 1.35)} Q${cx},${f1(my + mw * .6)} ${f1(cx + mw * .7)},${f1(my + mw * 1.35)} Z" fill="#e8737f"/>`);
+  else if (M === 'o') out.push(`<ellipse cx="${cx}" cy="${f1(my + 1)}" rx="${f1(mw * .6)}" ry="${f1(mw * .75)}" fill="#7a2630" stroke="${ink}" stroke-width="1.1"/>`);
+  else if (M === 'yawn') out.push(`<ellipse cx="${cx}" cy="${f1(my + 3)}" rx="${f1(mw * .95)}" ry="${f1(mw * 1.5)}" fill="#7a2630" stroke="${ink}" stroke-width="1.2"/><ellipse cx="${cx}" cy="${f1(my + 3 + mw * .9)}" rx="${f1(mw * .55)}" ry="${f1(mw * .4)}" fill="#e8737f"/>`);
+  else if (M === 'wavy') out.push(`<path d="M${f1(cx - mw)},${f1(my + 1)} Q${f1(cx - mw * .5)},${f1(my - 1)} ${cx},${f1(my + 1)} Q${f1(cx + mw * .5)},${f1(my + 3)} ${f1(cx + mw)},${f1(my + 1)}" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`);
+  else if (M === 'grit') out.push(`<rect x="${f1(cx - mw * 1.3)}" y="${f1(my - 3)}" width="${f1(mw * 2.6)}" height="7" rx="2.5" fill="#fff" stroke="${ink}" stroke-width="1.3"/><path d="M${f1(cx - mw * 1.3)},${f1(my + .5)} L${f1(cx + mw * 1.3)},${f1(my + .5)} M${f1(cx - mw * .45)},${f1(my - 3)} L${f1(cx - mw * .45)},${f1(my + 4)} M${f1(cx + mw * .45)},${f1(my - 3)} L${f1(cx + mw * .45)},${f1(my + 4)}" stroke="${ink}" stroke-width=".9"/>`);
+  else if (M === 'flat') out.push(`<path d="M${f1(cx - mw * .9)},${f1(my + 1)} L${f1(cx + mw * .9)},${f1(my + 1)}" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`);
   else out.push(`<path d="M${f1(cx - mw)},${f1(my)} Q${cx},${f1(my + mw * .9)} ${f1(cx + mw)},${f1(my)}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`);
-  if (md !== 'umoran') for (const s of [-1, 1]) out.push(`<ellipse cx="${f1(cx + s * hw * .62)}" cy="${f1(cy + hh * .24)}" rx="${f1(hw * .15)}" ry="${f1(hh * .05)}" fill="#ff8a8a" opacity=".45"/>`);
+  if (T[0] !== 'tired') for (const s of [-1, 1]) out.push(`<ellipse cx="${f1(cx + s * hw * .62)}" cy="${f1(cy + hh * .24)}" rx="${f1(hw * .15)}" ry="${f1(hh * .05)}" fill="${fm === 'strain' ? '#ff5a5a' : '#ff8a8a'}" opacity="${fm === 'strain' ? .75 : .45}"/>`);
   return out.join('');
 }
 function avExtras(f) {
-  const cx = 100, {cy, hw, hh} = f, o = [];
-  if (f.mood === 'umoran') { const x = cx + hw * 1.05, y = cy - hh * .2; o.push(`<path d="M${f1(x)},${f1(y)} Q${f1(x + 5)},${f1(y + 9)} ${f1(x)},${f1(y + 11)} Q${f1(x - 5)},${f1(y + 9)} ${f1(x)},${f1(y)} Z" fill="#8fd3f4" stroke="#3a8fb7" stroke-width="1.2"/>`); }
-  if (f.mood === 'pospan') [[1.15, -.18, 11], [1.5, -.36, 14], [1.9, -.56, 18]].forEach(([dx, dy, fs], i) => o.push(`<text class="avz" style="animation-delay:${i * .5}s" x="${f1(Math.min(178, cx + hw * dx * .82))}" y="${f1(cy + hh * dy)}" font-family="Nunito, system-ui, sans-serif" font-weight="900" font-size="${fs}" fill="${AV_INK}">Z</text>`));
-  if (f.mood === 'slavi') [[cx - hw * 1.55, cy - hh * .1, 7], [cx + hw * 1.6, cy - hh * .35, 9], [cx + hw * 1.4, cy + hh * .8, 5], [cx - hw * 1.45, cy + hh * .95, 6]].forEach(([x, y, r]) => o.push(`<path d="M${f1(x)},${f1(y - r)} Q${f1(x)},${f1(y)} ${f1(x + r)},${f1(y)} Q${f1(x)},${f1(y)} ${f1(x)},${f1(y + r)} Q${f1(x)},${f1(y)} ${f1(x - r)},${f1(y)} Q${f1(x)},${f1(y)} ${f1(x)},${f1(y - r)} Z" fill="${AV_GOLD}"/>`));
+  const cx = 100, {cy, hw, hh} = f, o = [], fm = f.face || f.mood;
+  if (fm === 'umoran' || fm === 'strain' || fm === 'wince') { const x = cx + hw * 1.05, y = cy - hh * .2; o.push(`<path d="M${f1(x)},${f1(y)} Q${f1(x + 5)},${f1(y + 9)} ${f1(x)},${f1(y + 11)} Q${f1(x - 5)},${f1(y + 9)} ${f1(x)},${f1(y)} Z" fill="#8fd3f4" stroke="#3a8fb7" stroke-width="1.2"/>`); }
+  if (fm === 'pospan') [[1.15, -.18, 11], [1.5, -.36, 14], [1.9, -.56, 18]].forEach(([dx, dy, fs], i) => o.push(`<text class="avz" style="animation-delay:${i * .5}s" x="${f1(Math.min(178, cx + hw * dx * .82))}" y="${f1(cy + hh * dy)}" font-family="Nunito, system-ui, sans-serif" font-weight="900" font-size="${fs}" fill="${AV_INK}">Z</text>`));
+  if (fm === 'startle') o.push(`<text x="${f1(cx + hw * .95)}" y="${f1(cy - hh * .45)}" font-family="Nunito, system-ui, sans-serif" font-weight="900" font-size="26" fill="#e0483e">!</text>`);
+  if (fm === 'slavi' || fm === 'happy') [[cx - hw * 1.55, cy - hh * .1, 7], [cx + hw * 1.6, cy - hh * .35, 9], [cx + hw * 1.4, cy + hh * .8, 5], [cx - hw * 1.45, cy + hh * .95, 6]].forEach(([x, y, r]) => o.push(`<path d="M${f1(x)},${f1(y - r)} Q${f1(x)},${f1(y)} ${f1(x + r)},${f1(y)} Q${f1(x)},${f1(y)} ${f1(x)},${f1(y + r)} Q${f1(x)},${f1(y)} ${f1(x - r)},${f1(y)} Q${f1(x)},${f1(y)} ${f1(x)},${f1(y - r)} Z" fill="${AV_GOLD}"/>`));
   return o.join('');
+}
+/* rekviziti: bučice, ogledalce, iskrica, šipka (šipka stoji na podu) */
+function avProps(f, fid) {
+  const o = [], P = f.props;
+  if (P.includes('db')) [-1, 1].forEach(s => { const h = avArm(f, s)[2]; o.push(`<g filter="url(#${fid})"><rect x="${f1(h[0] - 12)}" y="${f1(h[1] - 2)}" width="24" height="4" rx="2" fill="#5b616b"/><rect x="${f1(h[0] - 15)}" y="${f1(h[1] - 8)}" width="6" height="16" rx="2" fill="#2a2f36"/><rect x="${f1(h[0] + 9)}" y="${f1(h[1] - 8)}" width="6" height="16" rx="2" fill="#2a2f36"/></g>`); });
+  if (P.includes('mirror')) { const h = avArm(f, -1)[2]; o.push(`<g filter="url(#${fid})"><rect x="${f1(h[0] - 2.2)}" y="${f1(h[1] - 16)}" width="4.4" height="16" rx="2" fill="#7a4b2a"/><circle cx="${f1(h[0])}" cy="${f1(h[1] - 27)}" r="13" fill="${AV_GOLD}"/><circle cx="${f1(h[0])}" cy="${f1(h[1] - 27)}" r="10" fill="#cfe9f2"/><path d="M${f1(h[0] - 5)},${f1(h[1] - 30)} L${f1(h[0] + 1)},${f1(h[1] - 36)}" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></g>`);
+    if (P.includes('spark')) o.push(`<path d="M${f1(h[0] + 16)},${f1(h[1] - 50)} l3,7 7,3 -7,3 -3,7 -3,-7 -7,-3 7,-3 Z" fill="${AV_GOLD}"/>`); }
+  return o.join('');
+}
+function avBar(fid) {
+  return `<g filter="url(#${fid})"><rect x="12" y="259" width="176" height="6" rx="3" fill="#8d939c"/><rect x="18" y="232" width="14" height="60" rx="4" fill="#e0483e"/><rect x="34" y="240" width="9" height="44" rx="3" fill="#2c6fb7"/><rect x="168" y="232" width="14" height="60" rx="4" fill="#e0483e"/><rect x="157" y="240" width="9" height="44" rx="3" fill="#2c6fb7"/></g>`;
 }
 function avLayers(f) {
   const o = f.out, L = [];
   const hb = avHairB(f); if (hb) L.push(['kosa_iza', [['path', hb, 'hair']]]);
   for (const s of [-1, 1]) {
-    const x = 100 + s * f.lx, h = [x, f.yh + 6], k = [x + s, f.yk], a = [x + s * .5, f.ya - 4];
+    const x = 100 + s * f.lx, h = [x, f.yh + 6 + f.dy], k = [x + s * (1 + f.sq * 9), f.yk + f.dy * .45], a = [x + s * .5, f.ya - 4];
     L.push(['noga', [['seg', [h, k, f.lt], 'skin'], ['seg', [k, a, f.lc], 'skin'], ['ell', [k[0] + s * f.lc * .18, k[1] + (a[1] - k[1]) * .3, f.lc * .62, f.lc * 1.3], 'skin']]]);
     if (f.g === 'f') { const mid = [k[0] + (a[0] - k[0]) * .45, k[1] + (a[1] - k[1]) * .45]; L.push(['tajice', [['seg', [h, k, f.lt + .6], 'bot'], ['seg', [k, mid, f.lc * 1.18], 'bot']]]); }
     L.push(['tenisica', [['ell', [a[0] + s * 2, a[1] + 3, f.lc, f.lc * .55], 'shoe'], ['rect', [a[0] + s * 2 - f.lc, a[1] + 4.5, f.lc * 2, f.lc * .32], 'sole']]]);
@@ -3077,8 +3098,8 @@ function avLayers(f) {
   if (o.belt) L.push(['pojas', [['rect', [100 - f.wh - 2.5, f.yw - 3, (f.wh + 2.5) * 2, 10 * f.u], 'belt'], ['rect', [100 - 5.5 * f.u, f.yw - 4, 11 * f.u, 12 * f.u], 'buckle']]]);
   for (const s of [-1, 1]) {
     const [s0, e, h] = avArm(f, s), sh = [['circ', [s0[0], s0[1] - f.at * .05, f.at * .62], 'skin'], ['seg', [s0, e, f.at], 'skin'], ['seg', [e, h, f.at * .86], 'skin']];
-    if (f.pose === 'flex') sh.push(['ell', [(s0[0] + e[0]) / 2, (s0[1] + e[1]) / 2 - f.at * .3, f.at * .66, f.at * (.55 + .3 * f.mA)], 'skin']);
-    else sh.push(['ell', [s0[0] + (e[0] - s0[0]) * .5 + s * f.at * .12, s0[1] + (e[1] - s0[1]) * .42, f.at * (.52 + .12 * f.mA), f.at * .72], 'skin']);
+    { const A = s < 0 ? f.aL : f.aR, rr = Math.PI / 180, bend = Math.abs(A[1] - A[0]) > 70, off = f.at * (bend ? .3 : .12), nx = s * Math.cos(A[0] * rr), ny = -Math.sin(A[0] * rr);
+      sh.push(['ell', [(s0[0] + e[0]) / 2 + nx * off, (s0[1] + e[1]) / 2 + ny * off, bend ? f.at * .66 : f.at * (.52 + .12 * f.mA), bend ? f.at * (.55 + .3 * f.mA) : f.at * .72], 'skin']); }
     sh.push(['ell', [h[0], h[1] + f.at * .05, f.at * .56, f.at * .62], o.glove ? 'glove' : 'skin']);
     sh.push(['circ', [h[0] - s * f.at * .42, h[1] - f.at * .12, f.at * .24], o.glove ? 'glove' : 'skin']);
     L.push(['ruka', sh]);
@@ -3108,8 +3129,10 @@ function avSvg(o, w, cls) {
   const f = avFig(o), O = f.out, id = 'av' + (++avN);
   const C = {skin: f.skinC, hair: f.hairC, top: O.top_c, bot: O.bot_c, shoe: O.shoe, sole: O.sole, belt: O.belt || '#000000', buckle: O.belt === AV_GOLD ? AV_GOLD : '#c9c3bb', wrist: O.wrist || '#000000', glove: O.glove || f.skinC, band: O.band || '#000000'};
   const defs = [`<filter id="${id}o" filterUnits="userSpaceOnUse" x="-20" y="-20" width="240" height="360"><feMorphology in="SourceAlpha" operator="dilate" radius="1.7" result="d"/><feFlood flood-color="${AV_INK}"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`];
-  const out = []; const head0 = `<g transform="rotate(${f.tilt} 100 ${f1(f.yn)})">`;
+  const out = []; const head0 = `<g transform="translate(${f1(f.hx)} 0) rotate(${f1(f.tilt + f.ht)} 100 ${f1(f.yn)})">`; let inB = false;
   avLayers(f).forEach(([nm, sh], li) => {
+    const fix = nm === 'noga' || nm === 'tajice' || nm === 'tenisica';
+    if (!fix && !inB) { out.push(`<g transform="translate(${f1(f.shx)} ${f1(f.dy)})">`); inB = true; } else if (fix && inB) { out.push('</g>'); inB = false; }
     if (nm === 'GLAVA') { out.push(head0); return; } if (nm === 'KRAJ') { out.push('</g>'); return; } if (nm === 'FACE') { out.push(avFace(f)); return; }
     const inner = sh.map(([k, d, r]) => avShape(k, d, C[r]));
     if (nm === 'ruka' || nm === 'noga') sh.forEach(([k, d, r]) => { if (k !== 'seg') return; const [a, b, w] = d, ox = w * .33; inner.push(`<path d="M${f1(a[0] + ox)},${f1(a[1] + 1)} L${f1(b[0] + ox)},${f1(b[1])}" stroke="${avDk(C[r], .82)}" stroke-width="${f1(w * .34)}" stroke-linecap="round"/>`); });
@@ -3122,7 +3145,8 @@ function avSvg(o, w, cls) {
     out.push(`<g filter="url(#${id}o)">${inner.join('')}</g>`);
     if (nm === 'trup' && f.mT > .2) { const y = f.ysh + f.B * .02, c = avDk(f.skinC, .62); out.push(`<path d="M${f1(100 - f.nw - 2)},${f1(y)} Q${f1(100 - f.sw * .6)},${f1(y - 1)} ${f1(100 - f.sw + 4)},${f1(y + 4)} M${f1(100 + f.nw + 2)},${f1(y)} Q${f1(100 + f.sw * .6)},${f1(y - 1)} ${f1(100 + f.sw - 4)},${f1(y + 4)}" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`); }
   });
-  out.push(avExtras(f));
+  out.push(avExtras(f)); out.push(avProps(f, id + 'o')); if (inB) out.push('</g>');
+  if (f.props.includes('bar')) out.push(avBar(id + 'o'));
   const aura = O.aura ? `<radialGradient id="${id}a" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="${AV_GOLD}" stop-opacity=".55"/><stop offset=".6" stop-color="${AV_GOLD}" stop-opacity=".18"/><stop offset="1" stop-color="${AV_GOLD}" stop-opacity="0"/></radialGradient>` : '';
   return `<svg class="avs ${cls || ''}" viewBox="0 30 200 284" width="${w}" height="${Math.round(w * 1.42)}" role="img" aria-label="Avatar: ${esc(AV_MOODL[o.mood] || 'odmoran')}, razina ${o.lvl || 1}"><defs>${defs.join('')}${aura}</defs>${O.aura ? `<ellipse cx="100" cy="170" rx="98" ry="150" fill="url(#${id}a)"/>` : ''}<ellipse cx="100" cy="303" rx="${f1(52 + f.mm * 14)}" ry="6" fill="#000" opacity=".13"/>${out.join('')}</svg>`;
 }
@@ -3205,13 +3229,13 @@ function avMsgs(st) {
 }
 function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
-  const st = avState(myW(), p); const mood = S.avReact ? 'slavi' : st.mood;
-  if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(Object.assign({}, st, {mood}), 120, S.avReact ? 'hop' : '')}</button></div>`;
+  const st = avState(myW(), p); S.avSt = st; S.avW = S.avQuiet ? 120 : 104;
+  if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
   const M = avMsgs(st); const [k, t] = M[0];
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(Object.assign({}, st, {mood}), 104, S.avReact ? 'hop' : '')}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span>${p.av && p.av.hidOnce ? '' : '<button class="xs mut gskip" id="avhide">Sakrij</button>'}</div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;gap:8px"><span class="avk">${esc(k)}</span>${p.av && p.av.hidOnce ? '' : '<button class="xs mut gskip" id="avhide">Sakrij</button>'}</div><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
-  const tap = $('#avtap'); if (tap) tap.onclick = () => { S.avQuiet = true; S.avReact = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } clearTimeout(S.avT); S.avT = setTimeout(() => { S.avReact = false; const c2 = $('#avcard'); if (c2) { c2.outerHTML = avCard(); bindAv(); } }, 1600); };
+  const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { S.avQuiet = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } } AvAnim.tap($('#avtap')); }; }
   const h = $('#avhide'); if (h) h.onclick = async () => { const p = prof(); p.av = Object.assign(avLook(p), p.av || {}, {hide: true, hidOnce: true}); await saveProf(p); toast('Avatar je sad samo na tvom profilu. Vratiš ga u Postavkama › Avatar.'); render(); };
   const e = $('#avedit'); if (e) e.onclick = () => avatarModal();
 }
@@ -3235,9 +3259,61 @@ function avatarModal(back) {
     b.querySelector('#av_back').onclick = () => back === 'me' ? myProfileModal() : settingsModal();
   });
 }
-/* dodir na lik u profilu: kratko slavlje */
-function avPop(el, st, w) { el.innerHTML = avSvg(Object.assign({}, st, {mood: 'slavi'}), w, 'hop'); clearTimeout(el._t); el._t = setTimeout(() => { el.innerHTML = avSvg(st, w); }, 1600); }
-
+/* animacije lika: ključne poze s glatkim prijelazima, ~15 sličica u sekundi; svaka traje 3–6 s */
+const AV_RM = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const avK = (...a) => a;
+const AV_ANIMS = (() => {
+  const F = {aL: [80, 150], aR: [80, 150], dy: -3, face: 'happy'}, F2 = {aL: [70, 136], aR: [70, 136], dy: -3, face: 'happy'};
+  const Db = {props: ['db']}, Up = {aL: [6, 165], aR: [6, 165], props: ['db']};
+  const B = {props: ['bar']}, C = {props: ['bar'], sq: 1, dy: 13, aL: [2, 0], aR: [2, 0], face: 'strain', sh: 1.6}, C2 = Object.assign({}, C, {dy: 10}), Sh = {props: ['bar'], aL: [30, 100], aR: [30, 100], dy: -3, face: 'meh'};
+  const M1 = {aL: [60, 150], props: ['mirror'], lk: -1, hx: -3, ht: -6}, M2 = Object.assign({}, M1, {face: 'wink', props: ['mirror', 'spark']}), M3 = Object.assign({}, M2, {face: 'happy', aR: [40, -60]});
+  const O = {aL: [90, 92], aR: [90, 92]}, Q = {aL: [90, 92], aR: [90, 92], sq: 1, dy: 16};
+  const W1 = {aR: [130, 148], face: 'happy'}, W2 = {aR: [130, 192], face: 'happy'};
+  const R1 = {aR: [80, 150], lk: 1, hx: 3, ht: 6, face: 'happy'}, R2 = Object.assign({}, R1, {aR: [70, 136]});
+  const S1 = {aL: [125, 150], aR: [125, 150], dy: -5, face: 'yawn'}, H = {aL: [40, -60], aR: [40, -60], face: 'wince', dy: 2};
+  return {
+    flex: [[0, {}], [.6, F], [1.3, F2], [1.8, F], [2.3, F2], [2.8, F], [3.5, F], [4.1, {}]],
+    curls: [[0, Db], [.5, Db], [1.1, Up], [1.7, Db], [2.3, Up], [2.9, Db], [3.5, Up], [4.1, Db], [4.4, {props: ['db'], face: 'happy'}], [5.1, {props: ['db'], face: 'happy'}], [5.4, {}]],
+    heavy: [[0, B], [.9, Object.assign({}, C, {face: null, sh: 0})], [1.3, C], [2.0, C2], [2.6, C], [3.2, C2], [3.8, C], [4.4, {props: ['bar'], face: 'meh'}], [4.9, Sh], [5.9, Sh], [6.4, B], [6.6, {}]],
+    mirror: [[0, {}], [.7, M1], [1.5, M2], [2.4, M2], [2.9, M3], [4.0, M3], [4.6, {}]],
+    squats: [[0, {}], [.6, O], [1.3, Q], [2.0, O], [2.7, Q], [3.4, O], [4.1, Q], [4.8, O], [5.3, Object.assign({}, O, {face: 'happy'})], [5.9, {face: 'happy'}], [6.3, {}]],
+    wave: [[0, {}], [.5, W1], [.85, W2], [1.2, W1], [1.55, W2], [1.9, W1], [2.25, W2], [2.6, W1], [3.2, {}]],
+    look: [[0, {}], [.7, {lk: -1, hx: -3, ht: -4}], [1.7, {lk: -1, hx: -3, ht: -4}], [2.3, {lk: 1, hx: 3, ht: 4}], [3.3, {lk: 1, hx: 3, ht: 4}], [3.9, {}]],
+    stretch: [[0, {}], [1.0, S1], [2.4, S1], [3.4, {}]],
+    flexOne: [[0, {}], [.7, R1], [1.3, R2], [1.8, R1], [2.3, R2], [2.8, R1], [3.4, R1], [4.0, {}]],
+    wake: [[0, {}], [.15, {face: 'startle', dy: -8}], [.5, {face: 'startle'}], [1.8, {face: 'startle'}], [2.3, {face: 'yawn', aL: [125, 150], aR: [125, 150]}], [3.4, {face: 'yawn', aL: [125, 150], aR: [125, 150]}], [4.2, {}]],
+    yawn: [[0, {}], [.6, {face: 'yawn', ht: -4}], [2.2, {face: 'yawn', ht: -4}], [2.8, {}]],
+    backache: [[0, {}], [.7, H], [1.4, Object.assign({}, H, {ht: -5})], [2.1, Object.assign({}, H, {ht: 5})], [2.8, H], [3.4, H], [4.0, {}]]
+  };
+})();
+const AvAnim = {
+  play(el, name) {
+    if (!el || !el._st || el._an || !AV_ANIMS[name]) return; const st = el._st, w = el._w;
+    const A0 = 8 + 10 * st.mA, N = {aL: [A0, 5], aR: [A0, 5], dy: 0, sq: 0, hx: 0, ht: 0, lk: 0, sh: 0, face: null, props: []};
+    const K = AV_ANIMS[name].map(([t, p]) => [t, Object.assign({}, N, p)]), T = K[K.length - 1][0];
+    const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    const at = t => { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const [t0, a] = K[i], [t1, b] = K[i + 1], p = ease(Math.min(1, Math.max(0, (t - t0) / ((t1 - t0) || 1)))); const o = {};
+      for (const k in N) { const x = a[k], y = b[k]; o[k] = k === 'aL' || k === 'aR' ? x.map((v, j) => v + (y[j] - v) * p) : typeof x === 'number' ? x + (y - x) * p : x; } return o; };
+    const draw = o => { el.innerHTML = avSvg(Object.assign({}, st, o, {shx: o.sh ? (Math.random() * 2 - 1) * o.sh : 0}), w, 'anim'); };
+    if (AV_RM()) { const mid = K[Math.floor(K.length / 2)][1]; draw(Object.assign({}, mid, {sh: 0})); el._an = setTimeout(() => { el._an = null; el.innerHTML = avSvg(st, w); }, 2000); return; }
+    const t0 = performance.now(); let last = 0;
+    const step = now => { if (!el.isConnected) { el._an = null; return; } const t = (now - t0) / 1000; if (t >= T) { el._an = null; el.innerHTML = avSvg(st, w); return; } if (now - last >= 66) { last = now; draw(at(t)); } el._an = requestAnimationFrame(step); };
+    el._an = requestAnimationFrame(step);
+  },
+  tap(el) {
+    const st = el && el._st; if (!st || el._an) return; let n;
+    if (st.mood === 'pospan') n = 'wake'; else if (st.mood === 'slavi') n = 'flex'; else if (st.mood === 'umoran' && Math.random() < .5) n = 'backache';
+    else { const L = ['flex', 'curls', 'heavy', 'mirror', 'squats', 'wave'].filter(x => x !== el._last); n = L[Math.floor(Math.random() * L.length)]; }
+    el._last = n; el._next = Date.now() + 15000; this.play(el, n);
+  },
+  idle(el) { const L = el._st.mood === 'pospan' ? ['yawn'] : ['look', 'stretch', 'flexOne', 'mirror', 'look', 'wave']; this.play(el, L[Math.floor(Math.random() * L.length)]); },
+  bind(el, st, w) { if (!el || !st) return; el._st = st; el._w = w; el._next = Date.now() + 7000 + Math.random() * 8000; }
+};
+/* sam od sebe: svakih 12–20 s jedna kratka radnja, samo dok je lik vidljiv */
+setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document.querySelector('#mod .sheet');
+  document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
+}, 1000);
+function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -3334,7 +3410,7 @@ function teamModal(kind) {
 function teamPointsModal() {
   const r = (a, b, c) => `<div class="mrow" style="align-items:center;gap:12px"><span style="flex:1"><b>${a}</b><div class="xs mut">${c}</div></span><b style="color:var(--acct);font-size:18px">${b}</b></div>`;
   modal('Bodovi', `<p class="sm mut" style="margin-top:0">Isto za sve. Tjedni poredak svaki ponedjeljak kreće od nule, mjesečni prvog u mjesecu.</p>${r('Odrađen trening', '+10', 'Najviše jedan trening dnevno')}${r('Radna serija', '+1', 'Najviše 30 po treningu; zagrijavanje se ne broji')}${r('Dan dnevnog izazova', '+5', 'Ako ga imaš uključenog')}${r('Novi rekord', '+5', 'Tek nakon prva 3 tjedna treniranja, da prvi upisani rezultati ne donose bodove')}
-  <div class="card" style="margin-top:12px"><b>Nagrade</b><div class="sm" style="margin-top:4px">Pobjednik tjedna dobije značku tjedna, a na kraju mjeseca dijele se značke mjeseca.</div></div><div class="card" style="background:var(--accs)"><div class="sm" style="color:var(--acct);font-weight:700">Bodovi ne ovise o težinama, pa se početnik i iskusni mogu ravnopravno natjecati.</div></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal(); b.querySelector('#tmavt').onclick = e => avPop(e.currentTarget, MAV, 84); });
+  <div class="card" style="margin-top:12px"><b>Nagrade</b><div class="sm" style="margin-top:4px">Pobjednik tjedna dobije značku tjedna, a na kraju mjeseca dijele se značke mjeseca.</div></div><div class="card" style="background:var(--accs)"><div class="sm" style="color:var(--acct);font-weight:700">Bodovi ne ovise o težinama, pa se početnik i iskusni mogu ravnopravno natjecati.</div></div><button class="btn w" id="tmbk">Natrag</button>`, b => b.querySelector('#tmbk').onclick = () => teamModal());
 }
 function teamMemberModal(uid) {
   const m = (Team.data || []).find(x => x.uid === uid); if (!m) return;
@@ -3348,7 +3424,7 @@ function teamMemberModal(uid) {
   ${w ? `<div class="card"><b>Ovaj tjedan</b>${[[plural(w.trDays, 'dan treninga', 'dana treninga', 'dana treninga'), 10 * w.trDays], [plural(w.sets, 'radna serija', 'radne serije', 'radnih serija'), w.setPts], [plural(w.pr, 'novi rekord', 'nova rekorda', 'novih rekorda'), w.prPts], [plural(w.ch, 'dan izazova', 'dana izazova', 'dana izazova'), 5 * w.ch]].map(([a, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>${a}</span><b>+${b}</b></div>`).join('')}</div>` : ''}
   ${prs.length ? `<div class="card"><b>Najbolje serije</b>${prs.map(([ex, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px;flex-wrap:nowrap;gap:10px"><span>${esc(tmEx(ex))}</span><b style="white-space:nowrap">${esc(prTxt(ex, b.s.w, b.s.r, S.pid))}</b></div>`).join('')}</div>` : ''}
   <div class="card"><b>Treninzi</b>${wl.length ? wl.map((x, i) => `<details class="twk"${i === 0 ? ' open' : ''}><summary><b>${esc(x.name || 'Trening')}</b><span class="xs mut">${relDay(x.start)}${x.end ? ' · ' + Math.round((x.end - x.start) / 60000) + ' min' : ''} · ${plural((x.entries || []).reduce((n, en) => n + (en.sets || []).filter(working).length, 0), 'serija', 'serije', 'serija')}</span></summary>${(x.entries || []).map(en => `<div class="row sm" style="justify-content:space-between;gap:10px;flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><span>${esc(tmEx(en.ex))}</span><span class="mut" style="text-align:right;font-weight:700">${(en.sets || []).filter(working).map(s => esc(isTime(en.ex) ? (s.r || 0) + ' s' : (s.w > 0 ? String(s.w).replace('.', ',') + '×' : '') + (s.r || 0)) + (s.pr ? ' <b class="prb">PR</b>' : '')).join(' · ')}</span></div>`).join('')}</details>`).join('') : '<p class="sm mut">Još nema treninga.</p>'}
-  <p class="xs mut" style="margin:8px 0 0">Tim vidi treninge, rekorde i bodove. Vaga i osnovni podaci ostaju privatni.</p></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal(); b.querySelector('#tmavt').onclick = e => avPop(e.currentTarget, MAV, 84); });
+  <p class="xs mut" style="margin:8px 0 0">Tim vidi treninge, rekorde i bodove. Vaga i osnovni podaci ostaju privatni.</p></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal(); const te = b.querySelector('#tmavt'); AvAnim.bind(te, MAV, 84); te.onclick = () => AvAnim.tap(te); });
 }
 async function teamShareLink() {
   try { const c = await Team.rpc('team_link'); const url = APP_URL + '?t=' + c; const txt = 'Pridruži mi se u timu „' + Team.st.team.name + '” u Spotteru: ' + url;
@@ -3432,8 +3508,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18n';
+const WN_VER = '2026-12-18o';
 const WHATS_NEW = [
+  ['2026-12-18o', 'Avatar je oživio: dodirni ga pa napinje mišiće, radi pregibe s bučicama, čučnjeve, pokušava dići preteški uteg, divi se sebi u ogledalu ili maše. Sam od sebe se protegne, pogleda okolo ili zijevne kad je pospan'],
   ['2026-12-18k', 'Novo: tvoj avatar! Raste s treninzima (mišići po skupinama, odjeća po razini), raspoloženje prati oporavak, a na početnoj ti govori zanimljivosti, pohvale i malo te zeza kad ne treniraš. Dodirni ga. Izgled i zezancija: Postavke › Avatar. Može se sakriti s početne'],
   ['2026-12-18j', 'Gotovi planovi provjereni prema znanstvenim smjernicama: dodane serije za bočno rame i listove u planovima za masu. Dodirni „?” uz Gotove planove za objašnjenje izvora'],
   ['2026-12-18i', 'Nova ikona (bučica), pregledniji izbornik + i početna na malim ekranima, kompaktan prikaz novih razina nakon treninga. Serija na vježbi s utegom sad traži upisanu težinu'],
