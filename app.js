@@ -79,6 +79,10 @@ const myR = () => { const t = dstr(new Date()); return S.routines.filter(r => !r
 const canEditR = r => !!r && Cloud.isMine('routines', r.id, r);
 const imgOf = id => EX[id] && EX[id].img ? 'img/' + id + '_' : null;
 const isTime = id => EX[id] && EX[id].eq === 'time';
+/* vježbe na vrijeme s utegom (npr. nošenje kofera): kile se spremaju u s.kg, pa ne ulaze u volumen kao kile × sekunde */
+const isTW = id => !!(EX[id] && EX[id].tw);
+const tTxt = s => (s.r || 0) + ' s' + (num(s.kg) > 0 ? ' · ' + fmt(num(s.kg)) + ' kg' : '');
+const lastKg = (ex, pid) => { const h = (S.workouts || []).filter(w => w.profile === (pid || S.pid)).sort((a, b) => b.start - a.start); for (const w of h) for (const e of w.entries || []) if (e.ex === ex) { const s = (e.sets || []).find(x => num(x.kg) > 0); if (s) return num(s.kg); } return ''; };
 const inc = (id, pid) => { const q = EX[id] ? EX[id].eq : 'bb'; if (q === 'bw' || q === 'time') return 0; const pp = prof(pid || S.pid) || {}; const sm = pp.smallStep; if ((q === 'cable' || q === 'machine') && unitOf(id, pid) === 'kg') { const g = (pp.gyms || []).find(x => x.id === pp.gym); if (g && g.cable) return g.cable; } if (unitOf(id, pid) === 'lb') return (sm ? 2.5 : 5) * LB; return q === 'db' ? (sm ? 1 : 2) : (sm ? 1.25 : 2.5); };
 const LB = 0.45359237;
 const unitOf = (ex, pid) => { const p = prof(pid || S.pid) || {}; const o = (p.exUnit || {})[ex]; if (o) return o; if (EX[ex] && EX[ex].eq === 'db') { const g = (p.gyms || []).find(x => x.id === p.gym); if (g && (g.db || []).length) return g.dbUnit; } return p.unit === 'lb' ? 'lb' : p.dbLb && EX[ex] && EX[ex].eq === 'db' ? 'lb' : 'kg'; };
@@ -336,7 +340,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18zd';
+const APP_VERSION = '2026-12-18ze';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -612,7 +616,7 @@ function bfAll() {
   saveDraft(); render(); toast('Sve označeno. Ispravi kile i ponavljanja gdje je bilo drugačije, pa Spremi.');
 }
 function discardActive() { const ed = S.active && S.active.editing; const A0 = S.active; if (A0 && !ed && !A0.backfill && (Date.now() - A0.start > 5 * 60000 || (A0.entries || []).some(e => (e.sets || []).some(x => x.done)))) { const p = prof(); if (p) { p.discN = (p.discN || 0) + 1; saveProf(p); } } S.active = null; stopTimer(); if (!ed) clearDraft(); render(); }
-function prevLine(ex, pid) { const h = histFor(ex, S.active.id, true, pid)[0]; if (!h) return ''; const ws = h.e.sets.filter(working); return ws.map(s => isTime(ex) ? s.r + ' s' : (s.w ? wx(ex, s.w, pid) + '×' : '') + s.r).join(' · '); }
+function prevLine(ex, pid) { const h = histFor(ex, S.active.id, true, pid)[0]; if (!h) return ''; const ws = h.e.sets.filter(working); return ws.map(s => isTime(ex) ? tTxt(s) : (s.w ? wx(ex, s.w, pid) + '×' : '') + s.r).join(' · '); }
 const SETS = (e, who) => who === 'b' ? e.sets2 : e.sets;
 const PIDW = who => who === 'b' ? S.active.partner : S.active.profile;
 const pname = pid => { const p = S.profiles.find(x => x.id === pid); return p ? p.name : ''; };
@@ -623,8 +627,8 @@ function setTable(e, i, who) {
   let wi = 0;
   const curJ = A.editing ? -1 : SETS(e, who).findIndex(o => !o.done);
   const rows = SETS(e, who).map((s, j) => { const lab = s.t === 'w' ? 'W' : s.t === 'f' ? 'F' : s.t === 'd' ? 'D' : String(++wi); const pv = s.t === 'w' ? null : prev[wi - 1 + (s.t === 'f' ? 1 : 0)] || prev[prev.length - 1]; const k = `${who}.${i}.${j}`;
-    return `<tr class="${s.done ? 'dn' : j === curJ ? 'cur' : ''}${s.t === 'f' ? ' fl' : ''}"><td><button class="st ${s.t}" data-ty="${k}" aria-label="Vrsta serije">${lab}</button></td><td class="prev">${pv ? (isTime(e.ex) ? pv.r + ' s' : (pv.w ? wx(e.ex, pv.w, pid) + '×' : '') + pv.r) : '–'}</td>
-    <td>${isTime(e.ex) ? (s.done || A.editing ? '' : `<button class="btn sm swb" data-sw="${k}" aria-label="Štoperica">▶</button>`) : `<input data-w="${k}" inputmode="decimal" value="${esc(toU(e.ex, s.w, pid) ?? '')}" placeholder="${x.eq === 'bw' ? '+' + unitOf(e.ex, pid) : unitOf(e.ex, pid)}">`}</td>
+    return `<tr class="${s.done ? 'dn' : j === curJ ? 'cur' : ''}${s.t === 'f' ? ' fl' : ''}"><td><button class="st ${s.t}" data-ty="${k}" aria-label="Vrsta serije">${lab}</button></td><td class="prev">${pv ? (isTime(e.ex) ? tTxt(pv) : (pv.w ? wx(e.ex, pv.w, pid) + '×' : '') + pv.r) : '–'}</td>
+    <td>${isTW(e.ex) ? `<input data-kg="${k}" inputmode="decimal" value="${esc(s.kg ?? '')}" placeholder="${esc(lastKg(e.ex, pid) || 'kg')}" aria-label="Kile">` : isTime(e.ex) ? (s.done || A.editing ? '' : `<button class="btn sm swb" data-sw="${k}" aria-label="Štoperica">▶</button>`) : `<input data-w="${k}" inputmode="decimal" value="${esc(toU(e.ex, s.w, pid) ?? '')}" placeholder="${x.eq === 'bw' ? '+' + unitOf(e.ex, pid) : unitOf(e.ex, pid)}">`}</td>
     <td><input data-r="${k}" inputmode="numeric" value="${esc(s.r ?? '')}" placeholder="${esc(s.t === 'w' ? (s.pr0 || '') : s.t === 'f' ? 'max' : (sg ? sg.r : it.rmin || ''))}"></td><td><button class="ck" data-ck="${k}" aria-label="Gotovo">✓</button>${s.done && s.rpe ? `<i class="rdot r${s.rpe} tdot" title="${RPE_L[s.rpe]}"></i>` : ''}${s.pr ? '<span class="pr-mark">REKORD</span>' : ''}</td></tr>${s.t === 'f' && !s.done ? `<tr class="flnote"><td colspan="5">DO OTKAZA: radi dok više ne možeš s dobrom tehnikom, pa upiši težinu i koliko si ponavljanja stvarno napravio</td></tr>` : ''}`; }).join('');
   const p = S.profiles.find(y => y.id === pid) || {};
   const head = A.partner ? `<div class="row" style="padding:6px 12px 0"><span class="dot" style="background:${esc(p.color || 'var(--acc)')}"></span><b class="sm">${esc(p.name || '')}</b>${sg ? `<span class="xs sug" style="margin-left:auto">${esc(sg.txt)}</span>` : ''}</div>` : '';
@@ -643,14 +647,14 @@ function grpDone(i) { const [a, b] = grpOf(i); for (let k = a; k <= b; k++) if (
 function setGrpOpen(i, v) { const [a, b] = grpOf(i); for (let k = a; k <= b; k++) S.active.entries[k].open = v; }
 function openNextFrom(i) { const E = S.active.entries; const [, b] = grpOf(i); let k = E.findIndex((e, n) => n > b && !entryDone(e)); if (k < 0) k = E.findIndex(e => !entryDone(e)); if (k < 0) return -1; setGrpOpen(k, true); return grpOf(k)[0]; }
 function initOpen(A) { if (A.openInit) return; A.openInit = true; if (A.editing) { A.entries.forEach(e => e.open = true); return; } A.entries.forEach(e => e.open = false); const k = A.entries.findIndex(e => !entryDone(e)); if (k >= 0) setGrpOpen(k, true); }
-function doneSummary(e) { const ws = e.sets.filter(s => s.done && s.t !== 'w'); if (!ws.length) return ''; return ws.map(s => isTime(e.ex) ? s.r + ' s' : (s.w ? wx(e.ex, s.w, S.active.profile) + '×' : '') + s.r).join(', '); }
+function doneSummary(e) { const ws = e.sets.filter(s => s.done && s.t !== 'w'); if (!ws.length) return ''; return ws.map(s => isTime(e.ex) ? tTxt(s) : (s.w ? wx(e.ex, s.w, S.active.profile) + '×' : '') + s.r).join(', '); }
 function tableView(A) { if (A.editing) return false; const v = A.view || ls.get('tl_view', null); return v ? v === 'tab' : !!A.partner; }
 function cellVal(e, s, who) {
   const it = e.item || {}; const pid = PIDW(who);
   let r = s.r; if (r === '' || r == null) { if (s.t === 'w') r = s.pr0 || ''; else if (s.t === 'f') r = ''; else { const sg = suggest(e.ex, it, pid); r = sg ? sg.r : it.rmin || ''; } }
   return {w: s.w, r};
 }
-function cellTxt(e, v, who) { const pid = PIDW(who); if (isTime(e.ex)) return (v.r || '?') + ' s'; return (num(v.w) > 0 ? wx(e.ex, v.w, pid) + '×' : (EX[e.ex] && EX[e.ex].eq === 'bw' ? '' : '?×')) + (v.r === '' || v.r == null ? '?' : v.r); }
+function cellTxt(e, v, who) { const pid = PIDW(who); if (isTime(e.ex)) return (v.r || '?') + ' s' + (num(v.kg) > 0 ? ' · ' + fmt(num(v.kg)) + ' kg' : ''); return (num(v.w) > 0 ? wx(e.ex, v.w, pid) + '×' : (EX[e.ex] && EX[e.ex].eq === 'bw' ? '' : '?×')) + (v.r === '' || v.r == null ? '?' : v.r); }
 function pairCard(ga) {
   const A = S.active; const [a, b] = grpOf(ga); const idxs = []; for (let k = a; k <= b; k++) idxs.push(k);
   const wd = k => allSetsOf(A.entries[k]).filter(o => o.t !== 'w' && o.done).length;
@@ -667,7 +671,7 @@ function pairCard(ga) {
   const turn = whos.filter(left).sort((p, q) => wdn(p) - wdn(q) || (p === 'a' ? -1 : 1))[0] || null;
   const rows = []; for (let j = 0; j < rowsN; j++) {
     const s0 = SETS(e, 'a')[j] || SETS(e, whos[whos.length - 1])[j]; const lab = s0.t === 'w' ? 'W' : s0.t === 'f' ? 'F' : String(++wi);
-    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r} : v, w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
+    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r, kg: s.kg} : Object.assign({}, v, {kg: s.kg}), w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
   }
   const names = whos.length > 1 ? `<div class="prow hd"><span class="pl"></span>${whos.map(w => { const p = prof(PIDW(w)) || {}; return `<span class="pn${w === turn ? ' turn' : ''}" style="--pc:${esc(p.color || 'var(--acc)')}"><i style="background:${esc(p.color || 'var(--acc)')}"></i>${esc(p.name || '')}${w === turn ? '<em>na redu</em>' : ''}</span>`; }).join('')}</div>` : '';
   let go = ''; if (turn) { const tj = SETS(e, turn).findIndex(o => !o.done); const tp = prof(PIDW(turn)) || {}; const so = SETS(e, turn)[tj]; const n = so.t === 'w' ? 'zagrijavanje' : 'serija ' + SETS(e, turn).slice(0, tj + 1).filter(z => z.t !== 'w').length; const tc = tp.color || 'var(--acc)';
@@ -722,13 +726,13 @@ function cellEditor(key) {
   const prevW = ss.slice(0, j).reverse().find(o => num(o.w) > 0 && o.t !== 'w'); let w = num(s.w) || (prevW ? num(prevW.w) : 0) || (s.t === 'w' ? 0 : 20), r = num(v.r) || (s.t === 'f' ? num(cellVal(e, Object.assign({}, s, {t: 'n'}), who).r) || 10 : 10);
   const u = unitOf(e.ex, pid);
   const body = () => `<div class="seg" style="margin:-4px 0 10px" role="group" aria-label="Vrsta serije">${[['w', 'Zagrij.', 'Zagrijavanje'], ['n', 'Radna', 'Radna serija'], ['f', 'Otkaz', 'Do otkaza'], ['d', 'Drop', 'Drop serija']].map(([k, l, al]) => `<button data-sty="${k}" aria-label="${al}" class="${(s.t || 'n') === k ? 'on' : ''}" aria-pressed="${(s.t || 'n') === k}">${l}</button>`).join('')}</div><p class="sm mut" style="margin-top:0">${esc(pname(pid))} · ${s.t === 'w' ? 'zagrijavanje' : s.t === 'd' ? 'drop serija: lakša kila odmah nakon prethodne' : s.t === 'f' ? 'serija do otkaza: upiši koliko si stvarno napravio' : 'serija ' + (j + 1)}</p>
-  ${hasW ? `<div class="stp"><button class="btn" data-d="w:-1">−</button><div><b>${fmt(toU(e.ex, w, pid))}</b><span class="xs mut"> ${u}</span></div><button class="btn" data-d="w:1">+</button></div>` : ''}
+  ${isTW(e.ex) ? `<label class="xs mut">Uteg (kg)</label><input class="in" id="ckg" inputmode="decimal" value="${esc(s.kg || lastKg(e.ex, pid) || '')}" style="margin-bottom:10px">` : ''}${hasW ? `<div class="stp"><button class="btn" data-d="w:-1">−</button><div><b>${fmt(toU(e.ex, w, pid))}</b><span class="xs mut"> ${u}</span></div><button class="btn" data-d="w:1">+</button></div>` : ''}
   <div class="stp"><button class="btn" data-d="r:-1">−</button><div><b>${r}</b><span class="xs mut"> ${isTime(e.ex) ? 's' : 'pon.'}</span></div><button class="btn" data-d="r:1">+</button></div>
   <button class="btn p w" id="ced">✓ Odrađeno</button>${isTime(e.ex) ? '<div style="height:8px"></div><button class="btn w" id="cesw">▶ Štoperica</button>' : ''}<button class="btn w" id="cdel" style="margin-top:8px;color:var(--fail)">${ico('trash', 16)} Obriši ovu seriju</button>`;
   modal(exName(e.ex), body(), b => { const mount = () => {
     b.querySelectorAll('[data-sty]').forEach(x => x.onclick = () => { s.t = x.dataset.sty; saveDraft(); render(); $('#mb').innerHTML = body(); mount(); });
     b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { const [f, d] = x.dataset.d.split(':'); if (f === 'w') w = Math.max(0, Math.round((w + d * step) * 1000) / 1000); else r = Math.max(0, r + d * (isTime(e.ex) ? 5 : 1)); $('#mb').innerHTML = body(); mount(); });
-    b.querySelector('#ced').onclick = () => { closeModal(); if (hasW && s.t !== 'w') { for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w' && !(num(ss[k].w) > 0 && num(s.w) > 0 && ss[k].w !== s.w)) ss[k].w = w; s.w = w; if (j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e, +key.split('.')[1], who); } checkSet(key, {w: hasW ? w : s.w, r}); };
+    b.querySelector('#ced').onclick = () => { const kgi = b.querySelector('#ckg'); if (kgi) { const v = num(kgi.value); s.kg = v > 0 ? v : ''; } closeModal(); if (hasW && s.t !== 'w') { for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w' && !(num(ss[k].w) > 0 && num(s.w) > 0 && ss[k].w !== s.w)) ss[k].w = w; s.w = w; if (j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e, +key.split('.')[1], who); } checkSet(key, {w: hasW ? w : s.w, r}); };
     const sw = b.querySelector('#cesw'); if (sw) sw.onclick = () => { closeModal(); stopwatch(key, r); };
     b.querySelector('#cdel').onclick = () => { if (delSet(key)) closeModal(); }; }; mount(); });
 }
@@ -751,7 +755,7 @@ function focusBlock(e, i) {
   const A = S.active; const pid = A.profile; const it = e.item || {}; const x = EX[e.ex] || {eq: 'db'}; const ss = e.sets;
   const fj = A.fj && A.fj[i] != null && ss[A.fj[i]] ? A.fj[i] : ss.findIndex(o => !o.done);
   const chips = ss.map((o, j) => { const v = cellVal(e, o, 'a'); const lab = o.t === 'w' ? 'W' : o.t === 'f' ? 'F' : o.t === 'd' ? 'D' : String(ss.slice(0, j + 1).filter(z => z.t !== 'w' && z.t !== 'd').length);
-    return `<button class="schip${o.done ? ' dn' : ''}${S.justDone === `a.${i}.${j}` ? ' pop' : ''}${j === fj ? ' cur' : ''}${o.t === 'w' ? ' w' : o.t === 'f' ? ' f' : o.t === 'd' ? ' d' : ''}" data-fj="${i}:${j}">${o.done ? '✓ ' : lab + ' · '}${esc(cellTxt(e, o.done ? {w: o.w, r: o.r} : v, 'a'))}${o.pr ? ' <b class="prb">PR</b>' : ''}${o.done && o.rpe ? `<i class="rdot r${o.rpe}" aria-label="${RPE_L[o.rpe]}"></i>` : ''}</button>`; }).join('');
+    return `<button class="schip${o.done ? ' dn' : ''}${S.justDone === `a.${i}.${j}` ? ' pop' : ''}${j === fj ? ' cur' : ''}${o.t === 'w' ? ' w' : o.t === 'f' ? ' f' : o.t === 'd' ? ' d' : ''}" data-fj="${i}:${j}">${o.done ? '✓ ' : lab + ' · '}${esc(cellTxt(e, o.done ? {w: o.w, r: o.r, kg: o.kg} : Object.assign({}, v, {kg: o.kg}), 'a'))}${o.pr ? ' <b class="prb">PR</b>' : ''}${o.done && o.rpe ? `<i class="rdot r${o.rpe}" aria-label="${RPE_L[o.rpe]}"></i>` : ''}</button>`; }).join('');
   const lj = (() => { let q = -1; ss.forEach((o, j) => { if (o.done && o.t !== 'w') q = j; }); return q; })();
   const rbar = lj >= 0 && (fj < 0 || lj < fj) ? `<div class="frpe"><div class="frl">${esc(ss[lj].t === 'd' ? 'Drop set' : ss[lj].t === 'f' ? 'Serija do otkaza' : 'Serija ' + ss.slice(0, lj + 1).filter(z => z.t !== 'w' && z.t !== 'd').length)} ${ss[lj].t === 'd' ? 'gotov' : 'gotova'} · kako je išla?</div><div class="frb">${[1, 2, 3].map(v => `<button class="rb${v}${ss[lj].rpe === v ? ' on' : ''}" data-frpe="${i}:${lj}:${v}"><i class="rdot r${v}"></i>${RPE_L[v]}</button>`).join('')}</div></div>` : '';
   if (fj < 0) return `<div class="fblock">${rbar}<div class="fdone">✓ Sve serije su gotove</div><div class="schips">${chips}</div>${lj >= 0 && dropOk(e.ex) && !A.partner ? `<button class="btn sm dropb" data-drop="${i}:${lj}">+ Drop set</button>` : ''}</div>`;
@@ -763,7 +767,7 @@ function focusBlock(e, i) {
   const wVal = toU(e.ex, s.w, pid) ?? ''; const rPh = s.t === 'w' ? (s.pr0 || '') : s.t === 'f' ? 'max' : (sg ? sg.r : it.rmin || '');
   return `<div class="fblock">${rbar}<div class="row" style="flex-wrap:nowrap"><b style="flex:1">${title}</b><button class="tg${s.t === 'f' ? ' on f' : s.t === 'w' ? ' on w' : s.t === 'd' ? ' on d' : ''}" data-ty="${k}" aria-label="Vrsta serije">${s.t === 'w' ? 'Zagrij.' : s.t === 'f' ? 'Do otkaza' : s.t === 'd' ? 'Drop' : 'Radna'}</button></div>
   ${s.t === 'f' && !s.done ? '<p class="xs" style="color:var(--fail);margin:6px 0 0;font-weight:700">Radi dok više ne možeš s dobrom tehnikom, pa upiši koliko si stvarno napravio.</p>' : ''}
-  <div class="fsteps">${hasW ? `<div class="fcol"><span>${x.eq === 'bw' ? 'DODATNI UTEG' : 'TEŽINA'} · ${unitOf(e.ex, pid)}</span><div>${step('w', -1)}<input class="fin" data-w="${k}" inputmode="decimal" value="${esc(wVal)}" placeholder="${x.eq === 'bw' ? '0' : '–'}" aria-label="Težina">${step('w', 1)}</div></div>` : ''}
+  <div class="fsteps">${tm && isTW(e.ex) ? `<div class="fcol"><span>UTEG · kg</span><div><input class="fin" data-kg="${k}" inputmode="decimal" value="${esc(s.kg ?? '')}" placeholder="${esc(lastKg(e.ex, pid) || 'kg')}" aria-label="Kile"></div></div>` : ''}${hasW ? `<div class="fcol"><span>${x.eq === 'bw' ? 'DODATNI UTEG' : 'TEŽINA'} · ${unitOf(e.ex, pid)}</span><div>${step('w', -1)}<input class="fin" data-w="${k}" inputmode="decimal" value="${esc(wVal)}" placeholder="${x.eq === 'bw' ? '0' : '–'}" aria-label="Težina">${step('w', 1)}</div></div>` : ''}
   <div class="fcol"><span>${tm ? 'SEKUNDE' : 'PONAVLJANJA'}</span><div>${step('r', -1)}<input class="fin" data-r="${k}" inputmode="numeric" value="${esc(s.r ?? '')}" placeholder="${esc(rPh)}" aria-label="Ponavljanja">${step('r', 1)}</div></div></div>
   ${s.done ? `<button class="btn w" data-ck="${k}">Poništi ovu seriju</button>` : `${tm ? `<button class="btn w" data-sw="${k}" style="margin-bottom:8px">▶ Štoperica</button>` : ''}<button class="btn p w fgo" data-ck="${k}">✓ Serija gotova</button>`}
   <div class="schips">${chips}</div>${lj >= 0 && dropOk(e.ex) && !A.partner ? `<button class="btn sm dropb" data-drop="${i}:${lj}">+ Drop set nakon ove serije</button>` : ''}</div>`;
@@ -805,6 +809,7 @@ function bindActive() {
   if (A.editing) { const upd = () => { const d = $('#ed_d').value, t = $('#ed_t').value || '00:00', m = Math.max(1, parseInt($('#ed_m').value) || 60); if (!d) return; const st = pdate(d); const [hh, mm] = t.split(':').map(Number); st.setHours(hh || 0, mm || 0, 0, 0); A.start = st.getTime(); A.end = A.start + m * 60000; }; ['#ed_d', '#ed_t', '#ed_m'].forEach(q => $(q).onchange = upd); }
   $('#wdisc').onclick = () => confirmBox(A.editing ? 'Odustati?' : 'Odbaci trening?', A.editing ? 'Izmjene neće biti spremljene.' : 'Ništa iz ovog treninga neće biti spremljeno.', A.editing ? 'Odustani' : 'Odbaci', discardActive, true);
   $('#wadd').onclick = () => pickExercise(id => { A.entries.push(Object.assign(mkEntry(null, id), {open: true})); saveDraft(); render(); setTimeout(() => { const el = $('#ex' + (A.entries.length - 1)); if (el) el.scrollIntoView({behavior: 'smooth'}); }, 50); });
+  document.querySelectorAll('[data-kg]').forEach(x => x.onchange = () => { const [, , j, , ss] = idx(x.dataset.kg); const v = num(x.value); ss[j].kg = v > 0 ? v : ''; if (v > 0) for (let q = j + 1; q < ss.length; q++) if (!ss[q].done && !(num(ss[q].kg) > 0)) ss[q].kg = v; saveDraft(); });
   document.querySelectorAll('[data-w]').forEach(x => x.onchange = () => { const [e0, i, j, who, ss] = idx(x.dataset.w); { const nw = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); const er = limErr(e0.ex, nw, '', PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } } ss[j].w = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); if (ss[j].t !== 'w') for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w') { ss[k].w = ss[j].w; const el = document.querySelector(`[data-w="${who}.${i}.${k}"]`); if (el && el !== document.activeElement) el.value = toU(e0.ex, ss[j].w, PIDW(who)); } if (ss[j].t !== 'w' && j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e0, i, who); saveDraft(); });
   document.querySelectorAll('[data-r]').forEach(x => x.onchange = () => { const [e0, , j, who, ss] = idx(x.dataset.r); const er = limErr(e0.ex, '', num(x.value), PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } ss[j].r = num(x.value) ?? ''; saveDraft(); });
   bindSetLong(); document.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { if (x._long) { x._long = false; return; } const key = x.dataset.ty;
@@ -923,7 +928,7 @@ function entryMenu(i) {
     b.querySelector('#m5').onclick = () => { A.entries.splice(i, 1); closeModal(); saveDraft(); render(); };
   });
 }
-const toEntries = (A, who) => A.entries.map(e => e.cardio ? (who === 'a' && e.cardio.done && num(e.cardio.min) ? {ex: e.ex, sets: [], cardio: Object.fromEntries(Object.entries({min: num(e.cardio.min), km: num(e.cardio.km), int: e.cardio.int || 2}).filter(([, v]) => v != null && v !== ''))} : {ex: e.ex, sets: []}) : ({ex: e.ex, sets: (SETS(e, who) || []).filter(s => s.done || (A.backfill && num(s.r) != null)).map(s => { const o = {w: num(s.w) || 0, r: num(s.r) || 0, t: s.t}; if (s.pr) o.pr = true; return o; })})).filter(e => e.sets.length || e.cardio);
+const toEntries = (A, who) => A.entries.map(e => e.cardio ? (who === 'a' && e.cardio.done && num(e.cardio.min) ? {ex: e.ex, sets: [], cardio: Object.fromEntries(Object.entries({min: num(e.cardio.min), km: num(e.cardio.km), int: e.cardio.int || 2}).filter(([, v]) => v != null && v !== ''))} : {ex: e.ex, sets: []}) : ({ex: e.ex, sets: (SETS(e, who) || []).filter(s => s.done || (A.backfill && num(s.r) != null)).map(s => { const o = {w: num(s.w) || 0, r: num(s.r) || 0, t: s.t}; if (num(s.kg) > 0) o.kg = num(s.kg); if (s.pr) o.pr = true; return o; })})).filter(e => e.sets.length || e.cardio);
 async function finishWorkout() {
   Usage.hit('finish_workout'); setTimeout(() => Push.sync(), 3000);
   const A = S.active;
@@ -1103,7 +1108,7 @@ function renderHist() {
 function workoutDetail(w) {
   const d = new Date(w.start);
   modal(w.name, `<p class="sm mut">${d.toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · ${Math.round(((w.end || w.start) - w.start) / 60000)} min${kcalOn() && wKcal(w) ? ' · ' + fmtK(wKcal(w)) : ''}</p>
-  ${wodBox(w)}${(w.wod ? [] : w.entries).map(e => `<div class="card"><b>${esc(exName(e.ex))}</b><div class="sm" style="margin-top:4px">${e.cardio ? esc(cardioLine(e)) : ''}${e.sets.map(s => `<span style="display:inline-block;margin:2px 8px 2px 0;${s.t === 'w' ? 'color:var(--mut)' : s.t === 'f' ? 'color:var(--fail);font-weight:700' : ''}">${s.t === 'w' ? 'W ' : s.t === 'f' ? 'F ' : ''}${isTime(e.ex) ? s.r + ' s' : (s.w ? fmt(s.w) + ' kg × ' : '') + s.r}${s.pr ? ' <b style="color:var(--acct)">PR</b>' : ''}</span>`).join('')}</div></div>`).join('')}
+  ${wodBox(w)}${(w.wod ? [] : w.entries).map(e => `<div class="card"><b>${esc(exName(e.ex))}</b><div class="sm" style="margin-top:4px">${e.cardio ? esc(cardioLine(e)) : ''}${e.sets.map(s => `<span style="display:inline-block;margin:2px 8px 2px 0;${s.t === 'w' ? 'color:var(--mut)' : s.t === 'f' ? 'color:var(--fail);font-weight:700' : ''}">${s.t === 'w' ? 'W ' : s.t === 'f' ? 'F ' : ''}${isTime(e.ex) ? tTxt(s) : (s.w ? fmt(s.w) + ' kg × ' : '') + s.r}${s.pr ? ' <b style="color:var(--acct)">PR</b>' : ''}</span>`).join('')}</div></div>`).join('')}
   <button class="btn p w" id="wcard">Slika treninga za dijeljenje</button><div style="height:8px"></div><div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button>${Cloud.isMine('workouts', w.id, w) ? '<button class="btn d" id="wdl" style="flex:1">Obriši</button>' : ''}</div>`, b => {
     b.querySelector('#wcard').onclick = () => workoutCard(w);
     b.querySelector('#wed').onclick = () => { if (w.cardio) { closeModal(); cardioModal(w); return; } if (w.wod) { toast('WOD se ne uređuje. Možeš ga obrisati i upisati ponovno.'); return; } if (S.active) { toast('Prvo završi trening u tijeku'); return; } closeModal(); S.active = {id: w.id, profile: w.profile, routine: w.routine, name: w.name, start: w.start, end: w.end, open: true, editing: true, entries: w.entries.map(e => e.cardio ? {ex: e.ex, item: {sets: 1}, sets: [], cardio: Object.assign({}, e.cardio, {done: true})} : ({ex: e.ex, item: null, sets: e.sets.map(s => Object.assign({}, s, {done: true}))}))}; render(); window.scrollTo(0, 0); };
@@ -3905,7 +3910,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18zd';
+const WN_VER = '2026-12-18ze';
 const WHATS_NEW = [
   ['2026-12-18zd', 'Upis odrađenog treninga: tipka „Sve odrađeno” označi sve serije prema planu, pa ispraviš samo ono što je bilo drugačije'],
   ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
