@@ -336,7 +336,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18zb';
+const APP_VERSION = '2026-12-18zc';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -424,7 +424,7 @@ const readyOrd = k => { const L = ['Full body', 'Gornji / donji dio', 'Push / Pu
 function folderView(rs, card) {
   const fav = new Set((prof() || {}).fav || []); const groups = {}, pgroups = {};
   const favs = rs.filter(r => fav.has(r.id)); if (favs.length) groups['★ Favoriti'] = favs;
-  rs.forEach(r => { const f = ownFolder(r); const g = Cloud.isMine('routines', r.id, r) ? groups : pgroups; (g[f] = g[f] || []).push(r); });
+  rs.forEach(r => { const f = ownFolder(r); const mine = Cloud.isMine('routines', r.id, r); if (!mine && r.priv) return; /* „samo za mene”: partner ne vidi */ const g = mine ? groups : pgroups; (g[f] = g[f] || []).push(r); });
   const PO = (prof() || {}).planOrder || []; const po = k => { const i = PO.indexOf(k); return i < 0 ? 999 : i; };
   const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moji treninzi' ? 3 : 2; return (a === '★ Favoriti' ? -1 : b === '★ Favoriti' ? 1 : 0) || po(a) - po(b) || o(a) - o(b) || a.localeCompare(b, 'hr'); };
   const fold = (k, label, list, inner, sub) => { const op = foldOpen(k); const until = !inner && k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
@@ -1308,7 +1308,7 @@ function bindCoach() {
   document.querySelectorAll('[data-keep]').forEach(b => b.onclick = async () => { p.stallSnooze = Object.assign({}, p.stallSnooze || {}, {[b.dataset.keep]: Date.now()}); await saveProf(p); toast('U redu, pratim je još 3 tjedna'); render(); });
 }
 /* ---------- sprava zauzeta (#27) ---------- */
-const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: ['bench', 'htbench'], nordic_curl: ['nordic', 'ghd'], sled_push: 'sled', battle_rope: 'battle', iso_row_m: 'isorow', back_ext_m: 'backext', pendulum_sq: 'pendulum', vsquat_m: 'vsquat', sissy_sq: 'sissy', rev_hyper: 'revhyper', ab_wheel: 'abwheel', torso_rot_m: 'torso', c_rope: 'jrope', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
+const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: ['bench', 'htbench'], pallof_band: 'bands', band_glute_bridge: 'bands', clamshell: 'bands', suitcase_carry: 'kb', kb_walk_lunge: 'kb', tk_kb_hold: 'kb', nordic_curl: ['nordic', 'ghd'], sled_push: 'sled', battle_rope: 'battle', iso_row_m: 'isorow', back_ext_m: 'backext', pendulum_sq: 'pendulum', vsquat_m: 'vsquat', sissy_sq: 'sissy', rev_hyper: 'revhyper', ab_wheel: 'abwheel', torso_rot_m: 'torso', c_rope: 'jrope', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
 const needOf = id => NEED[id] || (EX[id] && EX[id].eq === 'cable' ? 'cable' : null);
 const needIn = (id, have) => { const n = needOf(id); return !n || [].concat(n).some(x => have.has(x)); };
 function busyAlts(id, used) {
@@ -2141,7 +2141,7 @@ function todayPick() {
   /* privremeni plan (npr. Božićni tjedan) vrijedi tek od tjedna u kojem završava, ili od svog datuma 'from' */
   const tmpFrom = r => r.from || dstr(weekStart(pdate(r.until)));
   const tmp = own.filter(r => r.until && today >= tmpFrom(r));
-  if (tmp.length) own = tmp; else { if (!pf) return {none: true}; own = pf.startsWith('partner:') ? myR().filter(r => !Cloud.isMine('routines', r.id, r) && !r.until && ownFolder(r) === pf.slice(8)) : own.filter(r => !r.until && ownFolder(r) === pf); if (!own.length) return {none: true, missing: planLabel(pf)}; }
+  if (tmp.length) own = tmp; else { if (!pf) return {none: true}; own = pf.startsWith('partner:') ? myR().filter(r => !Cloud.isMine('routines', r.id, r) && !r.priv && !r.until && ownFolder(r) === pf.slice(8)) : own.filter(r => !r.until && ownFolder(r) === pf); if (!own.length) return {none: true, missing: planLabel(pf)}; }
   const wk = weekStart(now).getTime();
   const doneToday = ws.filter(w => (w.date || dstr(new Date(w.start))) === today && !w.challenge);
   const doneWeek = new Set(ws.filter(w => w.start >= wk).map(w => w.routine));
@@ -2211,7 +2211,7 @@ function planPicker() {
   const p = prof(); const fs = [...new Set(ownR().filter(r => !r.until).map(ownFolder))].sort((a, b) => (a === MAIN_F ? -1 : b === MAIN_F ? 1 : a.localeCompare(b, 'hr')));
   modal('Moj tjedni plan', `<p class="sm mut" style="margin-top:0">Iz označenog plana kartica na početnoj predlaže trening na redu. Ako trening u nazivu ima dan (npr. „Ponedjeljak” ili „(pon)”), prijedlog prati dane; inače predlaže onaj koji najdulje nisi radio.</p>
   ${fs.map(f => `<button class="mi" data-pf="${esc(f)}"><span class="ic" style="${p.planFolder === f ? 'background:var(--acc);color:var(--on)' : ''}">${ico('list')}</span><span class="l">${esc(f)}<span class="exen">${ownR().filter(r => ownFolder(r) === f).length} treninga</span></span>${p.planFolder === f ? '<span class="r">odabran</span>' : ''}</button>`).join('') || '<p class="mut">Još nemaš spremljenih treninga.</p>'}
-  ${(() => { const pf2 = [...new Set(myR().filter(r => !Cloud.isMine('routines', r.id, r) && !r.until && !ownFolder(r).startsWith(READY_P)).map(ownFolder))]; return pf2.map(f => { const k = 'partner:' + f; return `<button class="mi" data-pf="${esc(k)}"><span class="ic" style="${p.planFolder === k ? 'background:var(--acc);color:var(--on)' : ''}">${ico('users')}</span><span class="l">${esc(planLabel(k))}<span class="exen">partnerov plan · ${myR().filter(r => !Cloud.isMine('routines', r.id, r) && ownFolder(r) === f).length} treninga</span></span>${p.planFolder === k ? '<span class="r">odabran</span>' : ''}</button>`; }).join(''); })()}
+  ${(() => { const pf2 = [...new Set(myR().filter(r => !Cloud.isMine('routines', r.id, r) && !r.priv && !r.until && !ownFolder(r).startsWith(READY_P)).map(ownFolder))]; return pf2.map(f => { const k = 'partner:' + f; return `<button class="mi" data-pf="${esc(k)}"><span class="ic" style="${p.planFolder === k ? 'background:var(--acc);color:var(--on)' : ''}">${ico('users')}</span><span class="l">${esc(planLabel(k))}<span class="exen">partnerov plan · ${myR().filter(r => !Cloud.isMine('routines', r.id, r) && ownFolder(r) === f).length} treninga</span></span>${p.planFolder === k ? '<span class="r">odabran</span>' : ''}</button>`; }).join(''); })()}
   <button class="mi" data-pf=""><span class="ic">${ico('chev')}</span><span class="l">Bez plana<span class="exen">ne predlaži ništa</span></span>${!p.planFolder ? '<span class="r">odabrano</span>' : ''}</button>`, b => {
     b.querySelectorAll('[data-pf]').forEach(x => x.onclick = async () => { p.planFolder = x.dataset.pf || null; await saveProf(p); closeModal(); toast(p.planFolder ? planLabel(p.planFolder) + ' je sad tvoj tjedni plan' : 'Bez plana: kartica neće predlagati trening'); render(); });
   });
@@ -3899,8 +3899,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18zb';
+const WN_VER = '2026-12-18zc';
 const WHATS_NEW = [
+  ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
   ['2026-12-18zb', 'Uklanjanje bilo koje serije: dvaput brzo dodirni oznaku serije (1, W, F, D ili vrstu u Fokusu) i potvrdi. Dugi pritisak otvara izbor vrste i brisanje'],
   ['2026-12-18za', 'Ekran se više ne gasi dok radi štoperica, odmor između serija ili WOD odbrojavanje'],
   ['2026-12-18u', 'Novo u izborniku profila: Sprave i vježbe. Za svaku spravu i opremu: što je, kako se namjesti, česte greške, koje mišiće radi (na figuri) i sve vježbe na njoj. Jednim dodirom označiš da je imaš u svom gymu'],
