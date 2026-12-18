@@ -1,6 +1,6 @@
 /* Spotter service worker: aplikacija radi i sa slabim signalom u teretani */
-const V = 'spotter-v44';
-const SHELL = ['./', 'index.html', 'privatnost.html', 'app.js', 'data.js', 'plans.js', 'cloud.js', 'vendor/supabase.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon.svg'];
+const V = 'spotter-v45';
+const SHELL = ['./', 'index.html', 'privatnost.html', 'app.js', 'data.js', 'plans.js', 'cloud.js', 'vendor/supabase.js', 'manifest.json', 'icons/b-icon-192.png', 'icons/b-icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'spotter-img').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
 
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = {body: e.data && e.data.text()}; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Spotter', {body: d.body || '', tag: d.tag || 'spotter', icon: 'icons/icon-192.png', data: {url: d.url || './'}}));
+  e.waitUntil(self.registration.showNotification(d.title || 'Spotter', {body: d.body || '', tag: d.tag || 'spotter', icon: 'icons/b-icon-192.png', data: {url: d.url || './'}}));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

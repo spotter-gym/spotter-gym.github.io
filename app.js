@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18i';
+const APP_VERSION = '2026-12-18j';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -427,7 +427,7 @@ function folderView(rs, card) {
   const ord = (a, b) => { const o = k => k === '★ Favoriti' ? 0 : k === MAIN_F ? 1 : k === 'Moji treninzi' ? 3 : 2; return (a === '★ Favoriti' ? -1 : b === '★ Favoriti' ? 1 : 0) || po(a) - po(b) || o(a) - o(b) || a.localeCompare(b, 'hr'); };
   const fold = (k, label, list, inner, sub) => { const op = foldOpen(k); const until = !inner && k !== '★ Favoriti' && list.every(r => r.until) ? list[0].until : null;
     const own = !inner && k !== '★ Favoriti' && k !== 'partner' && !k.startsWith('partner:'); const act = own && k === (prof() || {}).planFolder;
-    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><div class="foldr">${own ? `<button class="pchk${act ? ' on' : ''}" data-plan="${esc(k)}" aria-pressed="${act}" aria-label="${act ? 'Ovo je moj tjedni plan' : 'Označi kao moj tjedni plan'}">${act ? '✓' : ''}</button>` : ''}<button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}</span><span class="fc">${own && planMode(k) ? `<em data-tip="${esc(PM_TIP[planMode(k).mode])}" class="pmtag">${PM_L[planMode(k).mode]}</em> ` : ''}${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${own && S.editPlans ? `<span class="ectl"><button class="btn sm" data-pmset="${esc(k)}" aria-label="Postavke plana">${ico('gear', 16)}</button><button class="btn sm" data-pmv="${esc(k)}" data-d="-1" aria-label="Plan gore">↑</button><button class="btn sm" data-pmv="${esc(k)}" data-d="1" aria-label="Plan dolje">↓</button><button class="btn sm d" data-pdel="${esc(k)}" aria-label="Obriši plan">${ico('trash', 16)}</button></span>` : ''}</div>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
+    return `<div class="fold${op ? ' op' : ''}"${sub ? ' style="margin-left:14px"' : ''}><div class="foldr">${own ? `<button class="pchk${act ? ' on' : ''}" data-plan="${esc(k)}" aria-pressed="${act}" aria-label="${act ? 'Ovo je moj tjedni plan' : 'Označi kao moj tjedni plan'}">${act ? '✓' : ''}</button>` : ''}<button class="foldh" data-fold="${esc(k)}" aria-expanded="${op}"><span class="fn"${sub ? ' style="font-size:18px"' : ''}>${esc(label)}${k === 'ready' ? ` <span class="qtip" data-tip="${esc(PLAN_INFO)}" aria-label="Kako su složeni gotovi planovi">?</span>` : ''}</span><span class="fc">${own && planMode(k) ? `<em data-tip="${esc(PM_TIP[planMode(k).mode])}" class="pmtag">${PM_L[planMode(k).mode]}</em> ` : ''}${list.length}${until ? ' · do ' + esc(until.slice(8, 10) + '. ' + until.slice(5, 7) + '.') : ''}</span><span class="car">${op ? '▾' : '▸'}</span></button>${own && S.editPlans ? `<span class="ectl"><button class="btn sm" data-pmset="${esc(k)}" aria-label="Postavke plana">${ico('gear', 16)}</button><button class="btn sm" data-pmv="${esc(k)}" data-d="-1" aria-label="Plan gore">↑</button><button class="btn sm" data-pmv="${esc(k)}" data-d="1" aria-label="Plan dolje">↓</button><button class="btn sm d" data-pdel="${esc(k)}" aria-label="Obriši plan">${ico('trash', 16)}</button></span>` : ''}</div>${op ? `<div class="foldb">${inner || list.map(card).join('')}</div>` : ''}</div>`; };
   const pfn = (prof() || {}).planFolder;
   const rk = Object.keys(groups).filter(k => k.startsWith(READY_P)).sort((a, b) => po(a) - po(b) || readyOrd(a) - readyOrd(b));
   let html = Object.keys(groups).filter(k => !k.startsWith(READY_P)).sort(ord).map(k => fold(k, k, groups[k])).join('');
@@ -2501,10 +2501,12 @@ function wodRecords() {
 function wodBox(w) { if (!w.wod) return ''; const W = w.wod; return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(wodFmt(W.fmt))}${W.min ? ' ' + W.min + ' min' : ''}</b><span class="pill">${W.rx ? 'Rx' : 'Skalirano'}</span></div><div style="font-size:28px;font-weight:900;margin:6px 0">${esc(wodRes(W))}${W.pr ? ' <b class="prb">PR</b>' : ''}</div>${(W.moves || []).map(m => `<div class="sm">${esc(moveTxt(m, W))}</div>`).join('')}</div>`; }
 /* ---------- Gotovi planovi i kod kuće ---------- */
 const GOAL_S = {mass: 'Masa', str: 'Snaga', cut: 'Gubitak masnoće', keep: 'Održavanje', fit: 'Kondicija'};
+/* objašnjenje gotovih planova (18. 12.) */
+const PLAN_INFO = 'Kako su složeni gotovi planovi\nPlanovi prate znanstvene smjernice, a ne nečije osobno mišljenje:\n• rast mišića: 10–20 serija tjedno po mišiću (meta-analiza Schoenfeld i sur., 2017), svaki mišić barem 2× tjedno (Schoenfeld i sur., 2016)\n• snaga: teže serije 3–6 ponavljanja i duži odmori (ACSM, 2009)\n• održavanje: dovoljna je otprilike trećina volumena (Bickel i sur., 2011)\n• kondicija i zdravlje: 150–300 min kardija i snaga 2× tjedno (WHO, 2020)\nVažno: plan je polazna točka, a ne čarobna formula. Prilagodi ga svom tijelu, iskustvu i eventualnim ozljedama. Za rezultate su jednako važni prehrana (dovoljno proteina), san i redovitost, a napredak se vidi kroz mjesece. Ako imaš zdravstvenih tegoba, prvo se posavjetuj s liječnikom.';
 function catalogModal(g) {
   g = g || S.catG || (prof().goal && CATALOG[prof().goal] ? prof().goal : 'mass'); S.catG = g;
   const C = CATALOG[g];
-  modal('Gotovi planovi', `<p class="xs mut" style="margin:-6px 0 10px;font-weight:700">15 planova za teretanu i plan za kod kuće</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${Object.keys(GOAL_S).map(k => `<button class="btn sm${k === g ? ' p' : ''}" data-cg="${k}">${GOAL_S[k]}</button>`).join('')}</div>
+  modal('Gotovi planovi', `<p class="xs mut" style="margin:-6px 0 10px;font-weight:700;display:flex;align-items:center;gap:8px">15 planova za teretanu i plan za kod kuće <span class="qtip" data-tip="${esc(PLAN_INFO)}" aria-label="Kako su složeni planovi">?</span></p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${Object.keys(GOAL_S).map(k => `<button class="btn sm${k === g ? ' p' : ''}" data-cg="${k}">${GOAL_S[k]}</button>`).join('')}</div>
   <div class="card"><b>${esc(C[3].title.split(' · ')[0])}</b>${[3, 4, 5].map(d => `<button class="catc" data-cp="${d}"><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(planKind(C[d]))}</b><span class="pill">${d} dana</span></span><span class="xs mut">${esc(C[d].desc)}</span><span class="xs mut" style="font-weight:800">${C[d].days.map(x => x.name.slice(0, 3)).join(' · ')}</span></button>`).join('')}</div>
   <button class="catc" id="cphome"><span class="row" style="flex-wrap:nowrap;gap:12px"><span style="color:var(--acct)">${ico('home', 26)}</span><span style="flex:1;text-align:left"><b>Kod kuće</b><span class="xs mut" style="display:block">Prema opremi koju imaš doma</span></span><span class="mut">${ico('chev', 16)}</span></span></button>`, b => {
     b.querySelectorAll('[data-cg]').forEach(x => x.onclick = () => catalogModal(x.dataset.cg));
@@ -2582,7 +2584,7 @@ function homeModal() {
 }
 /* ---------- Gotovi planovi u Mojim planovima (17. 12.): jedna grupa s podplanovima, svaki korisnik ima svoju kopiju ---------- */
 const READY_P = 'Gotovi planovi › ';
-const READY_V = 1;
+const READY_V = 2;
 const RD_CARDIO = [
   {name: 'Zona 2', sub: 'Lagani kardio · 35 min', items: [{ex: 'c_run', sets: 1, cmin: 35, int: 1, note: '35 min lagano: možeš pričati u punim rečenicama'}]},
   {name: 'Intervali', sub: 'Kardio · 20 min', items: [{ex: 'c_bike', sets: 1, cmin: 20, int: 3, note: '5 min lagano, pa 8 × 30 s jako / 90 s lagano, pa 3 min lagano'}]},
@@ -2611,6 +2613,11 @@ async function seedReady() {
   if (p.planOrder) p.planOrder = p.planOrder.map(x => x === 'Predloženi plan' ? MAIN_F : x);
   for (const r of S.routines.filter(r => r.profile === S.pid && r.folder === 'Predloženi plan' && Cloud.isMine('routines', r.id, r))) { r.folder = MAIN_F; const {id, ...d} = r; await Store.put('routines', id, d); }
   { const st = ls.get('tl_fold', {}) || {}; if ('Predloženi plan' in st) { st[MAIN_F] = st['Predloženi plan']; delete st['Predloženi plan']; ls.set('tl_fold', st); } }
+  // 1b) dopuna 18. 12. (provjera po literaturi): u kopije Full body i Gornji / donji dio dodaj nove vježbe kojih nema, ništa ne briši
+  if ((p.readyV || 0) < 2) { for (const [name, days] of readyPlans().filter(x => ['Full body', 'Gornji / donji dio'].includes(x[0]))) for (const t of days) {
+    const r = S.routines.find(x => x.profile === S.pid && x.folder === READY_P + name && (x.sub || '') === (t.sub || '') && Cloud.isMine('routines', x.id, x)); if (!r) continue;
+    let ch = false; (t.items || []).forEach((it, k) => { if (!(r.items || []).some(x => x.ex === it.ex)) { const prev = k > 0 ? (r.items || []).findIndex(x => x.ex === t.items[k - 1].ex) : -1; r.items.splice(prev >= 0 ? prev + 1 : r.items.length, 0, JSON.parse(JSON.stringify(it))); ch = true; } });
+    if (ch) { const {id, ...d} = r; await Store.put('routines', id, d); } } }
   // 2) gotovi planovi, zatvoreni
   let base = myR().length;
   for (const [name, days] of readyPlans()) {
@@ -2836,9 +2843,9 @@ const Tip = {el: null, src: null};
 function tipHide() { if (Tip.el) { Tip.el.remove(); Tip.el = null; Tip.src = null; } }
 function tipShow(src) {
   tipHide(); const t = document.createElement('div'); t.className = 'tipb'; t.setAttribute('role', 'tooltip'); t.textContent = src.dataset.tip; document.body.appendChild(t);
-  const r = src.getBoundingClientRect(), W = innerWidth, w = Math.min(280, W - 24); t.style.maxWidth = w + 'px';
+  const r = src.getBoundingClientRect(), W = innerWidth, w = Math.min(src.dataset.tip.length > 300 ? 340 : 280, W - 24); t.style.maxWidth = w + 'px';
   const tw = t.offsetWidth, th = t.offsetHeight; let x = Math.max(12, Math.min(W - tw - 12, r.left + r.width / 2 - tw / 2)); const below = r.bottom + th + 14 < innerHeight;
-  t.style.left = x + 'px'; t.style.top = (below ? r.bottom + 8 : r.top - th - 8) + 'px'; t.classList.add(below ? 'dn' : 'up'); t.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - x)) + 'px');
+  const above = r.top - th - 14 > 0; t.style.left = x + 'px'; if (!below && !above) { t.style.top = Math.max(12, (innerHeight - th) / 2) + 'px'; } else { t.style.top = (below ? r.bottom + 8 : r.top - th - 8) + 'px'; t.classList.add(below ? 'dn' : 'up'); } t.style.setProperty('--ax', Math.max(14, Math.min(tw - 14, r.left + r.width / 2 - x)) + 'px');
   Tip.el = t; Tip.src = src;
 }
 document.addEventListener('click', e => {
@@ -3138,8 +3145,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18i';
+const WN_VER = '2026-12-18j';
 const WHATS_NEW = [
+  ['2026-12-18j', 'Gotovi planovi provjereni prema znanstvenim smjernicama: dodane serije za bočno rame i listove u planovima za masu. Dodirni „?” uz Gotove planove za objašnjenje izvora'],
   ['2026-12-18i', 'Nova ikona (bučica), pregledniji izbornik + i početna na malim ekranima, kompaktan prikaz novih razina nakon treninga. Serija na vježbi s utegom sad traži upisanu težinu'],
   ['2026-12-18h', 'Urednija početna (najviše jedna dodatna kartica), pregledne Postavke po skupinama i objašnjenja umjesto praznih ekrana za nove korisnike'],
   ['2026-12-18g', 'Obavijesti 🔔 (uključuješ sam, u Postavkama › Obavijesti): podsjetnik sat prije nego obično kreneš na trening, niz u opasnosti, dnevni izazov, kad kum ili tim završi trening i tjedni izvještaj u nedjelju. Na iPhoneu Spotter mora biti na početnom zaslonu'],
