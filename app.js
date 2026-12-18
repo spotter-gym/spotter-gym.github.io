@@ -335,7 +335,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18r';
+const APP_VERSION = '2026-12-18s';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3412,9 +3412,11 @@ function avMsgs(st) {
   if (doneT && !st.pr) M.push(['Bravo', pick(['Trening odrađen. Sad hrana i san, a ja čuvam mišiće.', 'Odrađeno! Svaki ovakav dan se zbraja.'])]);
   if (!onVac(new Date()) && st.days != null && st.days >= 2) {
     if (tone === 'off') M.push(['Podsjetnik', 'Već ' + st.days + ' dana bez treninga. Kad budeš spreman, tu sam.']);
-    else { const lv = AV_TEASE[tone === 'jace' ? 'jace' : 'blago'].filter(x => st.days >= x[0]).pop(); M.push(['Zezancija', pick(lv[1]).replace('{n}', st.days)]); }
+    else { const lv = AV_TEASE[tone === 'jace' ? 'jace' : 'blago'].filter(x => st.days >= x[0]).pop(), tm = ['Zezancija', pick(lv[1]).replace('{n}', st.days)]; if (st.days >= 4) M.push(tm); else S.avSoftT = tm; }
   }
+  const TIPS = avTips(); const dw = new Date().getDay(); if (TIPS.week && (dw === 1 || dw === 2)) M.push(['Savjet', TIPS.week]);
   const H = M.length; /* do ovdje važne poruke, dalje se izmjenjuju po otvaranju */
+  TIPS.all.forEach(t => { M.push(['Savjet', t]); M.push(['Savjet', t]); }); if (S.avSoftT) { M.push(S.avSoftT); M.push(S.avSoftT); S.avSoftT = null; }
   if (st.low && !doneT) M.push(['Oporavak', (MUS[st.low] || 'Mišić') + ' se još oporavlja. Ako danas treniraš, uzmi nešto drugo ili lakše.']);
   const TP = !doneT && !S.active ? todayPick() : null;
   if (TP && TP.r && TP.k === 'Danas na redu' || TP && TP.r && TP.k === 'Na redu' && (st.days == null || st.days >= 1)) {
@@ -3427,12 +3429,34 @@ function avMsgs(st) {
   if (H) return M.slice(0, H);
   const soft = M.slice(H); return [soft[S.avSeed % soft.length]];
 }
+/* savjeti iz statistike prošlog tjedna (avatar govori kao partner u treningu) */
+function avTips() {
+  const ws = myW().filter(w => !w.test && !w.challenge), now = new Date(), wk = weekStart(now).getTime(), pw = wk - 7 * 864e5, ppw = pw - 7 * 864e5;
+  const last = ws.filter(w => w.start >= pw && w.start < wk), prev = ws.filter(w => w.start >= ppw && w.start < pw), out = [];
+  let week = null;
+  if (last.length >= 2) {
+    const f = fracSets(last), G = [['noge', ['quads', 'hamstrings', 'glutes', 'calves']], ['prsa', ['chest']], ['leđa', ['lats', 'midBack']], ['ramena', ['frontDelt', 'sideDelt', 'rearDelt']], ['ruke', ['biceps', 'triceps']], ['trbuh', ['abs']]];
+    const R = G.map(([n, ks]) => [n, ks.reduce((a, k) => a + Math.min(1, (f[k] || 0) / (BODY_TGT[k] || 10)), 0) / ks.length, ks.reduce((a, k) => a + (f[k] || 0), 0) / ks.length]);
+    const avg = R.reduce((a, r) => a + r[1], 0) / R.length, low = R.slice().sort((a, b) => a[1] - b[1])[0];
+    if (low[1] < .5 && avg >= .55) week = 'Prošli tjedan smo malo zanemarili ' + low[0] + ': oko ' + Math.round(low[2]) + (Math.round(low[2]) === 1 ? ' serija' : ' serija') + ' po mišiću, a preporuka je 10 i više. Ovaj tjedan ih ubacimo više?';
+    const push = (f.chest || 0) + (f.frontDelt || 0) + (f.triceps || 0), pull = (f.lats || 0) + (f.midBack || 0) + (f.rearDelt || 0) + (f.biceps || 0);
+    if (push >= 10 && push >= pull * 1.6) out.push('Prošli tjedan je bilo puno guranja, a malo vuče. Dodajmo leđa da ramena ostanu zdrava.');
+    const vol = L => L.reduce((a, w) => a + (w.entries || []).reduce((b, e) => b + (e.sets || []).filter(working).reduce((c, x) => c + (x.w || 0) * (x.r || 0), 0), 0), 0);
+    const v1 = vol(last), v0 = vol(prev);
+    if (v0 > 0 && v1 > 0) { const d = Math.round((v1 - v0) / v0 * 100); if (d >= 10) out.push('Prošli tjedan smo dignuli ' + d + ' % više nego tjedan prije. Tako se napreduje!'); else if (d <= -25 && !last.some(w => w.deload) && !vacWeek(pw)) out.push('Prošli tjedan je bio ' + (-d) + ' % lakši od prethodnog. Ako nije bio namjerni odmor, ovaj tjedan ga vratimo.'); }
+  }
+  if (week) out.push(week);
+  const goal = weekGoal(wk, S.pid), done = ws.filter(w => w.start >= wk).length, dw = (now.getDay() + 6) % 7, left = 7 - dw;
+  if (dw >= 3 && done < goal && goal - done <= left) out.push('Do tjednog cilja fali još ' + (goal - done) + (goal - done === 1 ? ' trening' : ' treninga') + '. Stignemo do nedjelje!');
+  const cg = (prof() || {}).cardioGoal; if (cg) { const cm = myW().filter(w => w.start >= pw && w.start < wk).reduce((a, w) => a + (w.entries || []).reduce((b, e) => b + (e.cardio ? num(e.cardio.min) || 0 : 0), 0), 0); if (cm < cg * .5) out.push('Prošli tjedan ' + Math.round(cm) + ' od ' + cg + ' minuta kardija. Jedna šetnja ili bicikl i već je bolje.'); }
+  return {week, all: out};
+}
 function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
   const st = avState(myW(), p); S.avSt = st; S.avW = S.avQuiet ? 120 : 104;
   if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
   const M = avMsgs(st); const [k, t] = M[0];
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><span class="avk">${esc(k)}</span><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
   const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { S.avQuiet = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } } AvAnim.tap($('#avtap')); }; }
@@ -3709,7 +3733,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18r';
+const WN_VER = '2026-12-18s';
 const WHATS_NEW = [
   ['2026-12-18r', 'Značke 2.0: medalje sa sličicama i stupnjevima (bronca, srebro, zlato, dijamant), 36 značaka, sramotne (krumpir!), skrivene i tajna značka mjeseca koju nitko ne zna. Nova značka iskoči uz avatara. Istakni do 3 značke: vidi ih tvoj tim. Profil › Značke'],
   ['2026-12-18o', 'Avatar je oživio: dodirni ga pa napinje mišiće, radi pregibe s bučicama, čučnjeve, pokušava dići preteški uteg, divi se sebi u ogledalu ili maše. Sam od sebe se protegne, pogleda okolo ili zijevne kad je pospan'],
