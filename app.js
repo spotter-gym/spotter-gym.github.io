@@ -312,7 +312,7 @@ async function createProfile(name) {
     const r = {profile: id, locked: true, name: t.name, sub: t.sub, order: i, items: t.items, folder: OB.days + ' day split'};
     S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r);
   }
-  ls.set('tl_seen_ver', WN_VER); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); window.scrollTo(0, 0); seedReady().then(() => render()).catch(e => console.error(e)); if (!partnerLinkCheck() && !teamLinkCheck()) shareLinkCheck();
+  ls.set('tl_seen_ver', WN_VER); ls.set('tl_recap', RECAP.id); selectProfile(id); closeModal(); toast('Bok ' + name + '! Plan je spreman'); window.scrollTo(0, 0); seedReady().then(() => render()).catch(e => console.error(e)); if (!partnerLinkCheck() && !teamLinkCheck()) shareLinkCheck();
 }
 function unitsModal(first) {
   const p = prof(); if (!p) return;
@@ -348,7 +348,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19n';
+const APP_VERSION = '2026-12-19o';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1113,9 +1113,9 @@ function renderHist() {
   const list = ws.slice(0, 60).map(w => { const d = new Date(w.start); const n = w.entries.reduce((a, e) => a + e.sets.filter(working).length, 0); const v = w.entries.reduce((a, e) => a + e.sets.filter(working).reduce((b, s) => b + s.w * s.r, 0), 0); const pr = w.entries.reduce((a, e) => a + e.sets.filter(s => s.pr).length, 0);
     return `<button class="wl" data-w="${esc(w.id)}"><span class="d"><b>${d.getDate()}</b><span>${MON[d.getMonth()]} · ${DAYS[d.getDay()]}</span></span><span style="flex:1"><b>${esc(w.name)}</b>${w.test ? ' <span class="badge b-f">TEST</span>' : ''}${w.partnerWith ? ` <span class="badge b-g">s ${esc(pname(w.partnerWith))}</span>` : ''}<br><span class="xs mut">${w.cardio ? esc(cardioLine(w.entries[0] || {})) : Math.round(((w.end || w.start) - w.start) / 60000) + ' min · ' + (w.wod ? esc(wodRes(w.wod)) : n + ' serija · ' + skR(v))}${cardioMin(w) && !w.cardio ? ' · kardio ' + cardioMin(w) + ' min' : ''}${kcalOn() && wKcal(w) ? ' · ' + fmtK(wKcal(w)) : ''}${pr ? ` · <span style="color:var(--acct);font-weight:700">${pr} rekord${pr > 1 ? 'a' : ''}</span>` : ''}</span></span></button>`; }).join('');
   if (!ws.length) { $('#app').innerHTML = topBar(S.pid && Food.on() ? 'Napredak' : 'Povijest', S.pid && Food.on() ? 'prog' : null) + `<div class="wrap">${emptyCard('cal', 'Tvoja povijest počinje danas', 'Svaki trening koji završiš spremi se ovdje, zauvijek.', ['Kalendar zadnjih 16 tjedana i niz tjedana zaredom', 'Svaki trening sa serijama, težinama i rekordima', 'Mjesečni izvještaj i slika treninga za Instagram'])}</div>`; bindEmpty(); return; }
-  $('#app').innerHTML = topBar(S.pid && Food.on() ? 'Napredak' : 'Povijest', S.pid && Food.on() ? 'prog' : null) + `<div class="wrap"><div class="stats"><div class="stat"><b>${ws.length}</b><span>treninga ukupno</span></div><div class="stat"><b>${month.length}</b><span>ovaj mjesec</span></div><div class="stat"><b>${weekStreak()}</b><span>tjedana zaredom</span></div></div>
+  $('#app').innerHTML = topBar(S.pid && Food.on() ? 'Napredak' : 'Povijest', S.pid && Food.on() ? 'prog' : null) + `<div class="wrap"><div class="card shc"><div class="shh"><span class="shi" aria-hidden="true">📸</span><div><b>Podijeli svoj napredak</b><div class="xs mut">Slika za Instagram story s brojkama i mišićima</div></div></div><div class="row" style="margin-top:10px"><button class="btn p" id="pcw" style="flex:1">Slika tjedna</button><button class="btn p" id="pcm" style="flex:1">Slika mjeseca</button></div></div><div class="stats"><div class="stat"><b>${ws.length}</b><span>treninga ukupno</span></div><div class="stat"><b>${month.length}</b><span>ovaj mjesec</span></div><div class="stat"><b>${weekStreak()}</b><span>tjedana zaredom</span></div></div>
   <div class="card"><b>Zadnjih 16 tjedana</b><div class="cal">${cells}</div><p class="xs mut" style="margin:6px 0 0">Svaki stupac je jedan tjedan, od ponedjeljka (gore) do nedjelje (dolje).</p></div>
-  <h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}<h2>Mjesečni izvještaj</h2>${monthReport()}<div class="row"><button class="btn" id="pcw" style="flex:1">Slika ovog tjedna</button><button class="btn" id="pcm" style="flex:1">Slika mjeseca</button></div></div>`;
+  <h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}<h2>Mjesečni izvještaj</h2>${monthReport()}</div>`;
   document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => workoutDetail(S.workouts.find(w => w.id === b.dataset.w)));
   bindMonth();
   $('#pcw').onclick = () => periodCard('week', 0); $('#pcm').onclick = () => periodCard('month', S.repMonth);
@@ -1123,8 +1123,9 @@ function renderHist() {
 function workoutDetail(w) {
   const d = new Date(w.start);
   modal(w.name, `<p class="sm mut">${d.toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · ${Math.round(((w.end || w.start) - w.start) / 60000)} min${kcalOn() && wKcal(w) ? ' · ' + fmtK(wKcal(w)) : ''}</p>
+  <button class="btn p w" id="wcard" style="margin-bottom:12px">📸 Slika treninga za dijeljenje</button>
   ${wodBox(w)}${(w.wod ? [] : w.entries).map(e => `<div class="card"><b>${esc(exName(e.ex))}</b><div class="sm" style="margin-top:4px">${e.cardio ? esc(cardioLine(e)) : ''}${e.sets.map(s => `<span style="display:inline-block;margin:2px 8px 2px 0;${s.t === 'w' ? 'color:var(--mut)' : s.t === 'f' ? 'color:var(--fail);font-weight:700' : ''}">${s.t === 'w' ? 'W ' : s.t === 'f' ? 'F ' : ''}${isTime(e.ex) ? tTxt(s) : (s.w ? fmt(s.w) + ' kg × ' : '') + s.r}${s.pr ? ' <b style="color:var(--acct)">PR</b>' : ''}</span>`).join('')}</div></div>`).join('')}
-  <button class="btn p w" id="wcard">Slika treninga za dijeljenje</button><div style="height:8px"></div><div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button>${Cloud.isMine('workouts', w.id, w) ? '<button class="btn d" id="wdl" style="flex:1">Obriši</button>' : ''}</div>`, b => {
+  <div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button>${Cloud.isMine('workouts', w.id, w) ? '<button class="btn d" id="wdl" style="flex:1">Obriši</button>' : ''}</div>`, b => {
     b.querySelector('#wcard').onclick = () => workoutCard(w);
     b.querySelector('#wed').onclick = () => { if (w.cardio) { closeModal(); cardioModal(w); return; } if (w.wod) { toast('WOD se ne uređuje. Možeš ga obrisati i upisati ponovno.'); return; } if (S.active) { toast('Prvo završi trening u tijeku'); return; } closeModal(); S.active = {id: w.id, profile: w.profile, routine: w.routine, name: w.name, start: w.start, end: w.end, open: true, editing: true, entries: w.entries.map(e => e.cardio ? {ex: e.ex, item: {sets: 1}, sets: [], cardio: Object.assign({}, e.cardio, {done: true})} : ({ex: e.ex, item: null, sets: e.sets.map(s => Object.assign({}, s, {done: true}))}))}; render(); window.scrollTo(0, 0); };
     if (b.querySelector('#wdl')) b.querySelector('#wdl').onclick = () => confirmBox('Obriši trening?', 'Odmah nakon brisanja možeš ga vratiti tipkom Poništi.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w.id); await Store.del('workouts', w.id); render(); undoToast('Trening obrisan', async () => { const {id, ...d} = w; S.workouts.push(w); S.workouts.sort((a, b) => b.start - a.start); await Store.put('workouts', id, d); render(); }); }, true);
@@ -1785,6 +1786,7 @@ async function badgeCheck(force) {
   bs.forEach(b => { if (b.tier > (sv[b.id] || 0)) { sv[b.id] = b.tier; nw.push(b); if (b.shame) { p.bdgN = p.bdgN || {}; if (p.bdgN[b.id] == null) p.bdgN[b.id] = st.n; } } });
   const sk = 'm:' + st.secretYm; if (st.secret && !sv[sk]) { sv[sk] = 1; nw.push({secret: sk}); }
   if (!nw.length && !first) return;
+  if (!first && nw.length) { p.bdgAt = Object.assign({}, p.bdgAt || {}); nw.forEach(b => { p.bdgAt[b.secret || b.id] = Date.now(); }); }
   p.bdg = sv; await saveProf(p);
   if (first) { if (Object.keys(sv).length) toast('Značke su obnovljene: pogledaj ih na svom profilu'); return; }
   S.bQueue = (S.bQueue || []).concat(nw); badgeShow();
@@ -1865,10 +1867,38 @@ function funFor(vol, seed) {
   let h = 0; String(seed).split('').forEach(ch => h = (h * 31 + ch.charCodeAt(0)) >>> 0);
   const [n, f] = ok[h % ok.length]; return n + ' ' + plHr(n, f);
 }
+/* istaknuti red na slikama (rekord > značka > rečenica o vježbi / usporedba s nečim malim) */
+const FUN_S = [[1, ['litru mlijeka', 'litre mlijeka', 'litara mlijeka']], [2.5, ['ciglu', 'cigle', 'cigli']], [8, ['lubenicu', 'lubenice', 'lubenica']], [12, ['gajbu piva', 'gajbe piva', 'gajbi piva']], [25, ['vreću cementa', 'vreće cementa', 'vreća cementa']], [0.6, ['nogometnu loptu', 'nogometne lopte', 'nogometnih lopti']], [4, ['kanticu boje', 'kantice boje', 'kantica boje']]];
+function funSmall(vol, seed) {
+  let h = 0; String(seed).split('').forEach(ch => h = (h * 31 + ch.charCodeAt(0)) >>> 0);
+  if (h % 6 === 0) { const f = funFor(vol, seed); if (f) return 'Kao da si dignuo ' + f + '.'; }
+  const ok = FUN_S.map(([kg, f]) => [Math.round(vol / kg), f]).filter(([n]) => n >= 100);
+  if (!ok.length) return null; const [n, f] = ok[(h >>> 3) % ok.length]; return 'Kao da si dignuo ' + n.toLocaleString('hr-HR') + ' ' + plHr(n, f) + '.';
+}
+const EX_LINE = [[['quads', 'glutes'], n => 'kao da si ' + n + ' puta ustao sa stolca'], [['chest', 'triceps'], n => 'kao da si ' + n + ' puta odgurnuo auto koji ne pali'], [['lats', 'midBack'], n => 'kao da si ' + n + ' puta povukao uže za čamac'], [['biceps'], n => 'kao da si ' + n + ' puta podigao vrećicu iz dućana'], [['calves'], n => 'kao da si ' + n + ' puta stao na prste za gornju policu'], [['abs'], n => 'kao da si ' + n + ' puta sjeo iz kreveta bez ruku'], [['frontDelt', 'sideDelt'], n => 'kao da si ' + n + ' puta stavio kofer na ormar']];
+function exLine(ws) {
+  const R = {}; ws.forEach(w => (w.entries || []).forEach(e => { if (isTime(e.ex) || isCardio(e.ex)) return; R[e.ex] = (R[e.ex] || 0) + e.sets.filter(working).reduce((a, s) => a + (s.r || 0), 0); }));
+  const top = Object.entries(R).sort((a, b) => b[1] - a[1])[0]; if (!top || top[1] < 20) return null;
+  const ex = EX[top[0]], m = ex && ex.p && ex.p[0], L = EX_LINE.find(([ms]) => ms.includes(m));
+  return exName(top[0]) + ': ' + top[1] + ' ponavljanja' + (L ? ', ' + L[1](top[1]) : '') + '.';
+}
+function cardHighlight(ws, a, b, vol, seed) {
+  let best = null; ws.forEach(w => (w.entries || []).forEach(e => e.sets.forEach(s => { if (s.pr && !isTime(e.ex)) { const v = e1(s.w, s.r); if (!best || v > best[0]) best = [v, e.ex, s]; } })));
+  if (best) return '🏆 Novi rekord: ' + exName(best[1]) + ' ' + fmt(best[2].w) + ' kg × ' + best[2].r;
+  const p = prof() || {}, at = p.bdgAt || {}, got = Object.keys(at).filter(k => at[k] >= a && at[k] < b && !k.startsWith('m:')).sort((x, y) => at[y] - at[x]);
+  if (got.length) { const bd = allBadges().find(x => x.id === got[0]); if (bd && bd.tier) return '🎖 Nova značka: ' + bd.d[1] + (bd.n > 1 ? ' · ' + B_TIER[bd.tier - 1] : ''); }
+  let h = 0; String(seed).split('').forEach(ch => h = (h * 31 + ch.charCodeAt(0)) >>> 0);
+  const opts = [exLine(ws), vol ? funSmall(vol, seed) : null].filter(Boolean); if (!opts.length) return null;
+  return opts[h % opts.length];
+}
+function wrapTxt(g, t, maxW) { const w = t.split(' '), out = []; let cur = ''; w.forEach(x => { const n = cur ? cur + ' ' + x : x; if (g.measureText(n).width > maxW && cur) { out.push(cur); cur = x; } else cur = n; }); if (cur) out.push(cur); return out.slice(0, 2); }
 const hexRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const v = parseInt(h, 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
 const mixHex = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return 'rgb(' + A.map((x, i) => Math.round(x * t + B[i] * (1 - t))).join(',') + ')'; };
+/* slike za dijeljenje: tri jasno različite boje za jačinu rada mišića */
+const HEAT = [['#ffd84a', 'lagano'], ['#ff8a1f', 'solidno'], ['#e5322b', 'maksimalno']];
+function heatLegend(g, F, W, y) { g.font = F(500, 30, 'b'); const wd = HEAT.map(([, t]) => 44 + g.measureText(t).width); const tot = wd.reduce((a, b) => a + b, 0) + 36 * (HEAT.length - 1); let x = (W - tot) / 2; HEAT.forEach(([c, t], i) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y - 24, 28, 28, 6) : g.rect(x, y - 24, 28, 28); g.fill(); g.fillStyle = '#b9bbc1'; g.fillText(t, x + 40, y); x += wd[i] + 36; }); }
 function bodyImg(side, f, mx, AC) {
-  const col = m => { const v = f[m] || 0; return v <= 0 ? '#3a3c42' : mixHex(AC, '#3a3c42', Math.min(1, .35 + .65 * v / 6)); };
+  const col = m => { const v = f[m] || 0; if (v <= 0) return '#3a3c42'; const t = v / (mx || 1); return HEAT[t < .4 ? 0 : t < .75 ? 1 : 2][0]; };
   const svg = figSvg(side, col, {xmlns: 1, w: 400, base: '#262a31', line: '#0f1216'});
   return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
 }
@@ -1948,8 +1978,8 @@ async function workoutCard(w) {
   } else {
   y += 210; g.fillStyle = AC; g.font = F(700, 210, 'c'); const vt = skR(vol, w.profile); g.fillText(vt, L - 6, y);
   y += 62; g.fillStyle = '#f1efe9'; g.font = F(600, 44, 'b'); g.fillText('ukupno dignuto', L, y);
-  const fun = funFor(vol, w.id || w.start);
-  if (fun) { y += 70; g.fillStyle = '#b9bbc1'; g.font = F(500, 44, 'b'); const pre = 'kao da si dignuo '; g.fillText(pre, L, y); const pw = g.measureText(pre).width; g.fillStyle = '#f1efe9'; g.font = F(700, 44, 'b'); g.fillText(fun, L + pw, y); }
+  { const d0 = new Date(w.start); d0.setHours(0, 0, 0, 0); const hl = cardHighlight([w], d0.getTime(), d0.getTime() + 864e5, vol, w.id || w.start);
+  if (hl) { g.font = F(700, 42, 'b'); g.fillStyle = /^(🏆|🎖)/.test(hl) ? AC : '#f1efe9'; wrapTxt(g, hl, W - 2 * L).forEach((ln, i) => { y += i ? 54 : 70; g.fillText(ln, L, y); }); } }
   y += 70; tiles = [[mins + '', 'minuta'], [ws.length + '', 'radnih serija'], [prs + '', prs === 1 ? 'rekord' : 'rekorda']]; }
   const tileHi = i => fit ? false : i === 2 && prs; const tw = (W - 2 * L - 40) / 3;
   tiles.forEach(([v, l], i) => { const x = L + i * (tw + 20); g.fillStyle = '#1b1c20'; g.beginPath(); g.roundRect ? g.roundRect(x, y, tw, 190, 28) : g.rect(x, y, tw, 190); g.fill(); g.fillStyle = tileHi(i) ? AC : '#f1efe9'; g.font = F(700, 96, 'c'); g.fillText(v, x + 32, y + 108); g.fillStyle = '#9a9ca3'; g.font = F(500, 34, 'b'); g.fillText(l, x + 32, y + 158); });
@@ -1958,7 +1988,7 @@ async function workoutCard(w) {
   const bh = 500, bw = bh * 200 / 420; const cx = W / 2;
   if (fr) g.drawImage(fr, cx - bw - 50, y, bw, bh); if (bk) g.drawImage(bk, cx + 50, y, bw, bh);
   g.fillStyle = '#7d8088'; g.font = F(500, 30, 'b'); g.textAlign = 'center'; g.fillText('naprijed', cx - bw / 2 - 50, y + bh + 44); g.fillText('straga', cx + bw / 2 + 50, y + bh + 44); g.textAlign = 'left';
-  y += bh + 96; { const lg = [[mixHex(AC, '#3a3c42', .46), 'lagano'], [mixHex(AC, '#3a3c42', .78), 'solidno'], [AC, 'ubijeno']]; g.font = F(500, 30, 'b'); const wd = lg.map(([, t]) => 44 + g.measureText(t).width); const tot = wd.reduce((a, b) => a + b, 0) + 36 * (lg.length - 1); let x = (W - tot) / 2; lg.forEach(([c, t], i) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y - 24, 28, 28, 6) : g.rect(x, y - 24, 28, 28); g.fill(); g.fillStyle = '#b9bbc1'; g.fillText(t, x + 40, y); x += wd[i] + 36; }); }
+  y += bh + 96; heatLegend(g, F, W, y);
   y += 74;
   if (top.length) { g.fillStyle = '#9a9ca3'; g.font = F(500, 38, 'b'); const pre = 'Najviše rada: '; g.fillText(pre, L, y); g.fillStyle = '#f1efe9'; g.font = F(700, 38, 'b'); g.fillText(top.join(', '), L + g.measureText(pre).width, y); }
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
@@ -1998,20 +2028,21 @@ async function periodCard(kind, back) {
   const end = new Date(b); end.setDate(end.getDate() - 1);
   const title = kind === 'week' ? a.getDate() + '. ' + (a.getMonth() + 1) + '. – ' + end.getDate() + '. ' + (end.getMonth() + 1) + '.' : MONN[a.getMonth()].toUpperCase() + ' ' + a.getFullYear();
   y += 130; g.fillStyle = '#e8edf2'; g.font = F(700, 110, 'c'); g.fillText(title, L, y);
-  y += 220; g.fillStyle = AC; g.font = F(600, 170, 'm'); g.fillText(skR(A.vol), L - 6, y);
+  y += 220; g.fillStyle = AC; { let fs = 170; g.font = F(600, fs, 'm'); while (fs > 90 && g.measureText(skR(A.vol)).width > W - 2 * L + 6) { fs -= 6; g.font = F(600, fs, 'm'); } } g.fillText(skR(A.vol), L - 6, y);
   y += 64; g.fillStyle = '#e8edf2'; g.font = F(600, 42, 'b'); g.fillText('ukupno dignuto', L, y);
   if (P.vol) { const d = Math.round((A.vol - P.vol) / P.vol * 100); g.fillStyle = d >= 0 ? '#33b864' : '#ff5c61'; g.font = F(600, 42, 'b'); g.textAlign = 'right'; g.fillText((d >= 0 ? '+' : '') + d + ' % od ' + (kind === 'week' ? 'prošlog tjedna' : 'prošlog mjeseca'), W - L, y); g.textAlign = 'left'; }
-  const fun = funFor(A.vol, a.getTime()); if (fun) { y += 66; g.fillStyle = '#9fb0bf'; g.font = F(500, 40, 'b'); const pre = 'kao da si dignuo '; g.fillText(pre, L, y); const pw = g.measureText(pre).width; g.fillStyle = '#e8edf2'; g.font = F(700, 40, 'b'); g.fillText(fun, L + pw, y); }
+  { const hl = cardHighlight(A.ws, a.getTime(), b.getTime(), A.vol, kind + a.getTime()); if (hl) { g.font = F(700, 40, 'b'); g.fillStyle = /^(🏆|🎖)/.test(hl) ? AC : '#e8edf2'; wrapTxt(g, hl, W - 2 * L).forEach((ln, i) => { y += i ? 52 : 66; g.fillText(ln, L, y); }); } }
   y += 70; const GH = gymHist(); const tiles = [[A.n + '', 'treninga'], [A.sets + '', 'radnih serija'], [A.prs + '', A.prs === 1 ? 'rekord' : 'rekorda'], [Math.round(A.mins / 60 * 10) / 10 + '', 'sati'], [GH.streak + '', 'tjedana zaredom'], [lvlFrom(Object.values(xpTotals(myW())).reduce((x, z) => x + z, 0) / 5) + '', 'razina']];
   const tw = (W - 2 * L - 40) / 3;
-  tiles.forEach(([v, l], i) => { const x = L + (i % 3) * (tw + 20), yy = y + Math.floor(i / 3) * 190; g.fillStyle = '#141920'; g.fillRect(x, yy, tw, 170); g.strokeStyle = '#2a323c'; g.lineWidth = 2; g.strokeRect(x, yy, tw, 170); g.fillStyle = i === 2 && A.prs ? AC : '#e8edf2'; g.font = F(600, 80, 'm'); g.fillText(v.replace('.', ','), x + 28, yy + 96); g.fillStyle = '#8b96a3'; g.font = F(500, 30, 'b'); g.fillText(l, x + 28, yy + 144); });
-  y += 400;
-  const mx = Math.max(.01, ...Object.values(A.f)); const [fr, bk] = await Promise.all([bodyImg('front', A.f, mx, AC), bodyImg('back', A.f, mx, AC)]);
-  const bh = 440, bw = bh * 200 / 420, cx = W / 2; if (fr) g.drawImage(fr, cx - bw - 50, y, bw, bh); if (bk) g.drawImage(bk, cx + 50, y, bw, bh);
-  y += bh + 80;
+  tiles.forEach(([v, l], i) => { const x = L + (i % 3) * (tw + 20), yy = y + Math.floor(i / 3) * 156; g.fillStyle = '#141920'; g.fillRect(x, yy, tw, 140); g.strokeStyle = '#2a323c'; g.lineWidth = 2; g.strokeRect(x, yy, tw, 140); g.fillStyle = i === 2 && A.prs ? AC : '#e8edf2'; g.font = F(600, 72, 'm'); g.fillText(v.replace('.', ','), x + 26, yy + 80); g.fillStyle = '#8b96a3'; g.font = F(500, 30, 'b'); g.fillText(l, x + 26, yy + 122); });
+  y += 340;
   const top = Object.keys(A.f).filter(k => A.f[k] > 0).sort((x, z) => A.f[z] - A.f[x]).slice(0, 3).map(k => MUS[k]);
+  const gN = Math.min(3, A.gains.length), need = 66 + (gN ? 36 + 54 * gN + 64 : 0) + (top.length ? 50 : 0) + 50;
+  const mx = Math.max(.01, ...Object.values(A.f)); const [fr, bk] = await Promise.all([bodyImg('front', A.f, mx, AC), bodyImg('back', A.f, mx, AC)]);
+  const bh = Math.max(300, Math.min(480, H - y - need)), bw = bh * 200 / 420, cx = W / 2; if (fr) g.drawImage(fr, cx - bw - 50, y, bw, bh); if (bk) g.drawImage(bk, cx + 50, y, bw, bh);
+  y += bh + 66; heatLegend(g, F, W, y); y += 80;
   if (A.gains.length) { g.fillStyle = '#8b96a3'; g.font = F(500, 36, 'b'); g.fillText('Najveći napredak', L, y); A.gains.slice(0, 3).forEach(([id, gn]) => { y += 54; g.fillStyle = '#e8edf2'; g.font = F(600, 38, 'b'); let n = exName(id); while (g.measureText(n).width > W - 2 * L - 200 && n.length > 8) n = n.slice(0, -2); if (n !== exName(id)) n += '…'; g.fillText(n, L, y); g.fillStyle = AC; g.font = F(600, 38, 'm'); g.textAlign = 'right'; g.fillText('+' + Math.round(gn) + ' %', W - L, y); g.textAlign = 'left'; }); y += 70; }
-  if (top.length && y < H - 60) { g.fillStyle = '#8b96a3'; g.font = F(500, 36, 'b'); const pre = 'Najviše rada: '; g.fillText(pre, L, y); g.fillStyle = '#e8edf2'; g.font = F(700, 36, 'b'); g.fillText(top.join(', '), L + g.measureText(pre).width, y); }
+  if (top.length && y < H - 30) { g.fillStyle = '#8b96a3'; g.font = F(500, 36, 'b'); const pre = 'Najviše rada: '; g.fillText(pre, L, y); g.fillStyle = '#e8edf2'; g.font = F(700, 36, 'b'); g.fillText(top.join(', '), L + g.measureText(pre).width, y); }
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   showImage(blob, kind === 'week' ? 'Slika tjedna' : 'Slika mjeseca', 'spotter-' + (kind === 'week' ? 'tjedan-' : 'mjesec-') + dstr(a) + '.png', 'Format za Instagram story. Na iPhoneu dugo pritisni sliku pa odaberi Spremi ili Podijeli.');
 }
@@ -3578,7 +3609,7 @@ const AV_TEASE = {
     [4, ['{n} dana! Mišići su se počeli pakirati za godišnji.', '{n} dana bez treninga. Ja se smanjujem dok ti spavaš.']],
     [7, ['{n} dana. Teretana te prijavila kao nestalu osobu.', 'Ako ni danas ne kreneš, selim se kod nekog drugog u timu.']]]
 };
-function avMsgs(st) {
+function avMsgs(st, all) {
   const p = prof() || {}, tone = (p.av && p.av.tone) || 'blago', M = [];
   if (S.avSeed == null) { S.avSeed = (ls.get('tl_av_n', 0) || 0) + 1; ls.set('tl_av_n', S.avSeed); }
   const pick = a => a[S.avSeed % a.length];
@@ -3595,8 +3626,9 @@ function avMsgs(st) {
   if (AV_XM()) { const n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate();
     const DAY = {1224: 'Sretan Badnjak! Bakalar ima dosta proteina, samo kažem.', 1225: 'Sretan Božić! Danas je trening jesti s guštom. Sutra se vidimo.', 1226: 'Sretan Štefanje! Ako stigneš, kratka šetnja nakon ručka radi čuda.', 1231: 'Zadnji dan godine! Pogledaj sliku mjeseca u Povijesti, ponosan sam na tebe.', 101: 'Sretna Nova godina! Prvi trening u godini nosi skrivenu značku.'};
     if (DAY[md]) M.push(['Blagdani', DAY[md]]); }
+  const PR = avPraise(); if (PR.length) { M.push(['Bravo', PR[S.avSeed % PR.length]]); }
   const H = M.length; /* do ovdje važne poruke, dalje se izmjenjuju po otvaranju */
-  TIPS.all.forEach(t => { M.push(['Savjet', t]); M.push(['Savjet', t]); }); if (S.avSoftT) { M.push(S.avSoftT); M.push(S.avSoftT); S.avSoftT = null; }
+  TIPS.all.forEach(t => { M.push(['Savjet', t]); M.push(['Savjet', t]); }); PR.forEach(t => M.push(['Bravo', t])); if (S.avSoftT) { M.push(S.avSoftT); M.push(S.avSoftT); S.avSoftT = null; }
   if (st.low && !doneT) M.push(['Oporavak', (MUS[st.low] || 'Mišić') + ' se još oporavlja. Ako danas treniraš, uzmi nešto drugo ili lakše.']);
   const TP = !doneT && !S.active ? todayPick() : null;
   if (TP && TP.r && TP.k === 'Danas na redu' || TP && TP.r && TP.k === 'Na redu' && (st.days == null || st.days >= 1)) {
@@ -3607,6 +3639,7 @@ function avMsgs(st) {
   if (AV_XM()) ['Sarma neće sama sebe potrošiti. Vidimo se u teretani?', 'Između kolača ubaci barem jedan trening. Mišići ti neće zamjeriti.', 'Hladno je vani, a u teretani se brzo zagriješ. Idemo?', 'Ideš na put za blagdane? Uključi Godišnji odmor i niz ti ostaje.', 'Ove godine si odradio ' + myW().filter(w => !w.challenge && new Date(w.start).getFullYear() === new Date().getFullYear()).length + ' treninga. Bravo!'].forEach(t => M.push(['Blagdani', t]));
   const k0 = (S.avSeed * 7) % AV_FACTS.length;
   for (let i = 0; i < 3; i++) M.push(['Zanimljivost', AV_FACTS[(k0 + i * 11) % AV_FACTS.length]]);
+  if (all) return M;
   if (H) return M.slice(0, H);
   const AT = avAppTip(ws.length); if (AT) return [['Jesi li znao', AT[1], AT]];
   const soft = M.slice(H); return [soft[S.avSeed % soft.length]];
@@ -3646,6 +3679,42 @@ function avAppTip(nW) {
   let c = AV_APP.filter(t => ok(t) && !seen.includes(t[0])); if (!c.length) { const all = AV_APP.filter(ok); if (!all.length) return null; ls.set('tl_avapp', []); c = all; }
   const t = c[0]; ls.set('tl_avapp', [...(c.length === AV_APP.filter(ok).length ? [] : seen), t[0]]); S.avApp = t; return t;
 }
+/* pohvale za napredak i uspjehe (avatar) */
+function avPraise() {
+  const out = [], ws = myW().filter(w => !w.test && !w.challenge), now = new Date(), wk = weekStart(now).getTime(), pw = wk - 7 * 864e5, el = Date.now() - wk;
+  const vol = a => a.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + e.sets.filter(working).reduce((z, s) => z + (s.w || 0) * (s.r || 0), 0), 0), 0);
+  const cur = ws.filter(w => w.start >= wk), last = ws.filter(w => w.start >= pw && w.start < wk), lastSame = last.filter(w => w.start < pw + el);
+  if (cur.length >= 2 && cur.length > last.length && last.length) out.push('Bravo! Ovaj tjedan već ' + cur.length + ' treninga, više nego cijeli prošli tjedan.');
+  else if (cur.length >= 2 && cur.length > lastSame.length) out.push('Ovaj tjedan si vrijedniji nego prošli: ' + cur.length + ' treninga do sada. Samo tako!');
+  const vc = vol(cur), vl = vol(last); if (vc > 0 && vl > 0 && vc > vl) out.push('Ovaj tjedan si već dignuo više nego cijeli prošli tjedan (' + skR(vc) + '). Zvijer!');
+  const prs = cur.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + e.sets.filter(s => s.pr).length, 0), 0); if (prs >= 2) out.push(prs + ' rekorda ovaj tjedan! Netko je jači nego ikad.');
+  try { const a = new Date(Date.now() - 30 * 864e5), st = periodStats(a, new Date(Date.now() + 864e5)); if (st.gains.length && st.gains[0][1] >= 5) out.push(exName(st.gains[0][0]) + ': +' + Math.round(st.gains[0][1]) + ' % u zadnjih mjesec dana. Vidi se rad!'); } catch (e) {}
+  try { if (Team.data && Team.st && Team.st.team && Cloud.user) { const nm = Team.st.team.name || 'timu';
+    const P1 = tmBoard('w', -1); if (P1[0] && P1[0].pts && P1[0].m.uid === Cloud.user.id && (!P1[1] || P1[0].pts > P1[1].pts)) out.push('Prošli tjedan si bio prvi u timu „' + nm + '”! 🥇 Svaka čast.');
+    const P0 = tmBoard('w', 0); if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) out.push('Trenutno vodiš u timu „' + nm + '”. Drži ritam do nedjelje!'); } } catch (e) {}
+  return out;
+}
+/* dodir avatara: sljedeća poruka (mješavina poruka i savjeta o aplikaciji), avatar se više ne povećava */
+function avTipPool() {
+  const p = prof() || {}; if (p.av && p.av.appTips === false) return [];
+  const used = Object.assign({}, ls.get('tl_used', {}) || {}), seen = ls.get('tl_avapp', []) || [];
+  const ok = AV_APP.filter(t => !(t[4] && !t[4]()) && !(used[t[0]] > 0));
+  return ok.filter(t => !seen.includes(t[0])).concat(ok.filter(t => seen.includes(t[0]))).slice(0, 6);
+}
+function avEndMsg() {
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(), x = (S.avSeed || 0);
+  if (md >= 1224 && md <= 1226) return ['Kraj', 'Sretan Božić! 🎄 Ja idem na sarmu, vidimo se sutra.'];
+  if (md === 1231 || md === 101) return ['Kraj', 'Sretna nova godina! 🎆 Ovo je bilo sve od mene za danas.'];
+  const L = ['Stani malo, moram smisliti nešto novo. Dođi sutra!', 'To je sve što znam za danas. Idem po proteinski shake.', 'Ostao sam bez riječi. Bolje da treniramo!', 'Dosta priče, sad su na redu kile.'];
+  if (AV_XM()) L.push('Sretni blagdani! ❄ Za danas sam rekao sve.');
+  return ['Kraj', L[x % L.length]];
+}
+function avNextPool(cur) {
+  const st = S.avSt, M = avMsgs(st, true), T = avTipPool().filter(t => !(cur && cur[2] && cur[2][0] === t[0])).map(t => ['Jesi li znao', t[1], t]), out = [], had = new Set([cur && cur[1]]);
+  const add = m => { if (m && !had.has(m[1])) { had.add(m[1]); out.push(m); } };
+  for (let i = 0; i < Math.max(M.length, T.length); i++) { add(T[i]); add(M[i]); }
+  return out;
+}
 /* savjeti iz statistike prošlog tjedna (avatar govori kao partner u treningu) */
 function avTips() {
   const ws = myW().filter(w => !w.test && !w.challenge), now = new Date(), wk = weekStart(now).getTime(), pw = wk - 7 * 864e5, ppw = pw - 7 * 864e5;
@@ -3673,11 +3742,12 @@ function avCard() {
   const st = avState(myW(), p); S.avSt = st; S.avW = S.avQuiet ? 120 : 104;
   const snow = AV_XM() ? '<div class="avsnow" aria-hidden="true">' + Array.from({length: 14}, (_, i) => `<i style="left:${(i * 37 + 7) % 100}%;animation-delay:-${(i * 1.7) % 9}s;animation-duration:${7 + (i % 5) * 1.3}s;font-size:${8 + (i % 4) * 3}px">❄</i>`).join('') + '</div>' : '';
   if (S.avQuiet) return `<div class="card avc avq" id="avcard">${snow}<button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
-  const M = avMsgs(st); const [k, t, at] = M[0]; S.avAct = at && at[3] ? at : null;
+  const M = S.avIdx > Math.min(4, (S.avPool || []).length) ? [avEndMsg()] : S.avIdx && S.avPool && S.avPool.length ? [S.avPool[(S.avIdx - 1) % S.avPool.length]] : avMsgs(st); const [k, t, at] = M[0]; S.avAct = at && at[3] ? at : null; if (!S.avIdx) S.avCur = M[0];
+  if (S.avIdx && at && at[0]) { const sn = ls.get('tl_avapp', []) || []; if (!sn.includes(at[0])) ls.set('tl_avapp', [...sn, at[0]]); }
   return `<div class="card avc" id="avcard">${snow}<button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="avt">${esc(t)}</div>${S.avAct ? `<button class="btn sm" id="avgo" style="margin-top:8px">${esc(S.avAct[2])}</button>` : ''}${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
-  const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { S.avQuiet = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } } AvAnim.tap($('#avtap')); }; }
+  const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { if (!S.avPool) S.avPool = avNextPool(S.avCur); if (S.avIdx > Math.min(4, S.avPool.length)) { AvAnim.tap($('#avtap')); return; } { S.avIdx = (S.avIdx || 0) + 1; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); const m = $('#avcard .avm'); if (m) m.classList.add('avfade'); } } } AvAnim.tap($('#avtap')); }; }
   const h = $('#avhide'); if (h) h.onclick = async () => { const p = prof(); p.av = Object.assign(avLook(p), p.av || {}, {hide: true, hidOnce: true}); await saveProf(p); toast('Avatar je sad samo na tvom profilu. Vratiš ga u Postavkama › Avatar.'); render(); };
   const e = $('#avedit'); if (e) e.onclick = () => avatarModal();
   const g = $('#avgo'); if (g && S.avAct) g.onclick = () => { const a = S.avAct; Usage.hit(a[0]); a[3](); };
@@ -4468,8 +4538,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19n';
+const WN_VER = '2026-12-19o';
 const WHATS_NEW = [
+  ['2026-12-19o', 'Slike za dijeljenje: gumbi su na vrhu Povijesti i treninga, mišići u tri jasne boje (lagano, solidno, maksimalno), istaknuti rekord, značka ili zanimljiva rečenica, a slika tjedna više nije odrezana. Avatar: dodir donosi novu poruku umjesto povećanja i hvali tvoj napredak, i kad si prvi u timu. Što je novo više ne iskače nakon svake sitnice'],
   ['2026-12-19n', 'Prehrana: dodirni stupac u grafu „Zadnjih 7 dana” i vidiš točno koliko je tog dana uneseno, potrošeno treningom i razliku'],
   ['2026-12-19m', 'Pozvani ulaze odmah: i pozivnica u tim više ne čeka odobrenje, a tko otvori aplikaciju s početnog zaslona može upisati pozivni kod iz poruke'],
   ['2026-12-19l', '20 novih vježbi sa slikama: olimpijska dizanja (trzaj, nabačaj, power i iz visa, s blokova, vučenja, izbačaj u iskoraku, push press, čučanj iznad glave, snatch balance, prednji čučanj) i iskoraci (u hodu s bučicama i šipkom, sa šipkom, bez utega)'],
@@ -4543,10 +4614,12 @@ const WHATS_NEW = [
   ['2026-12-17d', 'Povijest: slika tjedna i slika mjeseca za Instagram story'],
   ['2026-12-17d', 'Pravila privatnosti su dopunjena: anonimno brojimo koje se funkcije koriste, bez tvog imena i treninga']
 ];
+/* „Što je novo” iskače samo za recap (RECAP), male promjene idu tiho u Pomoć › Što je novo */
+const RECAP = {id: '', title: '', items: []};
 function whatsNewCheck() {
-  const seen = ls.get('tl_seen_ver', null); if (!S.pid || seen === WN_VER) return;
-  ls.set('tl_seen_ver', WN_VER); const list = WHATS_NEW.filter(([v]) => !seen || v > seen).map(([, t]) => t); if (!list.length) return;
-  modal('Što je novo', `<ul style="margin:0;padding-left:18px">${list.map(t => `<li class="sm" style="margin-bottom:8px">${esc(t)}</li>`).join('')}</ul><p class="xs mut">Ako nešto ne radi kako treba, javi u izborniku profila › Prijedlozi i prijave grešaka.</p><button class="btn p w" id="wnok">Super</button>`, b => b.querySelector('#wnok').onclick = closeModal);
+  ls.set('tl_seen_ver', WN_VER);
+  if (!S.pid || !RECAP.id || ls.get('tl_recap', null) === RECAP.id) return; ls.set('tl_recap', RECAP.id);
+  modal(RECAP.title || 'Što je novo', `<ul style="margin:0;padding-left:18px">${RECAP.items.map(t => `<li class="sm" style="margin-bottom:8px">${esc(t)}</li>`).join('')}</ul><p class="xs mut">Ako nešto ne radi kako treba, javi preko izbornika profila › Pošalji dojam ili grešku.</p><button class="btn p w" id="wnok">Super</button>`, b => b.querySelector('#wnok').onclick = closeModal);
 }
 
 /* ---------- smart extra day ---------- */
