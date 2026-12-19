@@ -11,3 +11,44 @@ LIB.push(...[{"id": "nordic_curl", "n": "Nordijski pregib", "eq": "bw", "p": ["h
 
 /* Fitness s trenerom 18. 12. (Antonela): vježbe iz grupnog/personalnog treninga */
 LIB.push(...[{"id": "arm_swing_calf", "n": "Zamah rukama s podizanjem na prste", "eq": "bw", "p": ["calves"], "s": ["frontDelt"], "img": 0, "cue": "Stojiš uspravno, zamahni rukama naprijed-gore i istovremeno se podigni na prste, pa se spusti. Lagano i ritmično, kao zagrijavanje.", "en": "Arm Swing with Calf Raise"}, {"id": "rev_table", "n": "Obrnuti stol", "eq": "bw", "p": ["glutes"], "s": ["hamstrings", "triceps", "rearDelt"], "img": 0, "cue": "Sjedni, ruke ispružene iza sebe, prsti prema stopalima, stopala na podu u širini kukova. Podigni kukove dok tijelo od ramena do koljena ne bude ravno kao stol, stisni gluteus, polako spusti.", "en": "Reverse Tabletop Bridge"}, {"id": "rev_crunch", "n": "Obrnuti trbušnjak", "eq": "bw", "p": ["abs"], "s": [], "img": 0, "cue": "Leži na leđima, ruke ispod stražnjice, koljena savijena. Privuci koljena prema prsima i malo odigni zdjelicu, a leđa i glava ostaju na podu. Polako vrati.", "en": "Reverse Crunch"}, {"id": "pallof_band", "n": "Pallof potisak s gumom (poluklečanje, po strani)", "eq": "bw", "p": ["obliques"], "s": ["abs"], "img": 0, "cue": "Bočno od stupa s gumom, na jednom koljenu, a gore je koljeno dalje od stupa. Guma u obje ruke na prsima: gurni ravno naprijed i vrati, bez da te guma okrene prema stupu. Pa druga strana.", "en": "Half-Kneeling Band Pallof Press"}, {"id": "suitcase_carry", "tw": true, "n": "Nošenje kofera (kettlebell)", "eq": "time", "p": ["obliques"], "s": ["forearms", "traps", "abs"], "img": 0, "cue": "Girja u jednoj ruci uz bok, hodaj uspravno bez naginjanja u stranu. Na pola vremena zamijeni ruku. Upisuješ sekunde.", "en": "Suitcase Carry"}, {"id": "kb_walk_lunge", "n": "Iskorak u hodu (kettlebell)", "eq": "db", "p": ["quads", "glutes"], "s": ["hamstrings"], "img": 1, "cue": "Girja u svakoj ruci uz bok. Iskorači naprijed, spusti stražnje koljeno prema podu, pa iskorači drugom nogom. Upiši težinu jedne girje i ukupan broj iskoraka.", "en": "Kettlebell Walking Lunge"}, {"id": "tk_kb_hold", "tw": true, "n": "Izdržaj s girjom uz bok u klečanju (po strani)", "eq": "time", "p": ["obliques"], "s": ["abs", "forearms"], "img": 0, "cue": "Kleči uspravno, koljena ispod kukova, girja u jednoj ruci malo odmaknuta od boka. Trup čvrst, ne naginji se. Pa druga ruka. Upisuješ sekunde po strani.", "en": "Tall-Kneeling Suitcase Hold"}, {"id": "band_glute_bridge", "n": "Most za gluteus s gumom", "eq": "bw", "p": ["glutes"], "s": ["hamstrings"], "img": 1, "cue": "Guma iznad koljena, leži na leđima, stopala na podu. Podigni kukove i cijelo vrijeme drži koljena razmaknuta protiv gume.", "en": "Banded Glute Bridge"}, {"id": "clamshell", "n": "Školjkica s gumom (po nozi)", "eq": "bw", "p": ["glutes"], "s": [], "img": 0, "cue": "Leži na boku, koljena savijena, guma iznad koljena. Pete zajedno, otvori gornje koljeno koliko možeš bez okretanja kuka, pa polako zatvori.", "en": "Banded Clamshell"}]);
+
+/* Osnovne namirnice: [naziv, kcal, proteini, ugljikohidrati, masti] na 100 g (okvirno, prema USDA FoodData Central), [porcija, grama] */
+const FOODS = [
+['Pileća prsa (sirova)',120,22.5,0,2.6,'1 komad',170],['Pileća prsa (pečena)',165,31,0,3.6,'1 komad',140],['Pileći batak bez kože (pečen)',175,24,0,8.5,'1 komad',90],
+['Puretina, prsa (pečena)',135,30,0,1,'',0],['Junetina, mljevena 10 % masti (sirova)',176,20,0,10,'',0],['Junetina, mljevena 20 % masti (sirova)',254,17,0,20,'',0],
+['Junetina, odrezak (pečen)',217,30,0,10,'1 odrezak',200],['Svinjetina, kotlet (pečen)',231,26,0,14,'1 kotlet',150],['Svinjski vrat (pečen)',265,24,0,18,'',0],
+['Šunka (narezak)',107,17,1.5,3.5,'1 šnita',20],['Pršut',260,26,0,17,'1 šnita',15],['Pileća prsa u ovitku (narezak)',100,19,2,1.5,'1 šnita',20],
+['Kobasica (svinjska)',300,13,2,27,'1 kom',75],['Hrenovka',290,11,3,26,'1 kom',50],['Slanina',540,37,1.4,42,'1 šnita',10],
+['Losos (pečen)',206,22,0,12,'1 file',150],['Tuna u vodi (ocijeđena)',116,26,0,1,'1 konzerva',120],['Tuna u ulju (ocijeđena)',198,29,0,8,'1 konzerva',120],
+['Oslić (pečen)',90,19,0,1.3,'',0],['Skuša (pečena)',262,24,0,18,'',0],['Srdele u ulju (konzerva)',208,25,0,11.5,'1 konzerva',90],['Kozice (kuhane)',99,24,0.2,0.3,'',0],
+['Jaje (cijelo)',143,12.6,0.7,9.5,'1 jaje',55],['Bjelanjak',52,11,0.7,0.2,'1 bjelanjak',33],['Žumanjak',322,16,3.6,27,'1 žumanjak',17],
+['Mlijeko 2,8 %',60,3.3,4.7,2.8,'1 šalica',250],['Mlijeko 0,9 %',40,3.4,4.8,0.9,'1 šalica',250],['Jogurt 2,8 %',61,3.5,4.5,2.8,'1 čaša',180],
+['Grčki jogurt 2 %',73,10,4,2,'1 čaša',150],['Grčki jogurt 10 %',130,6,4,10,'1 čaša',150],['Skyr',63,11,4,0.2,'1 čaša',150],['Kefir',55,3.3,4.5,2.5,'1 čaša',250],
+['Svježi sir (posni)',72,12,3.5,1,'',0],['Svježi sir (masni)',98,11,3.4,4.3,'',0],['Zrnati sir (cottage)',98,11,3.4,4.3,'',0],['Gouda',356,25,2.2,27,'1 šnita',20],
+['Edamer',350,25,1.4,27,'1 šnita',20],['Mozzarella',280,22,2.2,20,'1 kuglica',125],['Parmezan',431,38,4,29,'1 žlica ribanog',5],['Feta',264,14,4,21,'',0],
+['Sirni namaz',250,6,4,24,'1 žlica',15],['Vrhnje za kuhanje 20 %',195,2.7,3.6,19,'1 žlica',15],['Kiselo vrhnje 20 %',198,2.4,3.5,20,'1 žlica',15],['Maslac',717,0.9,0.1,81,'1 žličica',5],
+['Whey protein (prah)',390,78,8,6,'1 mjerica',30],['Kazein (prah)',360,80,4,2,'1 mjerica',30],['Proteinska pločica',360,33,35,12,'1 pločica',60],
+['Zobene pahuljice',379,13,60,6.5,'1 šalica',80],['Kukuruzne pahuljice',357,7.5,84,0.4,'1 zdjelica',30],['Musli',367,10,66,6,'1 zdjelica',50],
+['Riža bijela (sirova)',360,7,79,0.6,'',0],['Riža bijela (kuhana)',130,2.7,28,0.3,'1 šalica',160],['Riža smeđa (kuhana)',123,2.7,26,1,'1 šalica',160],
+['Tjestenina (suha)',371,13,75,1.5,'',0],['Tjestenina (kuhana)',158,5.8,31,0.9,'1 tanjur',200],['Integralna tjestenina (kuhana)',149,6,30,1.7,'1 tanjur',200],
+['Krumpir (kuhan)',87,1.9,20,0.1,'1 srednji',170],['Batat (pečen)',90,2,21,0.2,'1 srednji',150],['Pomfrit',312,3.4,41,15,'1 porcija',120],
+['Kruh bijeli',265,9,49,3.2,'1 šnita',35],['Kruh integralni',247,13,41,3.4,'1 šnita',35],['Kruh raženi',259,8.5,48,3.3,'1 šnita',35],['Tortilja (pšenična)',310,8,52,8,'1 tortilja',60],
+['Pecivo (kajzerica)',280,9,55,2.5,'1 kom',55],['Burek sa sirom',300,9,26,18,'1 komad',200],['Pizza (margarita)',266,11,33,10,'1 šnita',110],
+['Palenta (kuhana)',70,1.6,15,0.3,'',0],['Kus-kus (kuhan)',112,3.8,23,0.2,'',0],['Kvinoja (kuhana)',120,4.4,21,1.9,'',0],['Heljda (kuhana)',92,3.4,20,0.6,'',0],
+['Grah (kuhan)',127,8.7,23,0.5,'',0],['Leća (kuhana)',116,9,20,0.4,'',0],['Slanutak (kuhan)',164,8.9,27,2.6,'',0],['Tofu',144,15.5,3,8.7,'',0],
+['Banana',89,1.1,23,0.3,'1 banana',120],['Jabuka',52,0.3,14,0.2,'1 jabuka',180],['Naranča',47,0.9,12,0.1,'1 naranča',150],['Mandarina',53,0.8,13,0.3,'1 mandarina',80],
+['Kruška',57,0.4,15,0.1,'1 kruška',180],['Grožđe',69,0.7,18,0.2,'',0],['Jagode',32,0.7,7.7,0.3,'',0],['Borovnice',57,0.7,14,0.3,'',0],['Kivi',61,1.1,15,0.5,'1 kivi',75],
+['Lubenica',30,0.6,7.6,0.2,'',0],['Ananas',50,0.5,13,0.1,'',0],['Datulje (suhe)',282,2.5,75,0.4,'1 datulja',8],['Grožđice',299,3.1,79,0.5,'',0],
+['Brokula',34,2.8,7,0.4,'',0],['Rajčica',18,0.9,3.9,0.2,'1 rajčica',120],['Krastavac',15,0.7,3.6,0.1,'',0],['Paprika',26,1,6,0.3,'1 paprika',150],
+['Mrkva',41,0.9,10,0.2,'1 mrkva',70],['Zelena salata',15,1.4,2.9,0.2,'',0],['Špinat',23,2.9,3.6,0.4,'',0],['Tikvica',17,1.2,3.1,0.3,'',0],
+['Luk',40,1.1,9.3,0.1,'1 glavica',100],['Gljive (šampinjoni)',22,3.1,3.3,0.3,'',0],['Kukuruz šećerac (konzerva)',82,2.4,17,1.2,'',0],['Grašak',81,5.4,14,0.4,'',0],
+['Avokado',160,2,8.5,14.7,'1 avokado',150],['Masline',115,0.8,6,11,'1 maslina',4],
+['Bademi',579,21,22,50,'šaka',30],['Orasi',654,15,14,65,'šaka',30],['Lješnjaci',628,15,17,61,'šaka',30],['Kikiriki',567,26,16,49,'šaka',30],
+['Kikiriki maslac',588,25,20,50,'1 žlica',16],['Indijski oraščić',553,18,30,44,'šaka',30],['Chia sjemenke',486,17,42,31,'1 žlica',12],['Laneno sjeme',534,18,29,42,'1 žlica',10],
+['Maslinovo ulje',884,0,0,100,'1 žlica',13],['Suncokretovo ulje',884,0,0,100,'1 žlica',13],
+['Med',304,0.3,82,0,'1 žličica',7],['Šećer',400,0,100,0,'1 žličica',5],['Džem',250,0.4,62,0.1,'1 žlica',20],['Nutella',539,6.3,57,31,'1 žlica',20],
+['Čokolada mliječna',535,7.7,59,30,'1 red',25],['Čokolada tamna 70 %',598,7.8,46,43,'1 red',25],['Keksi (petit beurre)',440,7,73,13,'1 keks',6],
+['Čips',536,7,53,35,'1 vrećica',150],['Sladoled',207,3.5,24,11,'1 kuglica',60],['Croissant',406,8,46,21,'1 kom',60],
+['Coca-Cola',42,0,10.6,0,'1 limenka',330],['Sok od naranče',45,0.7,10,0.2,'1 čaša',250],['Pivo',43,0.5,3.6,0,'1 boca',500],['Vino crno',85,0.1,2.6,0,'1 čaša',150],
+['Kava s mlijekom (bez šećera)',20,1,1.5,1,'1 šalica',150],['Ketchup',112,1.3,26,0.2,'1 žlica',15],['Majoneza',680,1,0.6,75,'1 žlica',15],['Ajvar',90,1.5,8,6,'1 žlica',20]
+];
