@@ -100,9 +100,12 @@ const RPE_L = {1: 'Lako', 2: 'Taman', 3: 'Teško'};
 
 const LOGO = '<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#1d1a17"/><g transform="rotate(-35 50 50)" fill="#38d0c4"><rect x="28" y="46" width="44" height="8" rx="4"/><rect x="18" y="33" width="11" height="34" rx="4"/><rect x="71" y="33" width="11" height="34" rx="4"/><rect x="11" y="39" width="7" height="22" rx="3"/><rect x="82" y="39" width="7" height="22" rx="3"/></g></svg>';
 window.LOGO_SVG = LOGO;
-window.__spotterBusy = () => !!(S.active && S.active.open) || !!document.querySelector('#mod .sheet input:focus, #mod .sheet textarea:focus');
+window.__spotterBusy = strict => !!(S.active && S.active.open) || !!document.querySelector('input:focus, textarea:focus') || (strict && !!document.querySelector('#mod .sheet'));
+window.__spotterSave = () => { try { if (S.active) saveDraft(); snapSave(); } catch (e) {} };
 /* ---------- toast / modal ---------- */
 let tt;
+/* obavijest s tipkom Poništi (5 s) nakon brisanja */
+function undoToast(msg, fn) { const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span> <button class="tundo">Poništi</button>`; t.className = 'toast on'; clearTimeout(tt); let done = false; t.querySelector('.tundo').onclick = async () => { if (done) return; done = true; t.className = 'toast'; try { await fn(); toast('Vraćeno'); } catch (e) { toast('Vraćanje nije uspjelo'); } }; tt = setTimeout(() => t.className = 'toast', 5000); }
 function toast(msg, pr) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (pr ? ' pr' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast', pr ? 3500 : 2200); }
 function modal(title, html, onMount) {
   const prev = document.querySelector('#mod .sheet'); const keep = prev && prev.getAttribute('aria-label') === title ? prev.scrollTop : 0;
@@ -345,7 +348,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19i';
+const APP_VERSION = '2026-12-19j';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -529,7 +532,7 @@ function editRoutine(r, folder) {
       b.querySelector('#rsave').onclick = async () => { sync(); if (b.querySelector('#rfdsel').value === '__new' && !(b.querySelector('#rfdnew') || {}).value) { toast('Upiši naziv novog plana'); return; }
         R.items.forEach(it => { it.sets = it.types.length; it.fail = it.types.includes('f'); if (!it.fail) delete it.fail; if (it.types.every(t => t === 'n')) delete it.types; });
         const {id, ...d} = R; const i = S.routines.findIndex(x => x.id === id); if (i >= 0) S.routines[i] = R; else S.routines.push(R); await Store.put('routines', id, d); closeModal(); toast('Trening spremljen'); render(); };
-      const del = b.querySelector('#rdel'); if (del) del.onclick = () => confirmBox('Obriši trening?', 'Povijest treninga ostaje sačuvana.', 'Obriši', async () => { S.routines = S.routines.filter(x => x.id !== R.id); await Store.del('routines', R.id); render(); }, true);
+      const del = b.querySelector('#rdel'); if (del) del.onclick = () => confirmBox('Obriši trening?', 'Povijest treninga ostaje sačuvana.', 'Obriši', async () => { const old = S.routines.find(x => x.id === R.id); S.routines = S.routines.filter(x => x.id !== R.id); await Store.del('routines', R.id); render(); if (old) undoToast('Trening obrisan', async () => { const {id, ...d} = old; S.routines.push(old); await Store.put('routines', id, d); render(); }); }, true);
     });
   };
   draw();
@@ -704,7 +707,7 @@ function bindPairCell(el) {
 function delSet(key) {
   Usage.hit('set_del');
   const [e, i, j, , ss] = idx(key); if (ss.length <= 1) { toast('To je jedina serija. Vježbu makneš preko ⋯ › Ukloni vježbu.'); return false; }
-  ss.splice(j, 1); if (A_().fj && A_().fj[i] != null && A_().fj[i] >= ss.length) A_().fj[i] = ss.length - 1; saveDraft(); render(); toast('Serija obrisana'); return true;
+  const rm = ss.splice(j, 1)[0]; if (A_().fj && A_().fj[i] != null && A_().fj[i] >= ss.length) A_().fj[i] = ss.length - 1; saveDraft(); render(); undoToast('Serija obrisana', () => { ss.splice(j, 0, rm); saveDraft(); render(); }); return true;
 }
 const A_ = () => S.active || {};
 function delAsk(key) {
@@ -1119,7 +1122,7 @@ function workoutDetail(w) {
   <button class="btn p w" id="wcard">Slika treninga za dijeljenje</button><div style="height:8px"></div><div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button>${Cloud.isMine('workouts', w.id, w) ? '<button class="btn d" id="wdl" style="flex:1">Obriši</button>' : ''}</div>`, b => {
     b.querySelector('#wcard').onclick = () => workoutCard(w);
     b.querySelector('#wed').onclick = () => { if (w.cardio) { closeModal(); cardioModal(w); return; } if (w.wod) { toast('WOD se ne uređuje. Možeš ga obrisati i upisati ponovno.'); return; } if (S.active) { toast('Prvo završi trening u tijeku'); return; } closeModal(); S.active = {id: w.id, profile: w.profile, routine: w.routine, name: w.name, start: w.start, end: w.end, open: true, editing: true, entries: w.entries.map(e => e.cardio ? {ex: e.ex, item: {sets: 1}, sets: [], cardio: Object.assign({}, e.cardio, {done: true})} : ({ex: e.ex, item: null, sets: e.sets.map(s => Object.assign({}, s, {done: true}))}))}; render(); window.scrollTo(0, 0); };
-    if (b.querySelector('#wdl')) b.querySelector('#wdl').onclick = () => confirmBox('Obriši trening?', 'Ovo se ne može poništiti.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w.id); await Store.del('workouts', w.id); render(); }, true);
+    if (b.querySelector('#wdl')) b.querySelector('#wdl').onclick = () => confirmBox('Obriši trening?', 'Odmah nakon brisanja možeš ga vratiti tipkom Poništi.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w.id); await Store.del('workouts', w.id); render(); undoToast('Trening obrisan', async () => { const {id, ...d} = w; S.workouts.push(w); S.workouts.sort((a, b) => b.start - a.start); await Store.put('workouts', id, d); render(); }); }, true);
   });
 }
 
@@ -1492,7 +1495,7 @@ function bindBw() {
   const g = id => document.getElementById(id); if (!g('bwman')) return;
   g('bwman').onclick = () => bwForm(null);
   document.querySelectorAll('[data-bm2]').forEach(b => b.onclick = () => { S.bwMetric = b.dataset.bm2; render(); });
-  document.querySelectorAll('[data-bwd]').forEach(b => b.onclick = () => confirmBox('Obriši mjerenje?', 'Ovo se ne može poništiti.', 'Obriši', async () => { S.bw = S.bw.filter(x => x.id !== b.dataset.bwd); await Store.del('bodyweight', b.dataset.bwd); render(); }, true));
+  document.querySelectorAll('[data-bwd]').forEach(b => b.onclick = () => confirmBox('Obriši mjerenje?', 'Odmah nakon brisanja možeš ga vratiti tipkom Poništi.', 'Obriši', async () => { const o = S.bw.find(x => x.id === b.dataset.bwd); S.bw = S.bw.filter(x => x.id !== b.dataset.bwd); await Store.del('bodyweight', b.dataset.bwd); render(); if (o) undoToast('Mjerenje obrisano', async () => { const {id, ...d} = o; S.bw.push(o); await Store.put('bodyweight', id, d); render(); }); }, true));
   document.querySelectorAll('[data-bwe]').forEach(b => b.onclick = () => { const x = S.bw.find(y => y.id === b.dataset.bwe); if (x) bwForm(x, x.id); });
   const c = g('bwc'); const met = S.bwMetric || 'kg'; if (c) lineChart(c, myBw().filter(b => b[met] != null).map(b => ({t: b.t, v: b[met]})), 'var(--acc)');
 }
@@ -2252,8 +2255,8 @@ function renderTrain() {
   document.querySelectorAll('[data-plan]').forEach(b => b.onclick = async () => { const p = prof(); const k = b.dataset.plan; p.planFolder = p.planFolder === k ? null : k; await saveProf(p); toast(p.planFolder ? (k.startsWith('partner:') ? 'Pratiš plan „' + planLabel(k) + '”. Ako ga partner promijeni, mijenja se i tebi.' : k + ' je sad tvoj tjedni plan') : 'Nijedan plan nije označen'); render(); });
   document.querySelectorAll('[data-pmv]').forEach(b => b.onclick = async () => { const p = prof(); const keys = [...document.querySelectorAll('[data-plan]')].map(x => x.dataset.plan); const i = keys.indexOf(b.dataset.pmv), j = i + +b.dataset.d; if (i < 0 || j < 0 || j >= keys.length) return; [keys[i], keys[j]] = [keys[j], keys[i]]; p.planOrder = keys; await saveProf(p); render(); });
   document.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { const k = b.dataset.pdel; const list = ownR().filter(r => ownFolder(r) === k).concat(S.routines.filter(r => canEditR(r) && r.until && ownFolder(r) === k)); const ids = [...new Set(list.map(r => r.id))];
-    confirmBox('Obrisati plan „' + k + '”?', 'Briše se ' + ids.length + (ids.length === 1 ? ' trening' : ' treninga') + ' iz ovog plana. Odrađeni treninzi i povijest ostaju.', 'Obriši plan', async () => { const p = prof(); for (const id of ids) { S.routines = S.routines.filter(x => x.id !== id); await Store.del('routines', id); } p.fav = (p.fav || []).filter(x => !ids.includes(x)); p.planOrder = (p.planOrder || []).filter(x => x !== k); if (p.planFolder === k) p.planFolder = null; await saveProf(p); toast('Plan obrisan'); render(); }, true); });
-  document.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.rdel); if (!r) return; confirmBox('Obrisati trening „' + r.name + '”?', 'Odrađeni treninzi i povijest ostaju.', 'Obriši', async () => { S.routines = S.routines.filter(x => x.id !== r.id); await Store.del('routines', r.id); const p = prof(); if ((p.fav || []).includes(r.id)) { p.fav = p.fav.filter(x => x !== r.id); await saveProf(p); } toast('Trening obrisan'); render(); }, true); });
+    confirmBox('Obrisati plan „' + k + '”?', 'Briše se ' + ids.length + (ids.length === 1 ? ' trening' : ' treninga') + ' iz ovog plana. Odrađeni treninzi i povijest ostaju.', 'Obriši plan', async () => { const p = prof(); const old = S.routines.filter(x => ids.includes(x.id)), bk = {fav: (p.fav || []).slice(), planOrder: (p.planOrder || []).slice(), planFolder: p.planFolder}; for (const id of ids) { S.routines = S.routines.filter(x => x.id !== id); await Store.del('routines', id); } p.fav = (p.fav || []).filter(x => !ids.includes(x)); p.planOrder = (p.planOrder || []).filter(x => x !== k); if (p.planFolder === k) p.planFolder = null; await saveProf(p); render(); undoToast('Plan obrisan', async () => { for (const r of old) { const {id, ...d} = r; S.routines.push(r); await Store.put('routines', id, d); } Object.assign(p, bk); await saveProf(p); render(); }); }, true); });
+  document.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.rdel); if (!r) return; confirmBox('Obrisati trening „' + r.name + '”?', 'Odrađeni treninzi i povijest ostaju.', 'Obriši', async () => { S.routines = S.routines.filter(x => x.id !== r.id); await Store.del('routines', r.id); const p = prof(); const wasFav = (p.fav || []).includes(r.id); if (wasFav) { p.fav = p.fav.filter(x => x !== r.id); await saveProf(p); } render(); undoToast('Trening obrisan', async () => { const {id, ...d} = r; S.routines.push(r); await Store.put('routines', id, d); if (wasFav) { p.fav = [...(p.fav || []), id]; await saveProf(p); } render(); }); }, true); });
   document.querySelectorAll('[data-red]').forEach(b => b.onclick = () => editRoutine(S.routines.find(x => x.id === b.dataset.red)));
   document.querySelectorAll('[data-rmv]').forEach(b => b.onclick = async () => { const r = S.routines.find(x => x.id === b.dataset.rmv); if (!r) return; const sib = S.routines.filter(x => canEditR(x) && ownFolder(x) === ownFolder(r)).sort((a, c) => (a.order || 0) - (c.order || 0)); sib.forEach((x, n) => x.order = n); const i = sib.indexOf(r), j = i + +b.dataset.d; if (j < 0 || j >= sib.length) return; const o = sib[j]; [r.order, o.order] = [o.order, r.order]; for (const x of sib) { const {id, ...d} = x; await Store.put('routines', id, d); } render(); });
   bindAv();
@@ -2708,7 +2711,7 @@ function cardioModal(w0) {
         const k = S.workouts.findIndex(x => x.id === id); if (k >= 0) S.workouts[k] = {id, ...w}; else S.workouts.push({id, ...w});
         await Store.put('workouts', id, w); ls.set('tl_cex', C.ex); Usage.hit('cardio'); closeModal(); toast(w0 ? 'Kardio spremljen' : 'Kardio spremljen' + (kcalOn() && wKcal(w) ? ' · ' + fmtK(wKcal(w)) : '')); render();
       };
-      const dl = b.querySelector('#cd_dl'); if (dl) dl.onclick = () => confirmBox('Obrisati kardio?', 'Ovo se ne može poništiti.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w0.id); await Store.del('workouts', w0.id); render(); }, true);
+      const dl = b.querySelector('#cd_dl'); if (dl) dl.onclick = () => confirmBox('Obrisati kardio?', 'Odmah nakon brisanja možeš ga vratiti tipkom Poništi.', 'Obriši', async () => { S.workouts = S.workouts.filter(x => x.id !== w0.id); await Store.del('workouts', w0.id); render(); undoToast('Kardio obrisan', async () => { const {id, ...d} = w0; S.workouts.push(w0); S.workouts.sort((a, b) => b.start - a.start); await Store.put('workouts', id, d); render(); }); }, true);
     });
   };
   draw();
@@ -4059,7 +4062,7 @@ function foodAmount(src, date, meal, edit) {
       const items = doc.items.slice(); if (isEd) items[edit] = it; else items.push(it);
       await Food.save({...doc, items}); Usage.hit('food'); toast(isEd ? 'Spremljeno' : 'Dodano: ' + fKc(Food.tot(it).k)); foodModal(date);
     };
-    const del = b.querySelector('#fddel'); if (del) del.onclick = async () => { const doc = Food.day(date); await Food.save({...doc, items: doc.items.filter((_, i) => i !== edit)}); toast('Uklonjeno'); foodModal(date); };
+    const del = b.querySelector('#fddel'); if (del) del.onclick = async () => { const doc = Food.day(date), old = doc.items.slice(); await Food.save({...doc, items: doc.items.filter((_, i) => i !== edit)}); foodModal(date); undoToast('Uklonjeno: ' + src.n, async () => { await Food.save({...Food.day(date), items: old}); render(); }); };
     const bk = b.querySelector('#fdbk'); if (bk) bk.onclick = () => foodAdd(date, meal);
     b.querySelector('#fdfav').onclick = async () => { const p = prof(); const F = (p.foodFav || []).filter(x => x.n !== src.n); const on = F.length === (p.foodFav || []).length; if (on) F.unshift(Object.fromEntries(Object.entries({n: src.n, k: src.k, p: src.p, c: src.c, f: src.f, pg: src.pg, pn: src.pn, u: src.u ? 1 : 0}).filter(([, v]) => v != null && v !== ''))); p.foodFav = F.slice(0, 30); await saveProf(p); b.querySelector('#fdfav').textContent = on ? '★ U favoritima' : '☆ Dodaj u favorite'; toast(on ? 'Dodano u favorite' : 'Maknuto iz favorita'); };
     setTimeout(() => { inp.focus(); inp.select(); }, 50);
@@ -4407,8 +4410,10 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19i';
+const WN_VER = '2026-12-19j';
 const WHATS_NEW = [
+  ['2026-12-19j', 'Pristupačnost: veličina teksta (Postavke › Izgled: Normalno, Veće, Najveće), veće tipke, bolji kontrast teksta u boji, a nakon brisanja serije, treninga, plana, hrane ili mjerenja 5 sekundi možeš stisnuti Poništi'],
+  ['2026-12-19j', 'Avatar: kosa više ne viri ispod kape, ljepši pokreti ruku (čučanj s rukama ispred, istezanje i navijanje)'],
   ['2026-12-19i', 'Blagdani! Avatar do 6. 1. nosi božićnu kapu i šal, oko njega pada snijeg, a na dodir se smrzne u kocku leda, dobije grudu snijega ili ti čestita Božić. Za Novu godinu vatromet. Isključuje se u Postavkama › Avatar'],
   ['2026-12-19h', 'Spotter je u razvoju: tipka BETA gore na svakoj kartici odmah otvara slanje dojma ili greške (i u izborniku profila). Svaki prijedlog se čita'],
   ['2026-12-19g', 'Prehrana: McDonald\'s Hrvatska (75 proizvoda po komadu) i pekare Mlinar i Čakovečki mlinovi prema podacima proizvođača; pretraga trgovina prvo nudi proizvode iz Hrvatske'],

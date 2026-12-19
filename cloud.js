@@ -131,8 +131,13 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window
 /* ---------- PWA: service worker i obavijest o novoj verziji ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
-    const ask = w => { if (!w) return; const go = () => { w.postMessage('skip'); };
-      { const t = document.getElementById('toast'); t.innerHTML = 'Dostupna je nova verzija. <u>Osvježi</u>'; t.className = 'toast on'; t.onclick = go; } };
+    /* nova verzija: nikad usred upisa. Primijeni se sama kad je aplikacija u pozadini ili zatvorena,
+       odmah samo ako je upravo otvorena i ništa nije u tijeku; inače diskretna traka „Osvježi” */
+    const ask = w => { if (!w) return; window.__swWaiting = w;
+      const safe = () => !(window.__spotterBusy && window.__spotterBusy(true));
+      if (performance.now() < 4000 && safe()) { w.postMessage('skip'); return; }
+      if (!document.querySelector('.updbar')) { const b = document.createElement('button'); b.className = 'updbar'; b.textContent = 'Nova verzija je spremna. Dodirni za osvježavanje kad završiš (ništa se ne gubi)'; b.onclick = () => { if (window.__spotterSave) window.__spotterSave(); w.postMessage('skip'); }; document.body.appendChild(b); setTimeout(() => b.classList.add('min'), 8000); }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.__swWaiting) { if (window.__spotterSave) window.__spotterSave(); window.__swWaiting.postMessage('skip'); } }); };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w); }); });
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
@@ -142,9 +147,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   let reloading = false;
   const doReload = () => { if (reloading) return; reloading = true; location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    const busy = window.__spotterBusy && window.__spotterBusy();
-    if (!busy) return doReload();
-    const b = document.createElement('button'); b.className = 'updbar'; b.textContent = 'Nova verzija je spremna. Dodirni za osvježavanje (trening ostaje spremljen)'; b.onclick = doReload; document.body.appendChild(b);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') doReload(); });
+    /* do zamjene dolazi samo na naš zahtjev (pozadina, dodir ili odmah pri otvaranju), pa je osvježavanje sigurno; u pozadini se osvježi tek kad se korisnik vrati */
+    if (document.visibilityState === 'hidden') { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') doReload(); }, {once: true}); return; }
+    doReload();
   });
 }
