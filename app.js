@@ -205,7 +205,7 @@ function recovery() {
 /* ---------- rendering: shell ---------- */
 /* ---------- anonimna statistika korištenja (#26): samo naziv funkcije i broj, bez korisnika ---------- */
 const Usage = {
-  hit(k) { try { const a = ls.get('tl_usage', {}) || {}; a[k] = (a[k] || 0) + 1; ls.set('tl_usage', a); } catch (e) {} },
+  hit(k) { try { const a = ls.get('tl_usage', {}) || {}; a[k] = (a[k] || 0) + 1; ls.set('tl_usage', a); const u = ls.get('tl_used', {}) || {}; if (!u[k]) { u[k] = 1; ls.set('tl_used', u); } } catch (e) {} },
   async flush() { const a = ls.get('tl_usage', {}) || {}; if (!Object.keys(a).length || !navigator.onLine || !Cloud.user || S.offline) return; ls.set('tl_usage', {}); try { const {error} = await Cloud.sb.rpc('track_usage', {p_events: a}); if (error) throw error; } catch (e) { const b = ls.get('tl_usage', {}) || {}; for (const k in a) b[k] = (b[k] || 0) + a[k]; ls.set('tl_usage', b); } }
 };
 setInterval(() => Usage.flush(), 5 * 60000);
@@ -328,6 +328,7 @@ function unitsModal(first) {
 function selectProfile(id) { S.pid = id; ls.set('tl_pid', id); S.active = null; const d = S.drafts[id]; if (d && d.entries) { S.active = d; S.active.open = false; } render(); }
 function partnerProf() { return Cloud.partner ? S.profiles.find(p => Cloud.owners['profiles/' + p.id] === Cloud.partner) : null; }
 function partnerModal() {
+  Usage.hit('partner');
   const pp = partnerProf();
   if (Cloud.partner) return modal('Partner', `<p>Tvoj partner: <b>${esc(pp ? pp.name : 'povezan')}</b></p>
     <p class="sm mut">Partner vidi tvoje treninge, planove i nadimak, može upisivati i uređivati treninge, ali ne i brisati. Vagu ne vidi${prof().shareBasics ? '' : ', a ni osnovne podatke'}.</p>
@@ -343,7 +344,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19d';
+const APP_VERSION = '2026-12-19e';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -699,6 +700,7 @@ function bindPairCell(el) {
 }
 /* brisanje točno određene serije (npr. jedno od dva zagrijavanja) */
 function delSet(key) {
+  Usage.hit('set_del');
   const [e, i, j, , ss] = idx(key); if (ss.length <= 1) { toast('To je jedina serija. Vježbu makneš preko ⋯ › Ukloni vježbu.'); return false; }
   ss.splice(j, 1); if (A_().fj && A_().fj[i] != null && A_().fj[i] >= ss.length) A_().fj[i] = ss.length - 1; saveDraft(); render(); toast('Serija obrisana'); return true;
 }
@@ -2280,6 +2282,7 @@ function chIntroCard() {
   return `<div class="chc"><div class="cht">Novo · Dnevni izazov</div><b>Kratki trening doma</b><p>5–15 minuta, bez opreme, u dane kad ne ideš u teretanu. Drži te u ritmu, a vježbe se biraju prema oporavku mišića.</p><div class="row"><button class="btn chb" id="chintro" style="flex:1;margin-top:4px">Uključi</button><button class="btn sm" id="chno" style="background:transparent;border:0;margin-top:4px">Ne zanima me</button></div></div>`;
 }
 function quickModal(r) {
+  Usage.hit('quick30');
   const items = quickItems(r);
   modal('Imam 30 min', `<p class="sm">Iz treninga <b>${esc(r.name)}</b> zadržavam najvažnije vježbe: velike vježbe s 3 serije, ostale s 2 serije, uz kraći odmor. Neobavezne vježbe preskačem.</p>${items.map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.sets} × ${it.rmin}–${it.rmax}</span></div>`).join('')}<div style="height:12px"></div><div class="row"><button class="btn p" id="qgo" style="flex:1">Započni</button>${S.profiles.length > 1 ? `<button class="btn" id="qgo2" style="flex:1">${esc(partnerLabel())}</button>` : ''}</div>`, m => { m.querySelector('#qgo').onclick = () => { closeModal(); startWorkout(r, {items, name: r.name + ' (30 min)', quick: true}); }; const q2 = m.querySelector('#qgo2'); if (q2) q2.onclick = () => pickPartner(pp => { closeModal(); startWorkout(r, {items, name: r.name + ' (30 min)', quick: true, partner: pp}); }); });
 }
@@ -3524,7 +3527,43 @@ function avMsgs(st) {
   const k0 = (S.avSeed * 7) % AV_FACTS.length;
   for (let i = 0; i < 3; i++) M.push(['Zanimljivost', AV_FACTS[(k0 + i * 11) % AV_FACTS.length]]);
   if (H) return M.slice(0, H);
+  const AT = avAppTip(ws.length); if (AT) return [['Jesi li znao', AT[1], AT]];
   const soft = M.slice(H); return [soft[S.avSeed % soft.length]];
+}
+/* savjeti o aplikaciji preko avatara: prvo ono što korisnik još nije koristio (lokalni brojač tl_usage) */
+const AV_APP = [
+  ['home_edit', 'Jesi li znao da možeš pridržati bilo koju karticu na početnoj i složiti početnu po svom?', 'Pokaži mi', () => { S.homeEdit = true; render(); window.scrollTo(0, 0); }],
+  ['busy', 'Sprava zauzeta? U treningu dodirni „Zauzeto” uz vježbu i dam ti zamjenu za isti mišić.'],
+  ['quick30', 'Imaš samo pola sata? Uz trening stisni „Imam 30 min” i skratim ga na najvažnije.'],
+  ['scan', 'Hranu ne moraš tipkati: skeniraj barkod i sve se upiše samo.', 'Skeniraj', async () => { if (!Food.ok) { try { await Food.load(); } catch (e) { return; } } foodScan(dstr(new Date()), mealNow()); }, () => Food.on()],
+  ['set_del', 'Serija viška? U treningu dvaput dodirni oznaku serije i možeš je obrisati.'],
+  ['gym', 'U Moj gym upiši bučice i pločice svoje teretane, pa ti predlažem samo kile koje stvarno postoje.', 'Otvori Moj gym', () => gymsModal()],
+  ['invite', 'Treniraj u društvu: pozovi prijatelja u Spotter, ulazi odmah bez čekanja.', 'Pozovi', () => inviteModal()],
+  ['team', 'Napravi tim s prijateljima i natječite se u bodovima svaki tjedan.', 'Otvori Tim', () => teamModal()],
+  ['vacation', 'Ideš na godišnji? Uključi Godišnji odmor i niz ti se neće prekinuti.', 'Godišnji odmor', () => vacationModal()],
+  ['equip', 'Ne znaš kako se namješta neka sprava? U Spravama i vježbama piše sve, i česte greške.', 'Otvori', () => equipModal()],
+  ['share_plan', 'Plan ili trening možeš poslati prijatelju poveznicom: ⋯ u treningu › Podijeli. Dobije svoju kopiju.'],
+  ['backfill', 'Zaboravio upisati trening? Preko + › Upiši odrađeni trening dodaš ga naknadno.', 'Upiši', () => backfillModal()],
+  ['catalog', 'Želiš probati nešto novo? U + › Gotovi planovi ima planova za svaki cilj i broj dana.', 'Gotovi planovi', () => catalogModal()],
+  ['cardio', 'Kardio se isto broji: trčanje, bicikl ili veslanje upišeš preko +.', 'Upiši kardio', () => cardioModal()],
+  ['wod', 'Voliš cross? U + je WOD s odbrojavanjem: AMRAP, EMOM, For Time.', 'Otvori WOD', () => wodModal()],
+  ['push_on', 'Uključi obavijesti i podsjetit ću te na trening sat prije tvog uobičajenog vremena.', 'Obavijesti', () => notifModal(), () => !Push.on()],
+  ['plan_settings', 'U postavkama plana (⚙) možeš uključiti drop tjedan ili lakši tjedan kad ti treba odmor.'],
+  ['img_workout', 'Nakon treninga možeš napraviti sliku s brojkama treninga i podijeliti je.'],
+  ['challenge_settings', 'Dnevni izazov je kratki trening kod kuće za dane bez teretane, 5 do 15 minuta.', 'Postavke izazova', () => chSettingsModal(), () => !(prof() || {}).chOn],
+  ['partner', 'Treniraš s nekim? Poveži partnera pa jedan mobitel upisuje trening za oboje.', 'Partner', () => partnerModal(), () => !Cloud.partner],
+  ['rpe', 'Nakon serije je ocijeni: Lako, Taman ili Teško. Prema tome ti sljedeći put predložim kile.'],
+  ['food', 'Uz prehranu vidiš koliko si unio, a koliko potrošio treningom. Graf je u kartici Prehrana.', 'Prehrana', () => setTab('food'), () => Food.on()]
+];
+function avAppTip(nW) {
+  const p = prof() || {}; if (p.av && p.av.appTips === false) return null;
+  if (S.avApp !== undefined) return S.avApp;
+  const seed = S.avSeed || 0, every = nW < 8 ? 2 : 4; S.avApp = null; if (seed % every) return null;
+  const used = Object.assign({}, ls.get('tl_used', {}) || {}), seen = ls.get('tl_avapp', []) || [], W = myW();
+  if ((p.gyms || []).length) used.gym = 1; if (Team.st && Team.st.team) used.team = 1; if (W.some(w => w.cardio)) used.cardio = 1; if (W.some(w => w.wod)) used.wod = 1; if (W.some(w => (w.entries || []).some(e => (e.sets || []).some(x => x.rpe)))) used.rpe = 1;
+  const ok = t => !(t[4] && !t[4]()) && !(used[t[0]] > 0);
+  let c = AV_APP.filter(t => ok(t) && !seen.includes(t[0])); if (!c.length) { const all = AV_APP.filter(ok); if (!all.length) return null; ls.set('tl_avapp', []); c = all; }
+  const t = c[0]; ls.set('tl_avapp', [...(c.length === AV_APP.filter(ok).length ? [] : seen), t[0]]); S.avApp = t; return t;
 }
 /* savjeti iz statistike prošlog tjedna (avatar govori kao partner u treningu) */
 function avTips() {
@@ -3552,13 +3591,14 @@ function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
   const st = avState(myW(), p); S.avSt = st; S.avW = S.avQuiet ? 120 : 104;
   if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
-  const M = avMsgs(st); const [k, t] = M[0];
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="avt">${esc(t)}</div>${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  const M = avMsgs(st); const [k, t, at] = M[0]; S.avAct = at && at[3] ? at : null;
+  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="avt">${esc(t)}</div>${S.avAct ? `<button class="btn sm" id="avgo" style="margin-top:8px">${esc(S.avAct[2])}</button>` : ''}${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
   const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { S.avQuiet = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } } AvAnim.tap($('#avtap')); }; }
   const h = $('#avhide'); if (h) h.onclick = async () => { const p = prof(); p.av = Object.assign(avLook(p), p.av || {}, {hide: true, hidOnce: true}); await saveProf(p); toast('Avatar je sad samo na tvom profilu. Vratiš ga u Postavkama › Avatar.'); render(); };
   const e = $('#avedit'); if (e) e.onclick = () => avatarModal();
+  const g = $('#avgo'); if (g && S.avAct) g.onclick = () => { const a = S.avAct; Usage.hit(a[0]); a[3](); };
 }
 function avatarModal(back) {
   const p = prof(); const a = Object.assign(avLook(p), {tone: 'blago'}, p.av || {}); const st = Object.assign(avState(myW(), {av: a}), {mood: 'odmoran'});
@@ -3572,10 +3612,12 @@ function avatarModal(back) {
   <div class="sec">Frizura</div>${seg('hs', AV_HS)}
   <div class="sec">Boja kose</div>${sw('hair', AV_HAIR)}
   <div class="sec">Zezancija kad ne treniraš</div>${seg('tone', [['blago', 'Blago'], ['jace', 'Jače'], ['off', 'Bez']])}
+  <div class="mi" style="cursor:default;margin-top:8px"><span class="l">Savjeti o aplikaciji<span class="exen">„Jesi li znao…” za funkcije koje još nisi probao</span></span><button class="tgl${a.appTips === false ? '' : ' on'}" id="avtips" aria-pressed="${a.appTips !== false}" aria-label="Savjeti o aplikaciji"></button></div>
   <div class="mi" style="cursor:default;margin-top:8px"><span class="l">Prikaži na početnoj<span class="exen">Inače je avatar samo na tvom profilu</span></span><button class="tgl${a.hide ? '' : ' on'}" id="avshow" aria-pressed="${!a.hide}" aria-label="Prikaži na početnoj"></button></div>
   <button class="btn w" id="av_back" style="margin-top:12px">${back === 'me' ? 'Natrag na profil' : 'Natrag na postavke'}</button>`, b => {
     b.querySelectorAll('[data-av]').forEach(x => x.onclick = () => set({[x.dataset.av]: x.dataset.v}));
     b.querySelector('#avshow').onclick = () => set({hide: !a.hide, hidOnce: true});
+    b.querySelector('#avtips').onclick = () => { S.avApp = undefined; set({appTips: a.appTips === false}); };
     b.querySelector('#avpv').onclick = () => avPop(b.querySelector('#avpv'), st, 120);
     b.querySelector('#av_back').onclick = () => back === 'me' ? myProfileModal() : settingsModal();
   });
@@ -3760,6 +3802,7 @@ function eqDetail(id, q) {
 
 /* ---------- pozovi prijatelja ---------- */
 async function inviteModal() {
+  Usage.hit('invite');
   const n = S.invN != null ? S.invN : (ls.get('tl_invN', 0) || 0);
   modal('Pozovi prijatelja', `<p class="sm" style="color:var(--mut);margin:0 0 12px">Pošalji poveznicu na Spotter. Prijatelj koji se prijavi preko nje odmah ulazi u aplikaciju, bez čekanja na odobrenje. Ne postaje tvoj partner ni član tima, to možeš dogovoriti kasnije.</p>
   <div class="card" style="text-align:center;padding:14px;margin-bottom:12px"><div class="cond" style="font-size:34px;line-height:1">${n}</div><div class="xs" style="color:var(--mut)">${n === 1 ? 'prijatelj doveden' : 'prijatelja dovedeno'} · značka Regruter</div></div>
@@ -3799,6 +3842,7 @@ function foodCard() {
   const hint = !p.foodHint ? `<div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><span class="xs mut" style="flex:1">Novo: prehrana ima svoju karticu dolje. Početnu možeš urediti tako da pridržiš bilo koju karticu.</span><button class="btn sm" id="fdhint">U redu</button></div>` : '';
   return `<div class="card" style="padding:10px 14px"><div class="row" style="flex-wrap:nowrap;gap:10px"><button id="fdopen" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left"><span class="mut">${ico('list', 18)}</span><span class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t ? `<b>${fR(t.k).toLocaleString('hr-HR')}</b>${G.kcal ? '<span class="mut">/' + G.kcal + '</span>' : ''} kcal · <b>${fR(t.p)}</b>${G.prot ? '<span class="mut">/' + G.prot + '</span>' : ''} g proteina${tr ? ' · trening ' + fR(tr) : ''}` : 'Prehrana danas…'}</span></button><button class="btn sm p" id="fdq1" aria-label="Dodaj hranu">+</button></div>${hint}</div>`;
 }
+const FD_IN = '#3d6fe0', FD_TR = '#f59e0b';
 function trainKcal(date, kg) { kg = kg || myKg(); if (!kg) return 0; return myW().filter(w => wDate(w) === date).reduce((a, w) => a + wKcal(w, kg), 0); }
 const mealNow = () => { const h = new Date().getHours(); return h < 11 ? 0 : h < 16 ? 1 : h < 21 ? 2 : 3; };
 function bindFood() {
@@ -3813,9 +3857,9 @@ function foodWeekSvg(end) {
   const kg = myKg(), D = []; for (let i = 6; i >= 0; i--) { const x = pdate(end); x.setDate(x.getDate() - i); const ds = dstr(x), dd = Food.days[ds]; D.push({ds, d: x, k: dd ? Food.sum(dd.items).k : 0, t: kg ? trainKcal(ds, kg) : 0}); }
   const mx = Math.max(500, ...D.map(x => Math.max(x.k, x.t))) * 1.1, W = 320, H = 150, bw = 14, gap = W / 7;
   const bars = D.map((x, i) => { const cx = gap * i + gap / 2, hk = x.k / mx * (H - 22), ht = x.t / mx * (H - 22);
-    return `<rect x="${cx - bw - 1}" y="${H - 18 - hk}" width="${bw}" height="${hk}" rx="3" fill="var(--acc)"/><rect x="${cx + 1}" y="${H - 18 - ht}" width="${bw}" height="${ht}" rx="3" fill="#ef6a4b"/><text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="11" fill="currentColor" opacity="${x.ds === S.foodDate ? 1 : .6}" font-weight="${x.ds === S.foodDate ? 700 : 400}">${DAYS[x.d.getDay()]}</text>`; }).join('');
+    return `<rect x="${cx - bw - 1}" y="${H - 18 - hk}" width="${bw}" height="${hk}" rx="3" fill="${FD_IN}"/><rect x="${cx + 1}" y="${H - 18 - ht}" width="${bw}" height="${ht}" rx="3" fill="${FD_TR}"/><text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="11" fill="currentColor" opacity="${x.ds === S.foodDate ? 1 : .6}" font-weight="${x.ds === S.foodDate ? 700 : 400}">${DAYS[x.d.getDay()]}</text>`; }).join('');
   const nk = D.filter(x => x.k > 0);
-  return `<div class="card"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Zadnjih 7 dana</b><span class="xs"><span style="color:var(--acc)">■</span> uneseno <span style="color:#ef6a4b">■</span> trening</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Uneseno i potrošeno treningom zadnjih 7 dana">${bars}</svg>
+  return `<div class="card"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Zadnjih 7 dana</b><span class="xs"><span style="color:${FD_IN}">■</span> uneseno <span style="color:${FD_TR}">■</span> trening</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Uneseno i potrošeno treningom zadnjih 7 dana">${bars}</svg>
   ${nk.length ? `<p class="xs mut" style="margin:6px 0 0">Prosjek upisanih dana (${nk.length}): <b>${fKc(nk.reduce((a, x) => a + x.k, 0) / nk.length)}</b> uneseno${kg ? ' · trening u prosjeku ' + fKc(D.reduce((a, x) => a + x.t, 0) / 7) + ' dnevno' : ''}</p>` : ''}</div>`;
 }
 async function renderFood() {
@@ -3830,7 +3874,7 @@ async function renderFood() {
     return `<div class="sec" style="display:flex;align-items:center"><span style="flex:1">${m}${its.length ? ' · ' + fKc(s.k) : ''}</span><button class="btn sm" data-fadd="${mi}">+ Dodaj</button></div>
     ${its.length ? `<div class="sgrp">${its.map(([it, i]) => `<button class="mi" data-fit="${i}"><span class="l">${esc(it.n)}<span class="exen">${fR(it.g)} g · ${fR(Food.tot(it).p)} g proteina</span></span><span class="r">${fR(Food.tot(it).k)} kcal</span></button>`).join('')}</div>` : ''}`; }).join('');
   $('#app').innerHTML = topBar('Prehrana') + `<div class="wrap"><div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><button class="btn sm" id="fdprev" aria-label="Dan prije">‹</button><b style="flex:1;text-align:center">${lbl}</b><button class="btn sm" id="fdnext" aria-label="Dan poslije"${date >= today ? ' disabled' : ''}>›</button></div>
-  <div class="card">${hb('Uneseno', t.k, 'var(--acc)', G.kcal ? 'cilj ' + G.kcal + ' kcal' : '')}${hb('Potrošeno treningom', tr, '#ef6a4b', kg ? (tr ? 'okvirno, iz trajanja i težine treninga' : 'nema treninga ovaj dan') : 'za procjenu upiši tjelesnu težinu (Tijelo › vaga)')}
+  <div class="card">${hb('Uneseno', t.k, FD_IN, G.kcal ? 'cilj ' + G.kcal + ' kcal' : '')}${hb('Potrošeno treningom', tr, FD_TR, kg ? (tr ? 'okvirno, iz trajanja i težine treninga' : 'nema treninga ovaj dan') : 'za procjenu upiši tjelesnu težinu (Tijelo › vaga)')}
   <div class="row" style="gap:12px;margin-top:14px;flex-wrap:nowrap">${[['Proteini', t.p, G.prot, '#8b5cf6'], ['Ugljikohidrati', t.c, 0, '#e0a21e'], ['Masti', t.f, 0, '#ef6a4b']].map(([l, v, g, c]) => `<div style="flex:1;min-width:0"><div class="xs mut">${l}</div><b>${fR(v)} g</b>${g ? '<span class="xs mut"> / ' + g + '</span>' + bar(v, g, c) : ''}</div>`).join('')}</div></div>
   ${meals}
   <div style="margin-top:16px">${foodWeekSvg(date)}</div>
@@ -3853,7 +3897,7 @@ function foodAdd(date, meal, q) {
     const words = ql.split(/\s+/); const hit = x => words.every(w => fNorm(x.n + ' ' + (x.brand || '') + ' ' + (x.a || '')).includes(w));
     return [...mine.filter(hit).map(x => [x, 'Moje namirnice']), ...base.filter(hit).map(x => [x, 'Namirnice i jela']).slice(0, 40), ...(off && offQ === q ? off.map(x => [x, 'Proizvodi iz trgovina']) : [])]; };
   const rows = () => { let last = ''; const L = list(); const more = q.trim().length >= 3 && !(off && offQ === q) ? `<button class="btn" id="fdoff" style="width:100%;margin-top:12px">Traži „${esc(q.trim())}” među proizvodima iz trgovina</button>` : (off && offQ === q && !off.length ? '<p class="xs mut">U bazi proizvoda nema rezultata.</p>' : '');
-    if (!L.length) return `<p class="sm mut">${q ? 'Nema rezultata među namirnicama i jelima. Pokušaj drugu riječ, skeniraj barkod ili upiši ručno.' : 'Pretraži namirnicu ili jelo, ili skeniraj barkod.'}</p>` + more;
+    if (!L.length) return `<p class="sm mut">${q ? 'Nema toga među namirnicama i jelima. Pokušaj drugu riječ ili tipkom „Ručni upis” gore dodaj „' + esc(q.trim()) + '” kao svoje jelo; drugi put će biti u Mojim namirnicama.' : 'Pretraži namirnicu ili jelo, ili skeniraj barkod.'}</p>` + more;
     return L.map(([x, g], i) => { const h = g !== last ? `<div class="sec">${g}</div>` : ''; last = g; return h + `<button class="mi" data-fpick="${i}"><span class="l">${esc(x.n)}${x.brand || x.pn ? `<span class="exen">${esc([x.brand, x.pn && x.pg ? x.pn + ' = ' + fR(x.pg) + ' g' : ''].filter(Boolean).join(' · '))}</span>` : ''}</span><span class="r">${fR(x.k)} kcal / 100 g</span></button>`; }).join('') + more; };
   modal('Dodaj: ' + MEALS[meal].toLowerCase(), `<input id="fdq" placeholder="Traži, npr. piletina, riža, jogurt" value="${esc(q)}" autocomplete="off" style="width:100%">
   <div class="row" style="margin:10px 0 4px;flex-wrap:nowrap"><button class="btn p" id="fdscan" style="flex:1">Skeniraj barkod</button><button class="btn" id="fdman" style="flex:1">Ručni upis</button></div>
@@ -3948,6 +3992,7 @@ async function foodCode(code, date, meal) {
   foodAmount(saved, date, meal);
 }
 async function foodScan(date, meal) {
+  Usage.hit('scan');
   modal('Skeniraj barkod', `<div style="position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3"><video id="bcv" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:2px solid var(--acc);border-radius:10px"></div></div>
   <p class="sm mut" id="bcs" style="text-align:center">Pokrećem kameru…</p>
   <div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="bcin" inputmode="numeric" placeholder="ili upiši broj ispod barkoda" style="flex:1"><button class="btn" id="bcgo">Traži</button></div>
@@ -4230,8 +4275,10 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19d';
+const WN_VER = '2026-12-19e';
 const WHATS_NEW = [
+  ['2026-12-19e', 'Prehrana: 369 namirnica i jela, dodana domaća kuhinja (paprikaš, čobanac, mahune, faširanci, pašticada, štrukli, sataraš, đuveč…), više povrća, voća i slastica; uneseno i trening u jasnijim bojama'],
+  ['2026-12-19e', 'Avatar sad daje i savjete o aplikaciji („Jesi li znao…”) za funkcije koje još nisi probao, često s tipkom koja ih odmah otvori. Isključuju se u Postavkama › Avatar'],
   ['2026-12-19d', 'Prehrana ima svoju karticu u donjoj traci (Povijest je sad pod Napretkom: preklopnik Napredak | Povijest). Uneseno naspram potrošenog treningom i graf za 7 dana. Hrana se dodaje i iz izbornika + ili tipkom + na početnoj'],
   ['2026-12-19d', 'Uredi početnu: pridrži bilo koju karticu, pa strelicama složi redoslijed, ⊖ makni karticu ili je vrati na dnu'],
   ['2026-12-19c', 'Prehrana na početnoj: upis hrane po obrocima, 250 namirnica i jela (sendviči, burgeri, ćevapi, pizza, sarma, gulaš, rižoto…), pretraga proizvoda iz trgovina, Moje namirnice, skeniranje barkoda (baza Open Food Facts), kalorije, proteini, UH i masti, ciljevi i tjedni prosjek. Vidiš je samo ti; karticu možeš maknuti u Postavkama'],
