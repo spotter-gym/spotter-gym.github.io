@@ -340,7 +340,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-18zh';
+const APP_VERSION = '2026-12-19a';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1621,7 +1621,7 @@ const BDEF = [
   ['izz', 'Izazovi', 'Raznolikost', 'star', 'chDays', [5, 30, 100, 250], t => t + ' dana dnevnog izazova'],
   ['duo', 'Dvojac', 'Društveno', 'users', 'duo', [5, 20, 50, 100], t => t + ' zajedničkih treninga'],
   ['twin', 'Pobjednik tjedna', 'Društveno', 'crown', 'teamWins', [1, 5, 15, 40], t => t + (t === 1 ? ' pobjeda' : ' pobjeda') + ' u tjednom poretku tima'],
-  ['reg', 'Regruter', 'Društveno', 'mega', 'recruits', [1, 3, 5, 10], t => 'Doveo ' + t + (t === 1 ? ' člana' : ' članova') + ' u tim'],
+  ['reg', 'Regruter', 'Društveno', 'mega', 'recruits', [1, 3, 5, 10], t => 'Doveo ' + t + (t === 1 ? ' prijatelja' : ' prijatelja') + ' u Spotter ili tim'],
   ['lvl', 'Razina', 'Napredak', 'star', 'lvl', [10, 25, 65, 100], t => 'Razina ' + t],
   ['povr', 'Povratnik', 'Napredak', 'up', 'comeback', [1], () => 'Vratio se nakon 10+ dana pauze i odradio pun tjedan (3 treninga)'],
   ['krumpir', 'Kauč-krumpir', 'Sramotne', 'potato', 'gap', [10], () => '10 dana zaredom bez treninga (godišnji odmor se ne računa)', {shame: 'Iskupljenje: vrati se i odradi pun tjedan.'}],
@@ -1690,6 +1690,7 @@ function bStats(pid) {
   /* tim: pobjede u tjednom poretku (zadnjih 12 tjedana) i dovedeni članovi */
   if (pid === S.pid && Team.data && Team.st && Team.st.team) { for (let k = 1; k <= 12; k++) { const P = tmBoard('w', -k); if (P[0] && P[0].pts && P[0].m.uid === Cloud.user.id && (!P[1] || P[0].pts > P[1].pts)) st.teamWins++; }
     st.recruits = (Team.st.members || []).filter(m => m.status === 'member' && m.uid !== Cloud.user.id && m.by && (m.by === Cloud.user.id || m.by === p.name)).length; }
+  if (pid === S.pid) st.recruits = Math.max(st.recruits, S.invN != null ? S.invN : (ls.get('tl_invN', 0) || 0));
   /* tajna značka ovog mjeseca */
   const ym = bYm(new Date()); st.secretYm = ym; st.secret = bSecret(ym)[2](real.filter(w => wDate(w).slice(0, 7) === ym)) ? 1 : 0;
   return st;
@@ -2329,7 +2330,7 @@ function plusMenu() {
 function profileMenu() {
   const p = prof(), pp = partnerProf(); const GH = gymHist(); const lvl = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5);
   modal('Profil', `<div class="row" style="gap:14px;margin:0 0 12px;flex-wrap:nowrap">${avatar(p, 'av avl', 'pav')}<div style="flex:1"><div class="cond" style="font-size:22px;text-transform:uppercase">${esc(p.name)}</div><div class="xs mut">Razina ${lvl} · ${lvlTier(lvl)} · niz ${GH.streak} ${GH.streak === 1 ? 'tjedan' : 'tjedana'}</div><div class="xs mut" style="word-break:break-all">${esc(Cloud.user.email || '')}</div></div></div>
-  <div>${mi('pm_me', 'user', 'Moj profil')}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_ptn', 'users', 'Partner', Cloud.partner ? esc(pp ? pp.name : 'povezan') : 'poveži')}${mi('pm_team', 'trophy', 'Tim', Team.st && Team.st.team ? esc(Team.st.team.name) : (Team.st && Team.st.invites && Team.st.invites.length ? '<span style="color:var(--fail)">poziv</span>' : 'napravi'))}${mi('pm_eq', 'dumb', 'Sprave i vježbe', 'opis, mišići, imam u gymu')}${mi('pm_bas', 'id', 'Osnovni podaci', 'ciljevi, dani, visina')}${mi('pm_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mi('pm_inst', 'dl', 'Dodaj na početni zaslon')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
+  <div>${mi('pm_me', 'user', 'Moj profil')}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_ptn', 'users', 'Partner', Cloud.partner ? esc(pp ? pp.name : 'povezan') : 'poveži')}${mi('pm_team', 'trophy', 'Tim', Team.st && Team.st.team ? esc(Team.st.team.name) : (Team.st && Team.st.invites && Team.st.invites.length ? '<span style="color:var(--fail)">poziv</span>' : 'napravi'))}${mi('pm_inv', 'share', 'Pozovi prijatelja', 'pošalji poveznicu na Spotter')}${mi('pm_eq', 'dumb', 'Sprave i vježbe', 'opis, mišići, imam u gymu')}${mi('pm_bas', 'id', 'Osnovni podaci', 'ciljevi, dani, visina')}${mi('pm_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mi('pm_inst', 'dl', 'Dodaj na početni zaslon')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
   <button class="mi dg" id="pm_out"><span class="ic">${ico('out')}</span><span class="l">Odjava</span></button></div>
   <p class="xs" style="text-align:center;margin-top:14px"><a href="privatnost.html" target="_blank" class="mut">Pravila privatnosti</a> · <span class="mut">verzija ${APP_VERSION}</span></p>`, b => {
     b.querySelector('#pav').onclick = () => myProfileModal();
@@ -2337,6 +2338,7 @@ function profileMenu() {
     b.querySelector('#pm_set').onclick = () => settingsModal();
     b.querySelector('#pm_ptn').onclick = () => partnerModal();
     b.querySelector('#pm_team').onclick = () => teamModal();
+    b.querySelector('#pm_inv').onclick = () => inviteModal();
     b.querySelector('#pm_eq').onclick = () => equipModal();
     b.querySelector('#pm_bas').onclick = () => basicsModal();
     b.querySelector('#pm_fb').onclick = () => feedbackModal();
@@ -3750,6 +3752,21 @@ function eqDetail(id, q) {
   });
 }
 
+/* ---------- pozovi prijatelja ---------- */
+async function inviteModal() {
+  const n = S.invN != null ? S.invN : (ls.get('tl_invN', 0) || 0);
+  modal('Pozovi prijatelja', `<p class="sm" style="color:var(--mut);margin:0 0 12px">Pošalji poveznicu na Spotter. Prijatelj koji se prijavi preko nje odmah ulazi u aplikaciju, bez čekanja na odobrenje. Ne postaje tvoj partner ni član tima, to možeš dogovoriti kasnije.</p>
+  <div class="card" style="text-align:center;padding:14px;margin-bottom:12px"><div class="cond" style="font-size:34px;line-height:1">${n}</div><div class="xs" style="color:var(--mut)">${n === 1 ? 'prijatelj doveden' : 'prijatelja dovedeno'} · značka Regruter</div></div>
+  <button class="btn p" id="invgo" style="width:100%">Pošalji poziv</button>
+  <div class="xs" id="invc" style="color:var(--mut);text-align:center;margin-top:8px"></div>`);
+  const b = $('#mb'); let code = null;
+  try { const {data, error} = await Cloud.sb.rpc('invite_code'); if (error) throw error; code = data; b.querySelector('#invc').textContent = 'Tvoj pozivni kod: ' + code; } catch (e) { b.querySelector('#invc').textContent = 'Kod se nije učitao, poziv će ići bez njega.'; }
+  b.querySelector('#invgo').onclick = async () => {
+    const url = APP_URL + (code ? '?inv=' + code : ''), txt = 'Treniram u Spotteru, besplatnoj aplikaciji za teretanu. Pridruži se: ' + url;
+    if (navigator.share) { try { await navigator.share({title: 'Spotter', text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(txt); toast('Poveznica kopirana'); } catch (e) { toast(url); }
+  };
+}
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -3945,8 +3962,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-18zh';
+const WN_VER = '2026-12-19a';
 const WHATS_NEW = [
+  ['2026-12-19a', 'Pozovi prijatelja (izbornik profila): pošalji poveznicu na Spotter, a prijatelj koji dođe preko nje odmah ulazi bez čekanja na odobrenje. Dovedeni prijatelji broje se za značku Regruter'],
   ['2026-12-18zd', 'Upis odrađenog treninga: tipka „Sve odrađeno” označi sve serije prema planu, pa ispraviš samo ono što je bilo drugačije'],
   ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
   ['2026-12-18zb', 'Uklanjanje bilo koje serije: dvaput brzo dodirni oznaku serije (1, W, F, D ili vrstu u Fokusu) i potvrdi. Dugi pritisak otvara izbor vrste i brisanje'],
@@ -4102,7 +4120,7 @@ async function load() {
   seedReady().catch(e => console.error(e));
 }
 async function boot() {
-  { const q = new URLSearchParams(location.search); const pc = q.get('pc'); if (pc && /^[A-Z0-9]{6}$/i.test(pc)) { ls.set('tl_pc', pc.toUpperCase()); history.replaceState(null, '', location.pathname); } const sp = q.get('sp'); if (sp && /^[A-Z0-9]{6,16}$/i.test(sp)) { ls.set('tl_sp', sp.toUpperCase()); history.replaceState(null, '', location.pathname); } const tc = q.get('t'); if (tc && /^[A-Z0-9]{6,16}$/i.test(tc)) { ls.set('tl_tc', tc.toUpperCase()); history.replaceState(null, '', location.pathname); } }
+  { const q = new URLSearchParams(location.search); const pc = q.get('pc'); if (pc && /^[A-Z0-9]{6}$/i.test(pc)) { ls.set('tl_pc', pc.toUpperCase()); history.replaceState(null, '', location.pathname); } const sp = q.get('sp'); if (sp && /^[A-Z0-9]{6,16}$/i.test(sp)) { ls.set('tl_sp', sp.toUpperCase()); history.replaceState(null, '', location.pathname); } const tc = q.get('t'); if (tc && /^[A-Z0-9]{6,16}$/i.test(tc)) { ls.set('tl_tc', tc.toUpperCase()); history.replaceState(null, '', location.pathname); } const iv = q.get('inv'); if (iv && /^[A-Z0-9]{6,12}$/i.test(iv)) { ls.set('tl_inv', iv.toUpperCase()); history.replaceState(null, '', location.pathname); } }
   let session = null; try { ({data: {session}} = await Cloud.sb.auth.getSession()); } catch (e) {}
   const lastU = ls.get('tl_last_user', null);
   if (!session && !navigator.onLine && lastU && ls.get('tl_snap_' + lastU.id, null)) { Cloud.user = lastU; return loadSnap(ls.get('tl_snap_' + lastU.id)); }
@@ -4113,11 +4131,14 @@ async function boot() {
   const snap = ls.get('tl_snap_' + Cloud.user.id, null);
   const {data: mem, error: memErr} = await Cloud.sb.from('members').select('status').eq('uid', Cloud.user.id).then(r => r, e => ({error: e}));
   if (memErr && snap) return loadSnap(snap);
-  const st = mem && mem[0] ? mem[0].status : 'pending';
+  let st = mem && mem[0] ? mem[0].status : 'pending';
+  if (st === 'pending' && ls.get('tl_inv', null)) { try { const {data: ir, error: ie} = await Cloud.sb.rpc('invite_redeem', {p_code: ls.get('tl_inv')}); if (!ie && ir && ir.status === 'approved') { st = 'approved'; S.invBy = ir.by || 'prijatelj'; } if (!ie || /invalid_code/.test(ie.message || '')) ls.set('tl_inv', null); } catch (e) {} }
   if (st !== 'approved') { const tc = ls.get('tl_tc', null); if (tc) { try { const {error} = await Cloud.sb.rpc('team_join', {p_code: tc}); if (!error) ls.set('tl_tc', null); } catch (e) {} } return renderPending(st); }
   await Outbox.flush();
   try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; } await load(); }
   catch (e) { if (snap) return loadSnap(snap); $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
+  Cloud.sb.rpc('invite_count').then(({data}) => { if (typeof data === 'number') { S.invN = data; ls.set('tl_invN', data); } }, () => {});
+  if (S.invBy) setTimeout(() => toast('Dobrodošao u Spotter! Pozvao te ' + S.invBy), 800);
   Cloud.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
   setInterval(() => { try { autoFinishCheck(); } catch (e) {} }, 60000);
   setInterval(() => { if (S.active && S.active.open && !S.active.editing) { const t = document.querySelector('.wohd .tt span'); if (t) t.textContent = Math.floor((Date.now() - S.active.start) / 60000) + ' min · ' + S.active.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) + ' serija gotovo'; } }, 30000);
