@@ -348,7 +348,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19m';
+const APP_VERSION = '2026-12-19n';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3948,9 +3948,10 @@ function foodWeekSvg(end) {
   const kg = myKg(), D = []; for (let i = 6; i >= 0; i--) { const x = pdate(end); x.setDate(x.getDate() - i); const ds = dstr(x), dd = Food.days[ds]; D.push({ds, d: x, k: dd ? Food.sum(dd.items).k : 0, t: kg ? trainKcal(ds, kg) : 0}); }
   const mx = Math.max(500, ...D.map(x => Math.max(x.k, x.t))) * 1.1, W = 320, H = 150, bw = 14, gap = W / 7;
   const bars = D.map((x, i) => { const cx = gap * i + gap / 2, hk = x.k / mx * (H - 22), ht = x.t / mx * (H - 22);
-    return `<rect x="${cx - bw - 1}" y="${H - 18 - hk}" width="${bw}" height="${hk}" rx="3" fill="${FD_IN}"/><rect x="${cx + 1}" y="${H - 18 - ht}" width="${bw}" height="${ht}" rx="3" fill="${FD_TR}"/><text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="11" fill="currentColor" opacity="${x.ds === S.foodDate ? 1 : .6}" font-weight="${x.ds === S.foodDate ? 700 : 400}">${DAYS[x.d.getDay()]}</text>`; }).join('');
+    const tip = DAYF[x.d.getDay()] + ', ' + x.d.getDate() + '. ' + MONG[x.d.getMonth()] + ': uneseno ' + fKc(x.k) + (kg ? ' · trening ' + fKc(x.t) : '') + (x.k && kg ? ' · razlika ' + (x.k - x.t >= 0 ? '+' : '−') + fR(Math.abs(x.k - x.t)).toLocaleString('hr-HR') + ' kcal' : '');
+    return `<g data-tip="${esc(tip)}" style="cursor:pointer"><rect x="${cx - gap / 2 + 2}" y="0" width="${gap - 4}" height="${H}" fill="transparent"/>${x.ds === S.foodDate ? `<rect x="${cx - gap / 2 + 3}" y="2" width="${gap - 6}" height="${H - 4}" rx="6" fill="currentColor" opacity=".05"/>` : ''}<rect x="${cx - bw - 1}" y="${H - 18 - hk}" width="${bw}" height="${hk}" rx="3" fill="${FD_IN}"/><rect x="${cx + 1}" y="${H - 18 - ht}" width="${bw}" height="${ht}" rx="3" fill="${FD_TR}"/><text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="11" fill="currentColor" opacity="${x.ds === S.foodDate ? 1 : .6}" font-weight="${x.ds === S.foodDate ? 700 : 400}">${DAYS[x.d.getDay()]}</text></g>`; }).join('');
   const nk = D.filter(x => x.k > 0);
-  return `<div class="card"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Zadnjih 7 dana</b><span class="xs"><span style="color:${FD_IN}">■</span> uneseno <span style="color:${FD_TR}">■</span> trening</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Uneseno i potrošeno treningom zadnjih 7 dana">${bars}</svg>
+  return `<div class="card"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Zadnjih 7 dana</b><span class="xs"><span style="color:${FD_IN}">■</span> uneseno <span style="color:${FD_TR}">■</span> trening</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Uneseno i potrošeno treningom zadnjih 7 dana">${bars}</svg><div class="xs mut" style="text-align:center;margin-top:2px">Dodirni stupac za brojke tog dana</div>
   ${nk.length ? `<p class="xs mut" style="margin:6px 0 0">Prosjek upisanih dana (${nk.length}): <b>${fKc(nk.reduce((a, x) => a + x.k, 0) / nk.length)}</b> uneseno${kg ? ' · trening u prosjeku ' + fKc(D.reduce((a, x) => a + x.t, 0) / 7) + ' dnevno' : ''}</p>` : ''}</div>`;
 }
 async function renderFood() {
@@ -4467,8 +4468,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19m';
+const WN_VER = '2026-12-19n';
 const WHATS_NEW = [
+  ['2026-12-19n', 'Prehrana: dodirni stupac u grafu „Zadnjih 7 dana” i vidiš točno koliko je tog dana uneseno, potrošeno treningom i razliku'],
   ['2026-12-19m', 'Pozvani ulaze odmah: i pozivnica u tim više ne čeka odobrenje, a tko otvori aplikaciju s početnog zaslona može upisati pozivni kod iz poruke'],
   ['2026-12-19l', '20 novih vježbi sa slikama: olimpijska dizanja (trzaj, nabačaj, power i iz visa, s blokova, vučenja, izbačaj u iskoraku, push press, čučanj iznad glave, snatch balance, prednji čučanj) i iskoraci (u hodu s bučicama i šipkom, sa šipkom, bez utega)'],
   ['2026-12-19k', 'Rječnik pojmova (Profil › Pomoć i vodič): serija, drop set, RPE, deload, split, AMRAP, EMOM i još 30 pojmova običnim jezikom, s tražilicom. Uz neke pojmove u aplikaciji je „?” za brzo objašnjenje'],
