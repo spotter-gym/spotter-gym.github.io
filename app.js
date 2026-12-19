@@ -57,6 +57,7 @@ const Store = {
     const key = col + '/' + id;
     const run = async () => {
       if (S.offline || !navigator.onLine) { Outbox.add(col, id, null); snapSave(); return; }
+      if (col === 'workouts' || col === 'bw') setTimeout(() => badgeRevoke().catch(() => {}), 400);
       try { await Cloud.del(col, id); snapSave(); } catch (e) { if (isNetErr(e)) { Outbox.add(col, id, null); snapSave(); } else throw e; }
     };
     queues[key] = (queues[key] || Promise.resolve()).then(run, run);
@@ -352,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19q';
+const APP_VERSION = '2026-12-19r';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -976,7 +977,7 @@ async function finishWorkout() {
   const changed = routine && !canEditR(routine) ? false : routine ? JSON.stringify(structure.map(s => [s.ex, s.n])) !== JSON.stringify(routine.items.map(it => [it.ex, it.sets])) : !A.quick;
   S.tab = 'train'; render();
   { const mn = Math.round((w.end - w.start) / 60000), chs = A.challenge ? chHist().streak : 0;
-    if (chBeta()) await finishCelebrate({pr: prList.length > 0, title: A.challenge ? 'Izazov odrađen!' : prList.length ? (prList.length > 1 ? prList.length + ' nova rekorda!' : 'Novi rekord!') : 'Bravo!', line: A.challenge && chs ? chs + (chs % 10 === 1 && chs % 100 !== 11 ? ' izazov' : ' izazova') + ' zaredom 🔥' : mn + ' min · ' + nsets + ' ' + (nsets % 10 === 1 && nsets % 100 !== 11 ? 'serija' : 'serija') + (prList.length ? ' · ' + prList.length + (prList.length === 1 ? ' rekord' : ' rekorda') : '')}); }
+    if (chBeta()) await finishCelebrate({emo: A.challenge ? '🔥' : prList.length ? '🏆' : '🎉', pr: prList.length > 0, title: A.challenge ? 'Izazov odrađen!' : prList.length ? (prList.length > 1 ? prList.length + ' nova rekorda!' : 'Novi rekord!') : 'Bravo!', line: A.challenge && chs ? chs + (chs % 10 === 1 && chs % 100 !== 11 ? ' izazov' : ' izazova') + ' zaredom 🔥' : mn + ' min · ' + nsets + ' ' + (nsets % 10 === 1 && nsets % 100 !== 11 ? 'serija' : 'serija') + (prList.length ? ' · ' + prList.length + (prList.length === 1 ? ' rekord' : ' rekorda') : '')}); }
   modal('Trening spremljen', `<div class="stats"><div class="stat"><b>${Math.round((w.end - w.start) / 60000)}</b><span>minuta</span></div><div class="stat"><b>${nsets}</b><span>radnih serija</span></div><div class="stat"><b>${prList.length}</b><span>rekorda</span></div></div>
   <div class="row" style="margin:4px 0 10px">${entries.length ? `<button class="btn p" id="wc1" style="flex:1">${A.challenge ? 'Slika za kuma: tvoj red' : 'Slika treninga'}</button>` : ''}${w2ref ? `<button class="btn" id="wc2" style="flex:1">Slika: ${esc(pname(A.partner))}</button>` : ''}</div>
   <p class="sm mut">Ukupni volumen: <b>${skR(vol)}</b>${cardioMin(w) ? ' · kardio <b>' + cardioMin(w) + ' min</b>' : ''}${kcalOn() && wKcal(w) ? ' · <b>' + fmtK(wKcal(w)) + '</b>' : ''}${A.partner ? ` · Trening za ${esc(pname(A.partner))} je spremljen u njegov profil.` : ''}</p>
@@ -1783,6 +1784,15 @@ function badgeModal(id, back) {
     b.querySelector('#bback').onclick = () => back === 'me' ? myProfileModal() : closeModal();
   });
 }
+/* obrisan trening ili mjerenje: značke koje više nisu zaslužene se vraćaju (osim niza, pobjeda u timu, regrutera i sramotnih) */
+async function badgeRevoke() {
+  const p = prof(); if (!p || !p.bdg) return;
+  const KEEP = new Set(['streak', 'teamWins', 'recruits']), st = bStats(S.pid), sv = Object.assign({}, p.bdg); let ch = false; S.bRev = S.bRev || {};
+  BDEF.forEach(d => { const ex = d[7] || {}; if (ex.shame || KEEP.has(d[4])) return; const tc = bTierOf(d, st); if ((sv[d[0]] || 0) > tc) { S.bRev[d[0]] = sv[d[0]]; if (tc) sv[d[0]] = tc; else delete sv[d[0]]; ch = true; } });
+  const sk = 'm:' + st.secretYm; if (sv[sk] && !st.secret) { S.bRev[sk] = 1; delete sv[sk]; ch = true; }
+  if (!ch) return;
+  p.bdg = sv; if (p.featB) p.featB = p.featB.filter(id => sv[id]); await saveProf(p); bChkSig = ''; toast('Značke su usklađene s treninzima'); render();
+}
 /* nova značka: pamti se najviši stupanj (p.bdg); slavlje s avatarom. Prvi put se sve postojeće zapamti tiho. */
 let bChkSig = '';
 async function badgeCheck(force) {
@@ -1791,11 +1801,12 @@ async function badgeCheck(force) {
   const bs = allBadges(S.pid), st = bStats(S.pid), sv = Object.assign({}, p.bdg || {}), first = !p.bdg, nw = [];
   bs.forEach(b => { if (b.tier > (sv[b.id] || 0)) { sv[b.id] = b.tier; nw.push(b); if (b.shame) { p.bdgN = p.bdgN || {}; if (p.bdgN[b.id] == null) p.bdgN[b.id] = st.n; } } });
   const sk = 'm:' + st.secretYm; if (st.secret && !sv[sk]) { sv[sk] = 1; nw.push({secret: sk}); }
+  const quiet = nw.filter(b => S.bRev && S.bRev[b.secret || b.id] >= (b.tier || 1)); quiet.forEach(b => { delete S.bRev[b.secret || b.id]; }); const loud = nw.filter(b => !quiet.includes(b));
   if (!nw.length && !first) return;
-  if (!first && nw.length) { p.bdgAt = Object.assign({}, p.bdgAt || {}); nw.forEach(b => { p.bdgAt[b.secret || b.id] = Date.now(); }); }
+  if (!first && loud.length) { p.bdgAt = Object.assign({}, p.bdgAt || {}); loud.forEach(b => { p.bdgAt[b.secret || b.id] = Date.now(); }); }
   p.bdg = sv; await saveProf(p);
   if (first) { if (Object.keys(sv).length) toast('Značke su obnovljene: pogledaj ih na svom profilu'); return; }
-  S.bQueue = (S.bQueue || []).concat(nw); badgeShow();
+  if (!loud.length) return; S.bQueue = (S.bQueue || []).concat(loud); badgeShow();
 }
 function badgeShow() {
   if (!S.bQueue || !S.bQueue.length || document.querySelector('#bcel') || document.querySelector('#mod .sheet') || (S.active && S.active.open)) return;
@@ -2070,12 +2081,13 @@ function chDeck(kind, txt, sub) {
 function avStage(build) {
   return new Promise(res => {
     const ov = document.createElement('div'); ov.className = 'avov' + (AV_RM() ? ' rm' : ''); ov.setAttribute('role', 'status');
-    document.body.appendChild(ov); const home = document.querySelector('#avcard'); if (home) home.classList.add('avaway');
+    document.body.appendChild(ov); const home = null;
     let done = false; const end = () => { if (done) return; done = true; ov.classList.add('out'); setTimeout(() => { ov.remove(); if (home && home.isConnected) home.classList.remove('avaway'); res(); }, 220); };
     ov.onclick = end; build(ov, end);
   });
 }
 function avStageFig(ov, size) {
+  return null; /* Manuel 19. 12.: zasad bez avatara */
   const p = prof(); if (!p || (p.av && p.av.hide)) return null;
   const st = avState(myW(), p); const el = document.createElement('div'); el.className = 'avb avin'; el.innerHTML = avSvg(st, size); ov.querySelector('.avfig').appendChild(el); AvAnim.bind(el, st, size); return el;
 }
@@ -2090,7 +2102,7 @@ function chReveal(letter, theme) {
 function finishCelebrate(o) {
   return avStage((ov, end) => {
     const xm = AV_XM(), n = 26, bits = Array.from({length: n}, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;animation-delay:${(i % 7) * .07}s;--r:${(i * 47) % 360}deg;${xm ? `width:${6 + i % 4 * 2}px;height:${6 + i % 4 * 2}px` : `background:${['var(--acc)', '#ffb020', '#ff5a7a', '#4cc38a'][i % 4]}`}"></i>`).join('');
-    ov.innerHTML = `<div class="avcf${xm ? ' avsn' : ''}">${bits}</div><div class="avst"><div class="avfig"></div><div class="avtx big"><b>${esc(o.title)}</b><span>${esc(o.line)}</span></div></div>`;
+    ov.innerHTML = `<div class="avcf${xm ? ' avsn' : ''}">${bits}</div><div class="avst cel"><div class="avemo">${o.emo || '🎉'}</div><div class="avtx big"><b>${esc(o.title)}</b><span>${esc(o.line)}</span></div></div>`;
     const el = avStageFig(ov, 170); if (el) setTimeout(() => AvAnim.play(el, o.pr ? 'flex' : 'cheer'), 200);
     setTimeout(end, AV_RM() ? 1500 : 2800);
   });
@@ -3910,7 +3922,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt};
+if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
@@ -4611,8 +4623,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19q';
+const WN_VER = '2026-12-19r';
 const WHATS_NEW = [
+  ['2026-12-19r', 'Značke se usklade kad obrišeš trening ili mjerenje: ako više nisu zaslužene, vraćaju se (niz, pobjede u timu i dovedeni prijatelji ostaju)'],
   ['2026-12-19p', 'Natrag te vraća točno tamo gdje si bio (npr. iz značke na profil), a ne na vrh stranice'],
   ['2026-12-19o', 'Slike za dijeljenje: gumbi su na vrhu Povijesti i treninga, mišići u tri jasne boje (lagano, solidno, maksimalno), istaknuti rekord, značka ili zanimljiva rečenica, a slika tjedna više nije odrezana. Avatar: dodir donosi novu poruku umjesto povećanja i hvali tvoj napredak, i kad si prvi u timu. Što je novo više ne iskače nakon svake sitnice'],
   ['2026-12-19n', 'Prehrana: dodirni stupac u grafu „Zadnjih 7 dana” i vidiš točno koliko je tog dana uneseno, potrošeno treningom i razliku'],
