@@ -2950,8 +2950,11 @@ async function seedReady() {
     if (ch) { const {id, ...d} = r; await Store.put('routines', id, d); } } }
   // 2) gotovi planovi, zatvoreni
   let base = myR().length;
+  /* obrisani gotovi planovi se ne vraćaju: pamti se koji su već bili dodani (p.readyAdded) */
+  if (!p.readyAdded && (p.readyV || 0) >= 1) p.readyAdded = readyPlans().map(x => x[0]);
+  p.readyAdded = p.readyAdded || [];
   for (const [name, days] of readyPlans()) {
-    const folder = READY_P + name; if (S.routines.some(r => r.profile === S.pid && r.folder === folder)) continue;
+    const folder = READY_P + name; if (p.readyAdded.includes(name)) continue; p.readyAdded.push(name); if (S.routines.some(r => r.profile === S.pid && r.folder === folder)) continue;
     for (const t of days) { const rid = 'r_' + uid(); const r = {profile: S.pid, name: t.name, sub: t.sub || '', order: base++, items: t.items || [], folder}; if (t.wod) r.wod = t.wod; S.routines.push({id: rid, ...r}); await Store.put('routines', rid, r); }
   }
   p.readyV = READY_V; await saveProf(p);
