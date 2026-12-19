@@ -348,7 +348,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19l';
+const APP_VERSION = '2026-12-19m';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -401,8 +401,12 @@ function renderPending(st) {
   <h1 class="cond" style="font-size:40px;line-height:1;margin:0 0 10px">${st === 'rejected' ? 'Pristup nije odobren' : 'Čekaš odobrenje'}</h1>
   <p class="mut">${st === 'rejected' ? 'Tvoj zahtjev za korištenje Spottera nije odobren. Za pitanja piši na spotter.app.gym@gmail.com.' : 'Spotter je trenutno u testiranju. Tvoj zahtjev je poslan i čim ga odobrimo, možeš krenuti. Otvori aplikaciju ponovno malo kasnije.'}</p>
   <p class="sm mut">Prijavljen si kao ${esc(Cloud.user.email || '')}.</p>
-  ${st === 'rejected' ? '' : '<button class="btn p w" id="pre">Provjeri ponovno</button><div style="height:8px"></div>'}<button class="btn w" id="plo">Odjava</button></div>`;
+  ${st === 'rejected' ? '' : '<div class="card" style="margin:14px 0"><b>Imaš pozivni kod?</b><div class="xs mut" style="margin:4px 0 8px">Ako te netko pozvao, upiši kod iz poruke i ulaziš odmah.</div><div class="row" style="flex-wrap:nowrap"><input class="in" id="pcd" placeholder="npr. NENWAXNC" autocapitalize="characters" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="btn p" id="pcgo">Uđi</button></div></div><button class="btn w" id="pre">Provjeri ponovno</button><div style="height:8px"></div>'}<button class="btn w" id="plo">Odjava</button></div>`;
   if ($('#pre')) $('#pre').onclick = () => location.reload();
+  const pg = $('#pcgo'); if (pg) pg.onclick = async () => { const c = $('#pcd').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 6) { toast('Kod ima barem 6 znakova'); return; } pg.disabled = true;
+    try { const {data: r, error} = await Cloud.sb.rpc('invite_redeem', {p_code: c}); if (!error && r && r.status === 'approved') { location.reload(); return; } } catch (e) {}
+    try { const {data: r, error} = await Cloud.sb.rpc('team_join', {p_code: c}); if (!error && r && r.status === 'member') { location.reload(); return; } } catch (e) {}
+    pg.disabled = false; toast('Kod nije ispravan ili je istekao'); };
   $('#plo').onclick = () => Cloud.signOut();
 }
 const USAGE_N = {food: 'Prehrana (upis)', tab_food: 'Kartica Prehrana', home_edit: 'Uređivanje početne', tab_train: 'Kartica Trening', tab_hist: 'Kartica Povijest', tab_body: 'Kartica Tijelo', tab_prog: 'Kartica Napredak', start_routine: 'Trening iz plana', start_duo: 'Zajednički trening', start_quick: 'Imam 30 min / dodatni', start_empty: 'Prazan trening', start_challenge: 'Dnevni izazov', finish_workout: 'Završen trening', test_day: 'Test dan', backfill: 'Upis odrađenog', img_record: 'Slika rekorda', img_workout: 'Slika treninga', img_week: 'Slika tjedna', img_month: 'Slika mjeseca', extra_day: 'Dodatni dan', busy: 'Sprava zauzeta', settings: 'Postavke', gym: 'Moj gym', vacation: 'Godišnji odmor', challenge_settings: 'Postavke izazova', new_plan: 'Novi plan', my_profile: 'Moj profil', routine_sheet: 'Pregled treninga', team: 'Tim', cardio: 'Kardio', wod: 'Cross WOD', catalog: 'Gotovi planovi', share_plan: 'Dijeljenje plana', plan_settings: 'Postavke plana'};
@@ -3891,14 +3895,14 @@ function eqDetail(id, q) {
 async function inviteModal() {
   Usage.hit('invite');
   const n = S.invN != null ? S.invN : (ls.get('tl_invN', 0) || 0);
-  modal('Pozovi prijatelja', `<p class="sm" style="color:var(--mut);margin:0 0 12px">Pošalji poveznicu na Spotter. Prijatelj koji se prijavi preko nje odmah ulazi u aplikaciju, bez čekanja na odobrenje. Ne postaje tvoj partner ni član tima, to možeš dogovoriti kasnije.</p>
+  modal('Pozovi prijatelja', `<p class="sm" style="color:var(--mut);margin:0 0 12px">Pošalji poveznicu na Spotter. Prijatelj koji se prijavi preko nje (ili upiše kod) odmah ulazi u aplikaciju, bez čekanja na odobrenje. Ne postaje tvoj partner ni član tima, to možeš dogovoriti kasnije.</p>
   <div class="card" style="text-align:center;padding:14px;margin-bottom:12px"><div class="cond" style="font-size:34px;line-height:1">${n}</div><div class="xs" style="color:var(--mut)">${n === 1 ? 'prijatelj doveden' : 'prijatelja dovedeno'} · značka Regruter</div></div>
   <button class="btn p" id="invgo" style="width:100%">Pošalji poziv</button>
   <div class="xs" id="invc" style="color:var(--mut);text-align:center;margin-top:8px"></div>`);
   const b = $('#mb'); let code = null;
   try { const {data, error} = await Cloud.sb.rpc('invite_code'); if (error) throw error; code = data; b.querySelector('#invc').textContent = 'Tvoj pozivni kod: ' + code; } catch (e) { b.querySelector('#invc').textContent = 'Kod se nije učitao, poziv će ići bez njega.'; }
   b.querySelector('#invgo').onclick = async () => {
-    const url = APP_URL + (code ? '?inv=' + code : ''), txt = 'Treniram u Spotteru, besplatnoj aplikaciji za teretanu. Pridruži se: ' + url;
+    const url = APP_URL + (code ? '?inv=' + code : ''), txt = 'Treniram u Spotteru, besplatnoj aplikaciji za teretanu. Pridruži se: ' + url + (code ? ' (ako zatraži, pozivni kod je ' + code + ')' : '');
     if (navigator.share) { try { await navigator.share({title: 'Spotter', text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt); toast('Poveznica kopirana'); } catch (e) { toast(url); }
   };
@@ -4382,7 +4386,7 @@ function teamMemberModal(uid) {
   <p class="xs mut" style="margin:8px 0 0">Tim vidi treninge, rekorde i bodove. Vaga i osnovni podaci ostaju privatni.</p></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal(); const te = b.querySelector('#tmavt'); AvAnim.bind(te, MAV, 84); te.onclick = () => AvAnim.tap(te); });
 }
 async function teamShareLink() {
-  try { const c = await Team.rpc('team_link'); const url = APP_URL + '?t=' + c; const txt = 'Pridruži mi se u timu „' + Team.st.team.name + '” u Spotteru: ' + url;
+  try { const c = await Team.rpc('team_link'); const url = APP_URL + '?t=' + c; const txt = 'Pridruži mi se u timu „' + Team.st.team.name + '” u Spotteru: ' + url + ' (ako zatraži, pozivni kod je ' + c + ')';
     if (navigator.share) { try { await navigator.share({title: 'Spotter tim', text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt); toast('Poveznica kopirana'); } catch (e) { prompt('Kopiraj poveznicu:', url); }
   } catch (e) { Team.err(e); }
@@ -4463,8 +4467,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19l';
+const WN_VER = '2026-12-19m';
 const WHATS_NEW = [
+  ['2026-12-19m', 'Pozvani ulaze odmah: i pozivnica u tim više ne čeka odobrenje, a tko otvori aplikaciju s početnog zaslona može upisati pozivni kod iz poruke'],
   ['2026-12-19l', '20 novih vježbi sa slikama: olimpijska dizanja (trzaj, nabačaj, power i iz visa, s blokova, vučenja, izbačaj u iskoraku, push press, čučanj iznad glave, snatch balance, prednji čučanj) i iskoraci (u hodu s bučicama i šipkom, sa šipkom, bez utega)'],
   ['2026-12-19k', 'Rječnik pojmova (Profil › Pomoć i vodič): serija, drop set, RPE, deload, split, AMRAP, EMOM i još 30 pojmova običnim jezikom, s tražilicom. Uz neke pojmove u aplikaciji je „?” za brzo objašnjenje'],
   ['2026-12-19j', 'Pristupačnost: veličina teksta (Postavke › Izgled: Normalno, Veće, Najveće), veće tipke, bolji kontrast teksta u boji, a nakon brisanja serije, treninga, plana, hrane ili mjerenja 5 sekundi možeš stisnuti Poništi'],
@@ -4650,7 +4655,7 @@ async function boot() {
   if (memErr && snap) return loadSnap(snap);
   let st = mem && mem[0] ? mem[0].status : 'pending';
   if (st === 'pending' && ls.get('tl_inv', null)) { try { const {data: ir, error: ie} = await Cloud.sb.rpc('invite_redeem', {p_code: ls.get('tl_inv')}); if (!ie && ir && ir.status === 'approved') { st = 'approved'; S.invBy = ir.by || 'prijatelj'; } if (!ie || /invalid_code/.test(ie.message || '')) ls.set('tl_inv', null); } catch (e) {} }
-  if (st !== 'approved') { const tc = ls.get('tl_tc', null); if (tc) { try { const {error} = await Cloud.sb.rpc('team_join', {p_code: tc}); if (!error) ls.set('tl_tc', null); } catch (e) {} } return renderPending(st); }
+  if (st !== 'approved') { const tc = ls.get('tl_tc', null); if (tc) { try { const {data: tj, error} = await Cloud.sb.rpc('team_join', {p_code: tc}); if (!error) { ls.set('tl_tc', null); if (tj && tj.status === 'member') { st = 'approved'; S.invBy = S.invBy || 'tim „' + (tj.name || '') + '”'; } } } catch (e) {} } if (st !== 'approved') return renderPending(st); }
   await Outbox.flush();
   try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; try { const r = await Cloud.sb.from('feedback').select('id', {count: 'exact', head: true}).eq('status', 'new'); S.fbN = r.count || 0; } catch (e) {} } await load(); }
   catch (e) { if (snap) return loadSnap(snap); $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
