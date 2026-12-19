@@ -219,7 +219,7 @@ document.getElementById('navplus').onclick = () => plusMenu();
 const gearBtn = k => k ? `<button class="tgear" id="tgear" data-g="${k}" aria-label="Postavke ove kartice">${ico('gear', 20)}</button>` : '';
 function topBar(title, gear) {
   const p = prof();
-  return `<div class="top"><div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)} <button class="betab" data-beta aria-label="Aplikacija je u razvoju: pošalji dojam ili grešku">BETA</button></h1></div>${gearBtn(gear)}<span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut);margin-right:4px">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs" style="color:var(--mut);margin-right:6px">offline</span>' : ''}${avatar(p, 'av', 'pbtn', S.pendingN || '')}</div>`;
+  return `<div class="top"><div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)} <button class="betab" data-beta aria-label="Aplikacija je u razvoju: pošalji dojam ili grešku">BETA</button></h1></div>${gearBtn(gear)}<span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut);margin-right:4px">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs" style="color:var(--mut);margin-right:6px">offline</span>' : ''}${avatar(p, 'av', 'pbtn', ((S.pendingN || 0) + (S.fbN || 0)) || '')}</div>`;
 }
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; document.querySelectorAll('[data-beta]').forEach(x => x.onclick = () => feedbackModal()); const bg = $('#betago'), bo = $('#betaok'); const bs = async () => { const p = prof(); p.betaSeen = true; await saveProf(p); }; if (bg) bg.onclick = async () => { await bs(); feedbackModal(); }; if (bo) bo.onclick = async () => { await bs(); render(); }; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
 function render() {
@@ -372,6 +372,7 @@ async function feedbackModal(tab) {
     if (tab === 'mine') q = q.eq('user_id', Cloud.user.id);
     const {data, error} = await q;
     body = error ? '<p class="mut">Ne mogu učitati prijave.</p>' : data.length ? data.map(f => fbItem(f, tab === 'all')).join('') : '<p class="mut">Još nema prijava.</p>';
+    if (tab === 'all' && !error) { const nw = data.filter(f => f.status === 'new').map(f => f.id); if (nw.length) { Cloud.sb.from('feedback').update({status: 'seen'}).in('id', nw).then(() => { S.fbN = 0; if (!$('#mod .sheet')) render(); }, () => {}); S.fbN = 0; } }
   }
   modal('Prijedlozi i greške', tabs + body, b => {
     b.querySelectorAll('[data-ft]').forEach(x => x.onclick = () => feedbackModal(x.dataset.ft));
@@ -2239,7 +2240,7 @@ function renderTrain() {
     const last = ws.find(w => w.routine === r.id); const fav = (p.fav || []).includes(r.id); const isT = TP && TP.r && TP.r.id === r.id;
     return `<button class="rl" data-r="${esc(r.id)}"><span class="t"><b>${fav ? '<span style="color:var(--warm)">★</span> ' : ''}${esc(r.name)}</b><span>${esc(r.sub || r.items.filter(i => !i.opt).slice(0, 3).map(i => exName(i.ex)).join(', '))}</span></span><span class="w${isT ? ' on' : ''}">${last ? relShort(last.start) : ''}</span><span class="mut">${ico('chev', 16)}</span></button>`; };
   const lists = folderView(rs, row);
-  const pend = S.pendingN || '';
+  const pend = ((S.pendingN || 0) + (S.fbN || 0)) || '';
   $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)} <button class="betab" data-beta aria-label="Aplikacija je u razvoju: pošalji dojam ili grešku">BETA</button></h1></div><span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${gearBtn('train')}${avatar(p, 'av', 'pbtn', pend)}</div>
   <div class="wrap${S.homeEdit ? ' hedit' : ''}" style="padding-top:4px">${homeWidgets({strip, today: resume + today})}
   <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, koš briše, zupčanik otvara postavke plana. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
@@ -2379,7 +2380,7 @@ function helpModal() {
 function profileMenu() {
   const p = prof(), pp = partnerProf(); const GH = gymHist(); const lvl = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5);
   modal('Profil', `<div class="row" style="gap:14px;margin:0 0 12px;flex-wrap:nowrap">${avatar(p, 'av avl', 'pav')}<div style="flex:1"><div class="cond" style="font-size:22px;text-transform:uppercase">${esc(p.name)}</div><div class="xs mut">Razina ${lvl} · ${lvlTier(lvl)} · niz ${GH.streak} ${GH.streak === 1 ? 'tjedan' : 'tjedana'}</div><div class="xs mut" style="word-break:break-all">${esc(Cloud.user.email || '')}</div></div></div>
-  <div>${mi('pm_me', 'user', 'Moj profil', 'avatar, značke, razina')}${mi('pm_soc', 'users', 'Društvo', socSub())}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_help', 'book', 'Pomoć i vodič', 'sprave i vježbe, što je novo, savjeti')}${mi('pm_fb', 'msg', 'Pošalji dojam ili grešku', 'aplikacija je u razvoju')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
+  <div>${mi('pm_me', 'user', 'Moj profil', 'avatar, značke, razina')}${mi('pm_soc', 'users', 'Društvo', socSub())}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_help', 'book', 'Pomoć i vodič', 'sprave i vježbe, što je novo, savjeti')}${mi('pm_fb', 'msg', 'Pošalji dojam ili grešku', 'aplikacija je u razvoju')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') + mi('pm_fbs', 'msg', 'Prijave korisnika', S.fbN ? `<span style="color:var(--fail)">${S.fbN} ${S.fbN === 1 ? 'nova' : 'nove'}</span>` : '') : ''}
   <button class="mi dg" id="pm_out"><span class="ic">${ico('out')}</span><span class="l">Odjava</span></button></div>
   <p class="xs" style="text-align:center;margin-top:14px"><a href="privatnost.html" target="_blank" class="mut">Pravila privatnosti</a> · <span class="mut">verzija ${APP_VERSION}</span></p>`, b => {
     b.querySelector('#pav').onclick = () => myProfileModal();
@@ -2389,6 +2390,7 @@ function profileMenu() {
     b.querySelector('#pm_help').onclick = () => helpModal();
     b.querySelector('#pm_fb').onclick = () => feedbackModal();
     const u = b.querySelector('#pm_usr'); if (u) u.onclick = () => usersModal();
+    const fs = b.querySelector('#pm_fbs'); if (fs) fs.onclick = () => feedbackModal('all');
     b.querySelector('#pm_out').onclick = () => confirmBox('Odjaviti se?', 'Podaci ostaju spremljeni na tvom računu.', 'Odjava', () => Cloud.signOut());
   });
 }
@@ -4582,7 +4584,7 @@ async function load() {
   seedReady().catch(e => console.error(e));
 }
 async function boot() {
-  { const q = new URLSearchParams(location.search); const pc = q.get('pc'); if (pc && /^[A-Z0-9]{6}$/i.test(pc)) { ls.set('tl_pc', pc.toUpperCase()); history.replaceState(null, '', location.pathname); } const sp = q.get('sp'); if (sp && /^[A-Z0-9]{6,16}$/i.test(sp)) { ls.set('tl_sp', sp.toUpperCase()); history.replaceState(null, '', location.pathname); } const tc = q.get('t'); if (tc && /^[A-Z0-9]{6,16}$/i.test(tc)) { ls.set('tl_tc', tc.toUpperCase()); history.replaceState(null, '', location.pathname); } const iv = q.get('inv'); if (iv && /^[A-Z0-9]{6,12}$/i.test(iv)) { ls.set('tl_inv', iv.toUpperCase()); history.replaceState(null, '', location.pathname); } }
+  { const q = new URLSearchParams(location.search); const pc = q.get('pc'); if (pc && /^[A-Z0-9]{6}$/i.test(pc)) { ls.set('tl_pc', pc.toUpperCase()); history.replaceState(null, '', location.pathname); } const sp = q.get('sp'); if (sp && /^[A-Z0-9]{6,16}$/i.test(sp)) { ls.set('tl_sp', sp.toUpperCase()); history.replaceState(null, '', location.pathname); } const tc = q.get('t'); if (tc && /^[A-Z0-9]{6,16}$/i.test(tc)) { ls.set('tl_tc', tc.toUpperCase()); history.replaceState(null, '', location.pathname); } if (q.get('fb') === '1') { ls.set('tl_openfb', 1); history.replaceState(null, '', location.pathname); } const iv = q.get('inv'); if (iv && /^[A-Z0-9]{6,12}$/i.test(iv)) { ls.set('tl_inv', iv.toUpperCase()); history.replaceState(null, '', location.pathname); } }
   let session = null; try { ({data: {session}} = await Cloud.sb.auth.getSession()); } catch (e) {}
   const lastU = ls.get('tl_last_user', null);
   if (!session && !navigator.onLine && lastU && ls.get('tl_snap_' + lastU.id, null)) { Cloud.user = lastU; return loadSnap(ls.get('tl_snap_' + lastU.id)); }
@@ -4597,8 +4599,9 @@ async function boot() {
   if (st === 'pending' && ls.get('tl_inv', null)) { try { const {data: ir, error: ie} = await Cloud.sb.rpc('invite_redeem', {p_code: ls.get('tl_inv')}); if (!ie && ir && ir.status === 'approved') { st = 'approved'; S.invBy = ir.by || 'prijatelj'; } if (!ie || /invalid_code/.test(ie.message || '')) ls.set('tl_inv', null); } catch (e) {} }
   if (st !== 'approved') { const tc = ls.get('tl_tc', null); if (tc) { try { const {error} = await Cloud.sb.rpc('team_join', {p_code: tc}); if (!error) ls.set('tl_tc', null); } catch (e) {} } return renderPending(st); }
   await Outbox.flush();
-  try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; } await load(); }
+  try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; try { const r = await Cloud.sb.from('feedback').select('id', {count: 'exact', head: true}).eq('status', 'new'); S.fbN = r.count || 0; } catch (e) {} } await load(); }
   catch (e) { if (snap) return loadSnap(snap); $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
+  if (S.pendingN != null && ls.get('tl_openfb', null)) { ls.set('tl_openfb', null); setTimeout(() => feedbackModal('all'), 600); }
   const touch = () => { if (Date.now() - (ls.get('tl_seen_t', 0) || 0) > 10 * 60000 && navigator.onLine) { ls.set('tl_seen_t', Date.now()); Cloud.sb.rpc('touch_seen').then(() => {}, () => {}); } }; touch(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch(); });
   Cloud.sb.rpc('invite_count').then(({data}) => { if (typeof data === 'number') { S.invN = data; ls.set('tl_invN', data); } }, () => {});
   if (S.invBy) setTimeout(() => toast('Dobrodošao u Spotter! Pozvao te ' + S.invBy), 800);
