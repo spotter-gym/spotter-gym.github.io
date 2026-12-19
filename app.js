@@ -976,7 +976,7 @@ async function finishWorkout() {
   const changed = routine && !canEditR(routine) ? false : routine ? JSON.stringify(structure.map(s => [s.ex, s.n])) !== JSON.stringify(routine.items.map(it => [it.ex, it.sets])) : !A.quick;
   S.tab = 'train'; render();
   { const mn = Math.round((w.end - w.start) / 60000), chs = A.challenge ? chHist().streak : 0;
-    await finishCelebrate({pr: prList.length > 0, title: A.challenge ? 'Izazov odrađen!' : prList.length ? (prList.length > 1 ? prList.length + ' nova rekorda!' : 'Novi rekord!') : 'Bravo!', line: A.challenge && chs ? chs + (chs % 10 === 1 && chs % 100 !== 11 ? ' izazov' : ' izazova') + ' zaredom 🔥' : mn + ' min · ' + nsets + ' ' + (nsets % 10 === 1 && nsets % 100 !== 11 ? 'serija' : 'serija') + (prList.length ? ' · ' + prList.length + (prList.length === 1 ? ' rekord' : ' rekorda') : '')}); }
+    if (chBeta()) await finishCelebrate({pr: prList.length > 0, title: A.challenge ? 'Izazov odrađen!' : prList.length ? (prList.length > 1 ? prList.length + ' nova rekorda!' : 'Novi rekord!') : 'Bravo!', line: A.challenge && chs ? chs + (chs % 10 === 1 && chs % 100 !== 11 ? ' izazov' : ' izazova') + ' zaredom 🔥' : mn + ' min · ' + nsets + ' ' + (nsets % 10 === 1 && nsets % 100 !== 11 ? 'serija' : 'serija') + (prList.length ? ' · ' + prList.length + (prList.length === 1 ? ' rekord' : ' rekorda') : '')}); }
   modal('Trening spremljen', `<div class="stats"><div class="stat"><b>${Math.round((w.end - w.start) / 60000)}</b><span>minuta</span></div><div class="stat"><b>${nsets}</b><span>radnih serija</span></div><div class="stat"><b>${prList.length}</b><span>rekorda</span></div></div>
   <div class="row" style="margin:4px 0 10px">${entries.length ? `<button class="btn p" id="wc1" style="flex:1">${A.challenge ? 'Slika za kuma: tvoj red' : 'Slika treninga'}</button>` : ''}${w2ref ? `<button class="btn" id="wc2" style="flex:1">Slika: ${esc(pname(A.partner))}</button>` : ''}</div>
   <p class="sm mut">Ukupni volumen: <b>${skR(vol)}</b>${cardioMin(w) ? ' · kardio <b>' + cardioMin(w) + ' min</b>' : ''}${kcalOn() && wKcal(w) ? ' · <b>' + fmtK(wKcal(w)) + '</b>' : ''}${A.partner ? ` · Trening za ${esc(pname(A.partner))} je spremljen u njegov profil.` : ''}</p>
@@ -2154,7 +2154,22 @@ function chDraw() {
 }
 function chItems(dow, k) { const v = (CHT[chTheme(dow)] || []).find(x => x[0] === k); const n = chRounds(); return v ? v[1].map(i => Object.assign({}, i, {sets: n})) : []; }
 function chNextDay() { const d = new Date(); for (let i = 1; i <= 7; i++) { d.setDate(d.getDate() + 1); if (isChDay(d)) return i === 1 ? 'sutra' : CH_DAYS[d.getDay()].toLowerCase(); } return ''; }
-function chCard() {
+function chCardOld() {
+  if (!chOn() || !isChDay()) return '';
+  const p = prof(); const today = dstr(new Date()); const dow = new Date().getDay(); const st = chStatus(new Date()); const vac = onVac(new Date());
+  const drawn = p.ch && p.ch.d === today ? p.ch.v : null; const H = chHist(); const streak = H.streak; const hol = holiday(new Date());
+  const sk = `<span class="chs" data-tip="Izazova zaredom: odrađeni dani izazova bez prekida. Dan treninga u teretani također se računa.">${ico('flame', 14)} ${streak ? streak + ' ' + (streak % 10 === 1 && streak % 100 !== 11 ? 'izazov' : 'izazova') + ' zaredom' : 'Kreni u niz'}</span> <span class="chs" data-tip="${esc('Džokeri za izazov: ' + JOKERS + ' na mjesec. Ako propustiš dan izazova, džoker spasi niz. Ovaj mjesec ti je ostalo ' + H.left + '.')}">${ico('joker', 14)} ${H.left} ${H.left === 1 ? 'džoker' : 'džokera'}</span>`;
+  const holTxt = hol ? `<p><b style="display:inline;font:inherit">${esc(hol)}</b> – danas se ne računa i niz je siguran. Ako ipak odradiš izazov, dobiješ bonus.</p>` : '';
+  if (st) return `<div class="chc done"><div class="cht">Dnevni izazov · ${CH_DAYS[dow]}</div><b>✓ ${st === 'gym' ? 'Odrađeno u teretani' : 'Odrađeno'}</b>${sk}</div>`;
+  if (S.active && S.active.challenge) return '';
+  if (!drawn) return `<div class="chc"><div class="cht">Dnevni izazov · ${CH_DAYS[dow]}</div><b>${hol ? 'Sretan praznik!' : 'Jesi spreman?'}</b>${holTxt || (vac ? '<p>Na godišnjem si, danas se ne računa. Ako ipak želiš, izvuci izazov.</p>' : '<p>' + chCfg().min + ' min · doma · bez opreme · ' + esc((CH_FOCUS.find(f => f[0] === chTheme(dow)) || CH_FOCUS[0])[1].toLowerCase()) + '. Što izvučeš, to odradiš.</p>')}${sk}<button class="btn chb" id="chgo">Otkrij izazov</button></div>`;
+  return `<div class="chc"><div class="cht">Dnevni izazov · ${CH_DAYS[dow]}</div><b>Izvučen je trening ${esc(drawn)}</b><p>${esc(chItems(dow, drawn).map(i => exName(i.ex)).join(' · '))}</p>${sk}<button class="btn chb" id="chstart">Započni izazov</button></div>`;
+}
+/* privremeno: nova kartica izazova i animacije samo za testere (Manuel), dok ne potvrdi */
+const BETA_UIDS = ['910fe0cf-6abf-432e-8308-c2585e813054'];
+const chBeta = () => !!((Cloud.user && BETA_UIDS.includes(Cloud.user.id)) || ls.get('tl_beta', false));
+function chCard() { if (!chBeta()) return chCardOld(); const h = chCardNew(); return h ? h.replace(/<\/div>$/, '<button class="btn sm" id="chreset" style="margin-top:10px">↺ Poništi izazov (samo za test)</button></div>') : h; }
+function chCardNew() {
   if (!chOn() || !isChDay()) return '';
   const p = prof(); const today = dstr(new Date()); const dow = new Date().getDay(); const st = chStatus(new Date()); const vac = onVac(new Date());
   const drawn = p.ch && p.ch.d === today ? p.ch.v : null; const H = chHist(); const streak = H.streak; const hol = holiday(new Date()); const th = chTheme(dow), thN = (CH_FOCUS.find(f => f[0] === th) || CH_FOCUS[0])[1];
@@ -2177,11 +2192,12 @@ function chStart() {
 function bindCh() {
   const g = $('#chgo'); if (g) g.onclick = async () => {
     const p = prof(); const v = chDraw(); if (!v) return; const dow = new Date().getDay();
-    p.ch = {d: dstr(new Date()), v}; await saveProf(p); render(); await chReveal(v, chTheme(dow));
-    modal('Tvoj izazov · ' + ((CH_FOCUS.find(f => f[0] === chTheme(dow)) || CH_FOCUS[0])[1]), `<p class="sm mut" style="margin-top:0">${chRounds()} ${chRounds() === 1 ? 'krug' : 'kruga'}: sve 4 vježbe jedna za drugom, pa 40 s odmora. Sve serije 2–3 ponavljanja prije otkaza.</p>${chItems(dow, v).map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.rmin === it.rmax ? it.rmin : it.rmin + '–' + it.rmax}${isTime(it.ex) ? ' s' : ''}</span></div>`).join('')}<div style="height:12px"></div><button class="btn p w" id="chgo2">Započni sad</button><p class="xs mut" style="text-align:center">Možeš i kasnije danas, izazov ostaje isti.</p>`, b => { b.querySelector('#chgo2').onclick = () => { closeModal(); chStart(); }; });
+    p.ch = {d: dstr(new Date()), v}; await saveProf(p); if (chBeta()) { render(); await chReveal(v, chTheme(dow)); }
+    modal(chBeta() ? 'Tvoj izazov · ' + ((CH_FOCUS.find(f => f[0] === chTheme(dow)) || CH_FOCUS[0])[1]) : 'Tvoj izazov: trening ' + v, `<p class="sm mut" style="margin-top:0">${chRounds()} ${chRounds() === 1 ? 'krug' : 'kruga'}: sve 4 vježbe jedna za drugom, pa 40 s odmora. Sve serije 2–3 ponavljanja prije otkaza.</p>${chItems(dow, v).map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.rmin === it.rmax ? it.rmin : it.rmin + '–' + it.rmax}${isTime(it.ex) ? ' s' : ''}</span></div>`).join('')}<div style="height:12px"></div><button class="btn p w" id="chgo2">Započni sad</button><p class="xs mut" style="text-align:center">Možeš i kasnije danas, izazov ostaje isti.</p>`, b => { b.querySelector('#chgo2').onclick = () => { closeModal(); chStart(); }; });
     render();
   };
   const s = $('#chstart'); if (s) s.onclick = chStart;
+  const rs = $('#chreset'); if (rs) rs.onclick = async () => { const p = prof(); delete p.ch; await saveProf(p); toast('Izazov poništen, izvuci ga ponovno'); render(); };
 }
 /* ---------- partner start ---------- */
 function pickPartner(cb) {
@@ -4597,7 +4613,6 @@ function installCard() {
 /* ---------- što je novo (#25) ---------- */
 const WN_VER = '2026-12-19q';
 const WHATS_NEW = [
-  ['2026-12-19q', 'Nova kartica dnevnog izazova s kartama; avatar uskoči i otkrije izazov, a na kraju treninga slavi s tobom (dodir preskače)'],
   ['2026-12-19p', 'Natrag te vraća točno tamo gdje si bio (npr. iz značke na profil), a ne na vrh stranice'],
   ['2026-12-19o', 'Slike za dijeljenje: gumbi su na vrhu Povijesti i treninga, mišići u tri jasne boje (lagano, solidno, maksimalno), istaknuti rekord, značka ili zanimljiva rečenica, a slika tjedna više nije odrezana. Avatar: dodir donosi novu poruku umjesto povećanja i hvali tvoj napredak, i kad si prvi u timu. Što je novo više ne iskače nakon svake sitnice'],
   ['2026-12-19n', 'Prehrana: dodirni stupac u grafu „Zadnjih 7 dana” i vidiš točno koliko je tog dana uneseno, potrošeno treningom i razliku'],
