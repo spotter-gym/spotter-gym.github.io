@@ -220,7 +220,7 @@ function topBar(title, gear) {
 }
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; document.querySelectorAll('[data-beta]').forEach(x => x.onclick = () => feedbackModal()); const bg = $('#betago'), bo = $('#betaok'); const bs = async () => { const p = prof(); p.betaSeen = true; await saveProf(p); }; if (bg) bg.onclick = async () => { await bs(); feedbackModal(); }; if (bo) bo.onclick = async () => { await bs(); render(); }; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
 function render() {
-  { const p = prof(); const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); }
+  { const p = prof(); if (p && p.txt && p.txt !== ls.get('tl_txt', 'n')) applyText(p.txt); const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); }
   const fOn = S.pid && Food.on(); if (S.tab === 'food' && !fOn) S.tab = 'train';
   { const hb = $('#nav button[data-t=hist]'), fb = $('#nav button[data-t=food]'); if (hb) hb.style.display = fOn ? 'none' : ''; if (fb) fb.style.display = fOn ? '' : 'none'; }
   document.querySelectorAll('#nav button[data-t]').forEach(b => b.classList.toggle('on', (b.dataset.t === S.tab || (fOn && S.tab === 'hist' && b.dataset.t === 'prog')) && !(S.active && S.active.open)));
@@ -2158,6 +2158,10 @@ const IC = {share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.
 const ico = (n, s) => `<svg width="${s || 18}" height="${s || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const mis = (id, icon, label, sub, cls) => `<button class="mi ${cls || ''}" id="${id}"><span class="ic">${ico(icon)}</span><span class="l">${label}${sub ? `<span class="exen">${sub}</span>` : ''}</span><span class="mut">${ico('chev', 16)}</span></button>`;
 const mi = (id, icon, label, right, cls) => `<button class="mi ${cls || ''}" id="${id}"><span class="ic">${ico(icon)}</span><span class="l">${label}</span>${right ? `<span class="r">${right}</span>` : ''}<span class="mut">${ico('chev', 16)}</span></button>`;
+/* veličina teksta: cijelo sučelje se poveća kao zoom preglednika (sve je u px), pamti se i lokalno za brzo pokretanje */
+const TXT_Z = {n: 1, v: 1.12, x: 1.25};
+function applyText(k) { k = k || ls.get('tl_txt', 'n'); ls.set('tl_txt', k); document.documentElement.style.zoom = TXT_Z[k] && TXT_Z[k] !== 1 ? TXT_Z[k] : ''; }
+applyText();
 function applyTheme(t) {
   t = t || ls.get('tl_theme', 'light'); ls.set('tl_theme', t);
   const d = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
@@ -2426,7 +2430,7 @@ function settingsModal(focus) {
   ${mis('st_cardio', 'heart', 'Tjedni cilj kardija i kalorije', (cg ? cg + ' min tjedno' : 'bez cilja') + ' · kalorije ' + (p.kcalOn ? 'uključene' : 'isključene'))}
   ${mis('st_food', 'list', 'Prehrana', Food.on() ? 'uključena · upis hrane i barkod' : 'isključena · upis hrane i barkod')}</div>
   <div class="sec">Izgled i jezik</div><div class="sgrp">
-  ${mis('st_look', 'palette', 'Tema, boja i jezik', ({light: 'Svijetla', dark: 'Tamna', auto: 'Automatska'})[p.theme || 'light'] + ' · ' + (COLN[COLORS.indexOf(p.color)] || 'Tirkizna') + ' · Hrvatski')}</div>
+  ${mis('st_look', 'palette', 'Izgled: tema, boja, veličina teksta', ({light: 'Svijetla', dark: 'Tamna', auto: 'Automatska'})[p.theme || 'light'] + ' · ' + (COLN[COLORS.indexOf(p.color)] || 'Tirkizna') + ' · Hrvatski')}</div>
   <div class="sec">Privatnost i podaci</div><div class="sgrp">
   ${Cloud.partner ? tgl('st_shb', p.shareBasics, 'Partner vidi moje osnovne podatke', 'Spol, dob i visina') : ''}
   ${mi('st_bak', 'dl', 'Preuzmi sigurnosnu kopiju', 'JSON')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a>
@@ -2453,13 +2457,16 @@ function settingsModal(focus) {
 }
 function lookModal() {
   const p = prof();
-  modal('Tema, boja i jezik', `<div class="sec" style="margin-top:0">Tema</div><div class="seg" style="margin:0 0 8px">${[['light', 'Svijetla'], ['dark', 'Tamna'], ['auto', 'Automatski']].map(([k, l]) => `<button data-thm="${k}" class="${(p.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  modal('Izgled, tekst i jezik', `<div class="sec" style="margin-top:0">Tema</div><div class="seg" style="margin:0 0 8px">${[['light', 'Svijetla'], ['dark', 'Tamna'], ['auto', 'Automatski']].map(([k, l]) => `<button data-thm="${k}" class="${(p.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   <p class="xs mut" style="margin:0 0 12px">Automatski prati postavku mobitela.</p>
+  <div class="sec">Veličina teksta</div><div class="seg" style="margin:0 0 8px">${[['n', 'Normalno'], ['v', 'Veće'], ['x', 'Najveće']].map(([k, l]) => `<button data-txt="${k}" class="${(p.txt || ls.get('tl_txt', 'n')) === k ? 'on' : ''}" style="font-size:${k === 'n' ? 14 : k === 'v' ? 16 : 18}px">${l}</button>`).join('')}</div>
+  <p class="xs mut" style="margin:0 0 12px">Povećava tekst i tipke u cijeloj aplikaciji.</p>
   <div class="sec">Boja</div><div class="swa">${COLORS.map((c, i) => `<button data-col="${c}" class="${p.color === c ? 'on' : ''}" aria-label="${COLN[i]}"><i style="background:${c}">${p.color === c ? '✓' : ''}</i>${COLN[i]}</button>`).join('')}</div>
   <div class="sec">Jezik</div><div class="seg" style="margin:0"><button class="on" id="lhr">Hrvatski</button><button id="len">English</button></div>
   <button class="btn w" id="lk_back" style="margin-top:16px">Natrag na postavke</button>`, b => {
     b.querySelector('#len').onclick = () => toast('English is coming soon. Za sada je sve na hrvatskom.');
     b.querySelectorAll('[data-col]').forEach(x => x.onclick = async () => { p.color = x.dataset.col; await saveProf(p); render(); lookModal(); });
+    b.querySelectorAll('[data-txt]').forEach(x => x.onclick = async () => { p.txt = x.dataset.txt; applyText(p.txt); await saveProf(p); render(); lookModal(); });
     b.querySelectorAll('[data-thm]').forEach(x => x.onclick = async () => { p.theme = x.dataset.thm; applyTheme(p.theme); await saveProf(p); render(); lookModal(); });
     b.querySelector('#lk_back').onclick = () => settingsModal();
   });
@@ -3942,7 +3949,7 @@ async function renderFood() {
     ${its.length ? `<div class="sgrp">${its.map(([it, i]) => `<button class="mi" data-fit="${i}"><span class="l">${esc(it.n)}<span class="exen">${it.q ? '' : (it.u ? fx1(it.g) + (it.r ? ' porc.' : ' kom') : fR(it.g) + ' g') + ' · '}${fR(Food.tot(it).p)} g proteina</span></span><span class="r">${fR(Food.tot(it).k)} kcal</span></button>`).join('')}</div>` : ''}`; }).join('');
   $('#app').innerHTML = topBar('Prehrana', 'food') + `<div class="wrap"><div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><button class="btn sm" id="fdprev" aria-label="Dan prije">‹</button><b style="flex:1;text-align:center">${lbl}</b><button class="btn sm" id="fdnext" aria-label="Dan poslije"${date >= today ? ' disabled' : ''}>›</button></div>
   <div class="card">${hb('Uneseno', t.k, FD_IN, G.kcal ? 'cilj ' + G.kcal + ' kcal' : '')}${hb('Potrošeno treningom', tr, FD_TR, kg ? (tr ? 'okvirno, iz trajanja i težine treninga' : 'nema treninga ovaj dan') : 'za procjenu upiši tjelesnu težinu (Tijelo › vaga)')}
-  <div class="row" style="gap:12px;margin-top:14px;flex-wrap:nowrap">${[['Proteini', t.p, G.prot, '#8b5cf6'], ['Ugljikohidrati', t.c, 0, '#e0a21e'], ['Masti', t.f, 0, '#ef6a4b']].map(([l, v, g, c]) => `<div style="flex:1;min-width:0"><div class="xs mut">${l}</div><b>${fR(v)} g</b>${g ? '<span class="xs mut"> / ' + g + '</span>' + bar(v, g, c) : ''}</div>`).join('')}</div></div>
+  <div class="row" style="gap:12px;margin-top:14px;flex-wrap:nowrap">${[['Proteini', t.p, G.prot, '#8b5cf6'], ['Ugljikohidrati', t.c, 0, '#e0a21e'], ['Masti', t.f, 0, '#ef6a4b']].map(([l, v, g, c]) => `<div style="flex:1;min-width:0"><div class="xs mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l}</div><b>${fR(v)} g</b>${g ? '<span class="xs mut"> / ' + g + '</span>' + bar(v, g, c) : ''}</div>`).join('')}</div></div>
   ${!doc.items.length && Food.day(dstr(new Date(pdate(date).getTime() - 864e5))).items.length ? `<button class="btn w" id="fdcopy" style="margin-top:12px">↻ Kopiraj cijeli jučerašnji dan (${fKc(Food.sum(Food.day(dstr(new Date(pdate(date).getTime() - 864e5))).items).k)})</button>` : ''}
   ${meals}
   <div style="margin-top:16px">${foodWeekSvg(date)}</div>
