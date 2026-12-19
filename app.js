@@ -348,7 +348,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19j';
+const APP_VERSION = '2026-12-19k';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -759,7 +759,7 @@ function legendModal(back) {
   + row('<span class="badge b-g">Kružno</span>', 'Kružni trening', 'Sve vježbe kruga redom, pa odmor i novi krug (npr. u dnevnom izazovu).')
   + row('<span class="badge b-w">ZAGRIJ</span>', 'Zagrijavanje uz vježbu', 'Spotter sam doda serije zagrijavanja (W) prema radnoj težini.')
   + row('<span class="badge b-o" data-tip="Neobavezna vježba: ako nemaš vremena, slobodno je preskoči.">NEOBAVEZNO</span>', 'Neobavezna vježba', 'Ako nemaš vremena, preskoči je.')
-  + '<p class="xs mut">Vrstu serije biraš kod izrade treninga, a tijekom treninga tipkom uz naslov serije ili dodirom na oznaku u tablici.</p>' + (back ? '<button class="btn p w" id="lgback">Natrag na trening</button>' : ''), b => { const x = b.querySelector('#lgback'); if (x) x.onclick = back; });
+  + '<p class="xs mut">Vrstu serije biraš kod izrade treninga, a tijekom treninga tipkom uz naslov serije ili dodirom na oznaku u tablici.</p>' + '<button class="btn w" id="lggl" style="margin-bottom:8px">Rječnik svih pojmova</button>' + (back ? '<button class="btn p w" id="lgback">Natrag na trening</button>' : ''), b => { const x = b.querySelector('#lgback'); if (x) x.onclick = back; b.querySelector('#lggl').onclick = () => glossaryModal('', () => legendModal(back)); });
 }
 /* ---------- A: jedna serija u fokusu ---------- */
 function focusBlock(e, i) {
@@ -1036,7 +1036,7 @@ function restDraw() {
   const st = restSet(); const rp = st ? st.rpe : null;
   r.innerHTML = `<div class="rin"><div class="rk">ODMOR</div><div class="rring"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="110" class="rb"/><circle cx="125" cy="125" r="110" class="rv" id="rv" stroke-dasharray="0 691" transform="rotate(-90 125 125)"/></svg><div class="rt"><b id="rT">0:00</b><span id="rTot"></span></div></div>
   <div class="rbtns"><button id="rM">−15 s</button><button id="rP">+15 s</button><button class="go" id="rS">Preskoči</button></div>
-  ${st && st.done && st.t !== 'w' ? `<div class="rbox"><div class="rlab">KAKO JE IŠLA SERIJA?</div><div class="rpe">${[[1, 'Lako'], [2, 'Taman'], [3, 'Teško']].map(([v, l]) => `<button data-rpe="${v}" class="${rp === v ? 'on' : ''}">${l}</button>`).join('')}</div><div class="rh">Bilježi se uz seriju i pomaže kasnijim prijedlozima.</div></div>` : ''}
+  ${st && st.done && st.t !== 'w' ? `<div class="rbox"><div class="rlab">KAKO JE IŠLA SERIJA? ${gq('rpe')}</div><div class="rpe">${[[1, 'Lako'], [2, 'Taman'], [3, 'Teško']].map(([v, l]) => `<button data-rpe="${v}" class="${rp === v ? 'on' : ''}">${l}</button>`).join('')}</div><div class="rh">Bilježi se uz seriju i pomaže kasnijim prijedlozima.</div></div>` : ''}
   <div class="rbox"><div class="rlab">SLJEDEĆE</div><div class="rnx">${esc(T.label || '')}</div></div>
   <button class="rmin" id="rMin">Smanji na traku</button><button class="rmin" id="rOff" style="margin-top:0">Isključi automatski odmor</button></div>`;
   r.querySelector('#rM').onclick = () => { if (T) { T.end -= 15000; tick(); } };
@@ -2369,9 +2369,9 @@ function socialModal() {
   });
 }
 function helpModal() {
-  modal('Pomoć i vodič', `<div>${mis('hp_eq', 'dumb', 'Sprave i vježbe', 'kako se namješta, mišići, česte greške')}${mis('hp_new', 'star', 'Što je novo', 'zadnje promjene u aplikaciji')}${mis('hp_tip', 'bolt', 'Savjeti', 'kratki popis korisnih funkcija')}${mis('hp_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mis('hp_inst', 'dl', 'Dodaj na početni zaslon', 'Spotter kao aplikacija na mobitelu')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a></div>
+  modal('Pomoć i vodič', `<div>${mis('hp_eq', 'dumb', 'Sprave i vježbe', 'kako se namješta, mišići, česte greške')}${mis('hp_gl', 'book', 'Rječnik pojmova', 'serija, drop set, RPE, deload, AMRAP…')}${mis('hp_new', 'star', 'Što je novo', 'zadnje promjene u aplikaciji')}${mis('hp_tip', 'bolt', 'Savjeti', 'kratki popis korisnih funkcija')}${mis('hp_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mis('hp_inst', 'dl', 'Dodaj na početni zaslon', 'Spotter kao aplikacija na mobitelu')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a></div>
   <button class="btn w" id="hp_bk" style="margin-top:12px">Natrag</button>`, b => {
-    b.querySelector('#hp_eq').onclick = () => equipModal(); b.querySelector('#hp_fb').onclick = () => feedbackModal(); b.querySelector('#hp_bk').onclick = () => profileMenu();
+    b.querySelector('#hp_eq').onclick = () => equipModal(); b.querySelector('#hp_gl').onclick = () => glossaryModal(); b.querySelector('#hp_fb').onclick = () => feedbackModal(); b.querySelector('#hp_bk').onclick = () => profileMenu();
     b.querySelector('#hp_new').onclick = () => modal('Što je novo', `<ul style="margin:0;padding-left:18px">${WHATS_NEW.slice(0, 25).map(([v, t]) => `<li class="sm" style="margin-bottom:8px">${esc(t)}</li>`).join('')}</ul><button class="btn w" id="wn_bk" style="margin-top:10px">Natrag</button>`, c => { c.querySelector('#wn_bk').onclick = () => helpModal(); });
     b.querySelector('#hp_tip').onclick = () => modal('Savjeti', `<div>${AV_APP.filter(t => !(t[4] && !t[4]())).map((t, i) => `<div class="mi" style="cursor:default;align-items:flex-start"><span class="l sm" style="white-space:normal">${esc(t[1])}</span>${t[3] ? `<button class="btn sm" data-tipgo="${i}">${esc(t[2])}</button>` : ''}</div>`).join('')}</div><button class="btn w" id="tp_bk" style="margin-top:10px">Natrag</button>`, c => { const L = AV_APP.filter(t => !(t[4] && !t[4]())); c.querySelectorAll('[data-tipgo]').forEach(x => x.onclick = () => { const t = L[+x.dataset.tipgo]; Usage.hit(t[0]); t[3](); }); c.querySelector('#tp_bk').onclick = () => helpModal(); });
     const pi = b.querySelector('#hp_inst'); if (pi) pi.onclick = () => installModal();
@@ -2774,7 +2774,7 @@ function wodModal(W) {
   const draw = () => {
     const read = b => { const m = b.querySelector('#wd_min'); if (m) W.min = num(m.value) || W.min; const r = b.querySelector('#wd_rnd'); if (r) W.rounds = num(r.value) || W.rounds; b.querySelectorAll('[data-wr]').forEach(x => { W.moves[+x.dataset.wr].reps = num(x.value) || 0; }); b.querySelectorAll('[data-ww]').forEach(x => { W.moves[+x.dataset.ww].w = num(x.value) || 0; }); };
     modal('Cross trening (WOD)', `<p class="xs mut" style="margin:-6px 0 10px;font-weight:700">WOD je uvijek zaseban trening.</p><div class="xs mut" style="font-weight:900;margin-bottom:6px">GOTOVI WOD-OVI</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${WOD_B.map((x, i) => `<button class="btn sm${W.name === x.name ? ' p' : ''}" data-wb="${i}">${x.name}</button>`).join('')}</div>
-    <div class="xs mut" style="font-weight:900;margin-bottom:6px">FORMAT</div><div class="wfg">${WOD_F.map(([k, a, d]) => `<button class="wf${W.fmt === k ? ' on' : ''}" data-wf="${k}"><b>${a}</b><span>${d}</span></button>`).join('')}</div>
+    <div class="xs mut" style="font-weight:900;margin-bottom:6px">FORMAT ${gq('wod')}</div><div class="wfg">${WOD_F.map(([k, a, d]) => `<button class="wf${W.fmt === k ? ' on' : ''}" data-wf="${k}"><b>${a}</b><span>${d}</span></button>`).join('')}</div>
     <div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:12px">${['amrap', 'emom'].includes(W.fmt) ? `<label class="cfl"><span>MINUTA</span><input class="in" id="wd_min" inputmode="numeric" value="${esc(W.min || 15)}"></label>` : ''}${W.fmt === 'rounds' ? `<label class="cfl"><span>KRUGOVA</span><input class="in" id="wd_rnd" inputmode="numeric" value="${esc(W.rounds || 3)}"></label>` : ''}${W.fmt === 'tabata' ? '<p class="xs mut" style="margin:0">8 krugova po 20 s rada i 10 s odmora za svaki pokret.</p>' : ''}${W.scheme ? `<p class="sm" style="margin:0"><b>Ponavljanja po krugu: ${esc(W.scheme)}</b></p>` : ''}</div>
     <div class="card" style="margin-top:12px"><b>${esc(W.name || 'Pokreti')}</b>${W.moves.map((m, i) => `<div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:8px;align-items:center"><input class="in wmi" data-wr="${i}" inputmode="numeric" value="${esc(m.reps || '')}" placeholder="${W.scheme ? '–' : 'pon.'}" aria-label="Ponavljanja"><span style="flex:1;font-weight:800">${esc(EX[m.ex] ? EX[m.ex].n : m.ex)}${m.unit ? ' <span class="xs mut">(' + m.unit + ')</span>' : ''}</span>${EX[m.ex] && !['bw', 'time', 'cardio'].includes(EX[m.ex].eq) ? `<input class="in wmi" data-ww="${i}" inputmode="decimal" value="${esc(m.w || '')}" placeholder="kg" aria-label="Težina">` : ''}<button class="btn sm" data-wx="${i}" aria-label="Makni">×</button></div>`).join('')}<button class="btn sm w" id="wd_add" style="margin-top:10px">+ Dodaj pokret</button></div>
     <button class="btn p w" id="wd_go">▶ Kreni</button>${myWods().length ? '<button class="btn w" id="wd_hist" style="margin-top:8px">Moji WOD rekordi</button>' : ''}`, b => {
@@ -3082,7 +3082,7 @@ function planSettings(folder) {
       ${D.sel === 'auto' ? `<p class="xs mut" style="margin:-4px 0 8px">Izolacijske vježbe (bučice, sajla, sprave), bez glavnih višezglobnih: ${esc(exs.filter(isoAuto).map(it => exName(it.ex)).join(', ') || 'nema ih u ovom planu')}.</p>` : `<div class="card" style="padding:8px 12px">${exs.map(it => `<label class="row" style="flex-wrap:nowrap;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-pme="${esc(it.ex)}"${D.ex.includes(it.ex) ? ' checked' : ''}><span style="flex:1">${esc(exName(it.ex))}</span>${it.warm ? '<span class="xs mut">glavna</span>' : ''}</label>`).join('') || '<p class="sm mut">Nema vježbi za drop set.</p>'}</div><p class="xs mut">Izbor se pamti za sljedeći drop tjedan.</p>`}` : ''}
     ${st.mode === 'drop' || st.mode === 'hard' ? '<p class="xs mut">Nakon ovog tjedna Spotter predloži lakši tjedan.</p>' : ''}
     <button class="btn p w" id="pmsv" style="margin-top:6px">Spremi</button>
-    <div class="card" style="margin-top:14px"><b>Serije po mišiću tjedno</b><p class="xs mut" style="margin:4px 0 8px">Koliko radnih serija ovaj plan daje svakom mišiću u tjednu (pomoćni mišić broji se kao pola serije). Za rast se obično preporučuje 10–20.</p>${mrow}<div class="row xs" style="gap:12px;margin-top:8px;font-weight:800"><span style="color:var(--fail)">● ispod 6</span><span style="color:var(--warm)">● 6–9</span><span style="color:var(--ok)">● 10–20</span><span style="color:var(--ss)">● više</span></div></div>`, b => {
+    <div class="card" style="margin-top:14px"><b>Serije po mišiću tjedno</b> ${gq('tjedneserije')}<p class="xs mut" style="margin:4px 0 8px">Koliko radnih serija ovaj plan daje svakom mišiću u tjednu (pomoćni mišić broji se kao pola serije). Za rast se obično preporučuje 10–20.</p>${mrow}<div class="row xs" style="gap:12px;margin-top:8px;font-weight:800"><span style="color:var(--fail)">● ispod 6</span><span style="color:var(--warm)">● 6–9</span><span style="color:var(--ok)">● 10–20</span><span style="color:var(--ss)">● više</span></div></div>`, b => {
       b.querySelectorAll('[data-pmm]').forEach(x => x.onclick = () => { st.mode = x.dataset.pmm; draw(); });
       b.querySelectorAll('[data-pmw]').forEach(x => x.onclick = () => { st.weeks = +x.dataset.pmw; draw(); });
       b.querySelectorAll('[data-pms]').forEach(x => x.onclick = () => { D.sel = x.dataset.pms; draw(); });
@@ -3186,7 +3186,7 @@ function scoreCard() {
   const vals = hist.filter(v => v != null); const mn = Math.min(...vals) - 3, mx = Math.max(...vals) + 3;
   const line = hist.map((v, i) => v == null ? null : [10 + i * (280 / 11), 70 - (v - mn) / Math.max(1, mx - mn) * 60]).filter(Boolean);
   const weak = S0.cats.filter(c => c.score != null).sort((a, b) => a.score - b.score)[0]; const miss = S0.cats.filter(c => c.score == null);
-  return `<div class="card scc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><div class="xs mut" style="font-weight:900;letter-spacing:.4px">SPOTTER SKOR</div><div class="scn">${Math.round(S0.score)}<span>/100</span></div><div class="sm" style="font-weight:800">${scTier(S0.score)}${S0.full ? '' : ' · djelomičan'}</div></div>${d != null && Math.abs(d) >= .5 ? `<span class="pill" style="${d < 0 ? 'color:var(--fail);background:color-mix(in srgb,var(--fail) 12%,var(--card))' : ''}">${d > 0 ? '▲ +' : '▼ '}${Math.round(d * 10) / 10} u 4 tjedna</span>` : ''}</div>
+  return `<div class="card scc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><div class="xs mut" style="font-weight:900;letter-spacing:.4px">SPOTTER SKOR ${gq('skor')}</div><div class="scn">${Math.round(S0.score)}<span>/100</span></div><div class="sm" style="font-weight:800">${scTier(S0.score)}${S0.full ? '' : ' · djelomičan'}</div></div>${d != null && Math.abs(d) >= .5 ? `<span class="pill" style="${d < 0 ? 'color:var(--fail);background:color-mix(in srgb,var(--fail) 12%,var(--card))' : ''}">${d > 0 ? '▲ +' : '▼ '}${Math.round(d * 10) / 10} u 4 tjedna</span>` : ''}</div>
   ${radarSvg(S0.cats)}
   ${weak && S0.have > 1 ? `<div class="sm" style="margin-top:4px"><b>Najslabija karika: ${esc(weak.name)}</b> (${Math.round(weak.score)}). ${esc(weak.tip)}</div>` : ''}${miss.length ? `<div class="xs mut" style="margin-top:6px">Bez podataka: ${esc(miss.map(c => c.name).join(', '))}. Odradi vježbu iz te skupine pa ulazi u skor.</div>` : ''}
   ${line.length > 2 ? `<div class="xs mut" style="font-weight:800;margin-top:10px">ZADNJIH 12 TJEDANA</div><svg viewBox="0 0 300 80" width="100%" height="80" aria-hidden="true"><polyline points="${line.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${line.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--acc)"/>`).join('')}</svg>` : ''}
@@ -4217,6 +4217,57 @@ function bindHome() {
   });
 }
 document.addEventListener('click', e => { if (S.hwSup && Date.now() - S.hwSup < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* ---------- rječnik pojmova (Pomoć › Rječnik, i „?” uz pojmove u aplikaciji) ---------- */
+const GLOSS = [
+  ['serija', 'Serija', 'Niz ponavljanja jedne vježbe bez pauze, npr. 10 čučnjeva. Zatim slijedi odmor.', 'set'],
+  ['ponavljanje', 'Ponavljanje', 'Jedno izvođenje pokreta, npr. jedan čučanj gore-dolje.', 'rep'],
+  ['radna', 'Radna serija', 'Prava serija vježbe, s težinom kojom treniraš. Samo radne serije ulaze u statistiku i napredak.', 'working set'],
+  ['zagrijavanje', 'Zagrijavanje (W)', 'Lakša serija prije radnih da se mišići i zglobovi pripreme. Ne broji se u statistiku.', 'warm up warmup'],
+  ['otkaz', 'Do otkaza (F)', 'Radiš dok više ne možeš ponoviti s dobrom tehnikom. Jako učinkovito, ali umara, pa ne na svakoj seriji.', 'failure'],
+  ['drop', 'Drop set (D)', 'Odmah nakon serije smanjiš težinu za oko 20 % i nastaviš bez odmora. Dodatni podražaj u kratkom vremenu.', 'dropset'],
+  ['superset', 'Superset', 'Dvije vježbe jedna za drugom bez odmora između, a odmor tek nakon obje. Štedi vrijeme.', ''],
+  ['odmor', 'Odmor između serija', 'Pauza nakon serije. Za velike vježbe 2–3 min, za manje 1–1,5 min. Mijenja se uz svaku vježbu u planu.', 'rest pauza'],
+  ['rpe', 'Ocjena serije (Lako / Taman / Teško)', 'Koliko ti je serija bila teška. Spotter prema tome predlaže kilažu za sljedeći put: sve lako, dodaj; teško, ostani.', 'rpe napor'],
+  ['1rm', 'Procijenjeni maksimum (1RM)', 'Koliko bi otprilike digao za jedno ponavljanje, izračunato iz tvojih serija. Ne moraš ga nikad dizati.', 'one rep max max'],
+  ['pr', 'Osobni rekord (PR)', 'Tvoj najbolji rezultat dosad na nekoj vježbi: veća težina ili više ponavljanja s istom težinom.', 'personal record rekord'],
+  ['volumen', 'Volumen', 'Ukupno dignuto: težina × ponavljanja, zbrojeno za sve radne serije. Grubo mjeri koliko si radio.', 'tonaza'],
+  ['tjedneserije', 'Serije po mišiću tjedno', 'Koliko radnih serija mišić dobije u tjednu. Za rast mišića istraživanja preporučuju otprilike 10 do 20.', 'volumen tjedno'],
+  ['progresija', 'Progresivno opterećenje', 'Postupno povećanje težine ili ponavljanja s vremenom. Glavni razlog zašto mišići jačaju i rastu.', 'progressive overload napredak'],
+  ['deload', 'Lakši tjedan (deload)', 'Tjedan s manje serija ili lakšim težinama da se tijelo oporavi. Nakon njega obično ide bolje.', 'deload odmor'],
+  ['droptjedan', 'Drop tjedan', 'Tjedan u kojem na odabranim vježbama nakon zadnje serije radiš drop set.', ''],
+  ['jacitjedan', 'Jači tjedan', 'Tjedan s jednom serijom više na glavnim vježbama i zadnjom serijom do otkaza. Nakon njega Spotter predloži lakši tjedan.', ''],
+  ['testdan', 'Test dan', 'Dan kad provjeriš svoj maksimum na nekoj vježbi, uz zagrijavanje koje Spotter složi. Ne radi se često.', 'max test'],
+  ['split', 'Split', 'Raspored kako dijeliš mišiće po danima, npr. 3 day split: ponedjeljak, srijeda i petak rade se različiti mišići.', 'raspored'],
+  ['ppl', 'Push / Pull / Noge (PPL)', 'Split u tri dana: guranje (prsa, ramena, triceps), vučenje (leđa, biceps) i noge.', 'push pull legs'],
+  ['fullbody', 'Full body', 'Svaki trening radi cijelo tijelo. Dobro za početnike i za 2–3 treninga tjedno.', 'cijelo tijelo'],
+  ['hipertrofija', 'Hipertrofija', 'Rast mišića. Najbolje radi s 6 do 15 ponavljanja i serijama blizu otkaza.', 'masa rast'],
+  ['zona2', 'Zona 2', 'Lagani kardio pri kojem još možeš pričati, oko 60–70 % maksimalnog pulsa. Gradi izdržljivost bez velikog umora.', 'kardio'],
+  ['hiit', 'Intervali (HIIT)', 'Kratki jaki napori i odmor naizmjence, npr. 30 s sprint, 60 s lagano.', 'intervali'],
+  ['wod', 'WOD', 'Workout of the Day: trening dana iz crossfita, obično kratak i intenzivan.', 'cross crossfit'],
+  ['amrap', 'AMRAP', 'Što više krugova ili ponavljanja u zadanom vremenu.', 'as many rounds'],
+  ['emom', 'EMOM', 'Na početku svake minute radiš zadano, a ostatak minute odmaraš.', 'every minute'],
+  ['fortime', 'For Time', 'Zadani trening odradiš što brže. Rezultat je vrijeme.', 'na vrijeme'],
+  ['tabata', 'Tabata', '20 s rada, 10 s odmora, 8 puta zaredom (4 minute).', ''],
+  ['rx', 'Rx i skalirano', 'Rx znači da si radio točno propisane težine i pokrete. Skalirano je lakša verzija prilagođena tebi.', 'scaled'],
+  ['niz', 'Niz', 'Broj tjedana zaredom u kojima si ispunio tjedni cilj treninga.', 'streak'],
+  ['dzoker', 'Džoker', 'Spašava niz kad u tjednu propustiš trening. Dobiješ ih nekoliko mjesečno.', 'joker'],
+  ['razina', 'Razina i bodovi', 'Bodove skupljaš radnim serijama i kardiom. Razina raste s bodovima, za cijelo tijelo i za svaki mišić.', 'level xp'],
+  ['oporavak', 'Oporavak mišića', 'Procjena koliko se mišić oporavio od zadnjeg treninga (Tijelo › Oporavak). Zeleno je spremno.', 'recovery'],
+  ['skor', 'Spotter skor', 'Jedan broj od 0 do 100 za snagu: tvoja najbolja dizanja u odnosu na tjelesnu težinu, za šest skupina mišića.', 'score'],
+  ['kalorije', 'Kalorije', 'Energija iz hrane. Potrošnja treningom u Spotteru je okvirna procjena iz trajanja i težine treninga.', 'kcal'],
+  ['makro', 'Makronutrijenti', 'Proteini, ugljikohidrati i masti. Proteini grade mišiće, ugljikohidrati daju energiju za trening, masti su potrebne za hormone.', 'makro'],
+  ['proteini', 'Proteini', 'Za izgradnju mišića preporuka je oko 1,6–2,2 g po kg tjelesne težine dnevno.', 'bjelancevine protein']
+];
+const gq = k => { const g = GLOSS.find(x => x[0] === k); return g ? `<span class="glq" role="button" tabindex="0" aria-label="Što je ${esc(g[1])}?" data-tip="${esc(g[1] + ': ' + g[2])}">?</span>` : ''; };
+function glossaryModal(q, back) {
+  q = q || '';
+  const list = () => { const ql = fNorm(q.trim()); return GLOSS.filter(g => !ql || fNorm(g[1] + ' ' + g[2] + ' ' + g[3]).includes(ql)).sort((a, b) => a[1].localeCompare(b[1], 'hr')); };
+  const rows = () => list().map(g => `<div class="mi" style="cursor:default;align-items:flex-start;display:block"><b>${esc(g[1])}</b><div class="sm mut" style="margin-top:3px">${esc(g[2])}</div></div>`).join('') || '<p class="sm mut">Nema takvog pojma. Pošalji nam dojam i dodamo ga.</p>';
+  modal('Rječnik pojmova', `<input class="in" id="glq" placeholder="Traži pojam, npr. drop set, RPE, deload" value="${esc(q)}" autocomplete="off" style="width:100%;margin-bottom:6px"><div id="glr">${rows()}</div><button class="btn w" id="gl_bk" style="margin-top:12px">Natrag</button>`, b => {
+    const i = b.querySelector('#glq'); i.oninput = () => { q = i.value; b.querySelector('#glr').innerHTML = rows(); };
+    b.querySelector('#gl_bk').onclick = () => back ? back() : helpModal();
+  });
+}
 /* ---------- partner preko poveznice (#24) ---------- */
 /* ---------- Tim (#33): natjecanje i usporedba, bodovi tjedno i mjesečno ---------- */
 const MON_N = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
@@ -4412,8 +4463,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19j';
+const WN_VER = '2026-12-19k';
 const WHATS_NEW = [
+  ['2026-12-19k', 'Rječnik pojmova (Profil › Pomoć i vodič): serija, drop set, RPE, deload, split, AMRAP, EMOM i još 30 pojmova običnim jezikom, s tražilicom. Uz neke pojmove u aplikaciji je „?” za brzo objašnjenje'],
   ['2026-12-19j', 'Pristupačnost: veličina teksta (Postavke › Izgled: Normalno, Veće, Najveće), veće tipke, bolji kontrast teksta u boji, a nakon brisanja serije, treninga, plana, hrane ili mjerenja 5 sekundi možeš stisnuti Poništi'],
   ['2026-12-19j', 'Avatar: kosa više ne viri ispod kape, ljepši pokreti ruku (čučanj s rukama ispred, istezanje i navijanje)'],
   ['2026-12-19i', 'Blagdani! Avatar do 6. 1. nosi božićnu kapu i šal, oko njega pada snijeg, a na dodir se smrzne u kocku leda, dobije grudu snijega ili ti čestita Božić. Za Novu godinu vatromet. Isključuje se u Postavkama › Avatar'],
