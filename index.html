@@ -368,6 +368,10 @@ html,button,a,input,select,label{touch-action:manipulation}
 @media (max-width:370px){.seg4 button{font-size:13px}}
 .betab{display:inline-block;vertical-align:middle;font-family:inherit;font-size:10px;font-weight:800;line-height:1;white-space:nowrap;position:relative;top:-2px;letter-spacing:.06em;padding:4px 7px;border-radius:999px;border:1px solid var(--acc);color:var(--acct, var(--acc));background:transparent;cursor:pointer;margin-left:4px}
 .betab:active{background:var(--accs)}
+.avc{position:relative;overflow:hidden}.avsnow{position:absolute;inset:0;pointer-events:none;z-index:0}.avsnow i{position:absolute;top:-14px;color:#cfe6f7;font-style:normal;animation:avsn linear infinite;opacity:.9;text-shadow:0 0 1px rgba(0,0,0,.15)}
+@keyframes avsn{from{transform:translate(0,-10px) rotate(0)}50%{transform:translate(8px,110px) rotate(180deg)}to{transform:translate(-4px,230px) rotate(360deg)}}
+.avc>.avb,.avc>.avm{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.avsnow{display:none}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>

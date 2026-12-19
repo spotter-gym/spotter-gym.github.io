@@ -345,7 +345,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19h';
+const APP_VERSION = '2026-12-19i';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3311,6 +3311,10 @@ function avOutfit(L) {
   return {top: 'tank', top_c: '#ffffff', bot_c: '#1d1a17', shoe: '#ffffff', sole: AV_GOLD, belt: AV_GOLD, wrist: AV_GOLD, band: '#e0483e', aura: true};
 }
 /* geometrija lika u prostoru 200 × 320 */
+/* blagdani: 1. 12. – 6. 1., svima uključeno, gasi se u Postavkama › Avatar (av.xmas = false) */
+function avXmasDate(d) { d = d || new Date(); const m = d.getMonth(), dd = d.getDate(); return m === 11 || (m === 0 && dd <= 6); }
+function avNY(d) { d = d || new Date(); return (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1); }
+const AV_XM = () => { if (!avXmasDate()) return false; const p = typeof prof === 'function' ? prof() : null; return !(p && p.av && p.av.xmas === false); };
 function avFig(o) {
   const f = Object.assign({}, o); const lk = avLook({av: o});
   Object.assign(f, lk, {skinC: AV_SKIN[lk.skin], hairC: AV_HAIR[lk.hair], out: avOutfit(o.lvl || 1)});
@@ -3322,7 +3326,7 @@ function avFig(o) {
   f.lt = (F ? 17 + 6 * mL : 17 + 10 * mL) * u; f.lc = (F ? 12.5 + 4 * mL : 12.5 + 7 * mL) * u; f.nw = (F ? 7.5 + 3 * mT : 8.5 + 8 * mT) * u;
   f.ysh = f.yn + B * .06; f.yw = f.yn + B * .37; f.yh = f.yn + B * .47; f.yk = f.yn + B * .73; f.ya = 296; f.lx = f.hph * .52; f.upper = B * .21;
   const A0 = 8 + 10 * mA, D = o.mood === 'slavi' ? [80, 150] : [A0, 5];
-  f.aL = o.aL || D; f.aR = o.aR || D; f.dy = o.dy || 0; f.sq = o.sq || 0; f.hx = o.hx || 0; f.ht = o.ht || 0; f.lk = o.lk || 0; f.shx = o.shx || 0; f.face = o.face || null; f.props = o.props || [];
+  f.aL = o.aL || D; f.aR = o.aR || D; f.dy = o.dy || 0; f.sq = o.sq || 0; f.hx = o.hx || 0; f.ht = o.ht || 0; f.lk = o.lk || 0; f.shx = o.shx || 0; f.face = o.face || null; f.props = o.props || []; f.cold = o.cold || 0; f.bt = o.bt || 0; f.ft = o.ft || 0; f.xm = o.xm != null ? o.xm : AV_XM();
   f.tilt = {pospan: 9, umoran: 3}[o.mood] || 0; f.mm = Math.max(mA, mT);
   return f;
 }
@@ -3363,7 +3367,7 @@ function avHairB(f) {
   return null;
 }
 const AV_FACE = {odmoran: ['open', 'open', 'smile'], umoran: ['tired', 'tired', 'wavy'], pospan: ['closed', 'closed', 'o'], slavi: ['happy', 'happy', 'big'], happy: ['happy', 'happy', 'big'],
-  strain: ['chev', 'chev', 'grit'], wink: ['open', 'happy', 'smile'], yawn: ['closed', 'closed', 'yawn'], startle: ['wide', 'wide', 'o'], wince: ['closed', 'tired', 'wavy'], meh: ['open', 'open', 'flat']};
+  cold: ['wide', 'wide', 'grit'], strain: ['chev', 'chev', 'grit'], wink: ['open', 'happy', 'smile'], yawn: ['closed', 'closed', 'yawn'], startle: ['wide', 'wide', 'o'], wince: ['closed', 'tired', 'wavy'], meh: ['open', 'open', 'flat']};
 function avFace(f) {
   const cx = 100, {cy, hw, hh} = f, ink = AV_INK, out = [], ey = cy + hh * .12, ex = hw * .40, ew = hw * .36, eh = hh * .2, iris = '#2c7a8c', fm = f.face || f.mood, T = AV_FACE[fm] || AV_FACE.odmoran;
   const lkx = f.lk * ew * .3, lky = fm === 'meh' ? eh * .18 : 0, eyes = [];
@@ -3425,6 +3429,7 @@ function avLayers(f) {
   L.push(['trup', [['path', avTorso(f), 'skin'], ['rect', [100 - f.nw * .85, f.yn - f.hh * .2, f.nw * 1.7, f.hh * .2 + 6], 'skin']]]);
   L.push(['majica', [['path', o.top === 'tank' ? avTank(f) : avTorso(f), 'top']]]);
   L.push(['hlace', [['path', avShorts(f), 'bot']]]);
+  if (f.xm) L.push(['sal', [['rect', [100 - f.nw * 1.7, f.yn - 5, f.nw * 3.4, 9 * f.u], 'scarf'], ['rect', [100 + f.nw * .5, f.yn + 1, 7 * f.u, 22 * f.u], 'scarf']]]);
   if (o.belt) L.push(['pojas', [['rect', [100 - f.wh - 2.5, f.yw - 3, (f.wh + 2.5) * 2, 10 * f.u], 'belt'], ['rect', [100 - 5.5 * f.u, f.yw - 4, 11 * f.u, 12 * f.u], 'buckle']]]);
   for (const s of [-1, 1]) {
     const [s0, e, h] = avArm(f, s), sh = [['circ', [s0[0], s0[1] - f.at * .05, f.at * .62], 'skin'], ['seg', [s0, e, f.at], 'skin'], ['seg', [e, h, f.at * .86], 'skin']];
@@ -3442,6 +3447,8 @@ function avLayers(f) {
   L.push(['glava', [['ell', [100 - f.hw * .98, f.cy + f.hh * .06, f.hw * .16, f.hh * .12], 'skin'], ['ell', [100 + f.hw * .98, f.cy + f.hh * .06, f.hw * .16, f.hh * .12], 'skin'], ['path', avHead(f), 'skin']]]);
   L.push(['FACE']); L.push(['kosa', [['path', avHairF(f), 'hair']]]);
   if (o.band) L.push(['traka', [['rect', [100 - f.hw * 1.04, f.cy - f.hh * .31, f.hw * 2.08, f.hh * .12], 'band']]]);
+  if (f.xm) { const cy = f.cy, hw = f.hw, hh = f.hh, by = cy - hh * .36, tx = 100 + hw * 1.15, ty = cy - hh * .78;
+    L.push(['kapa', [['path', `M${f1(100 - hw * .98)},${f1(by + 2)} C${f1(100 - hw * .8)},${f1(cy - hh * .9)} ${f1(100 + hw * .5)},${f1(cy - hh * 1.02)} ${f1(tx)},${f1(ty)} C${f1(100 + hw * .7)},${f1(cy - hh * .62)} ${f1(100 + hw * .95)},${f1(by - 6)} ${f1(100 + hw * .98)},${f1(by + 2)} Z`, 'hatR'], ['rect', [100 - hw * 1.06, by - 4, hw * 2.12, hh * .13], 'hatW'], ['circ', [tx + 2, ty + 2, hh * .085], 'hatW']]]); }
   L.push(['KRAJ']);
   return L;
 }
@@ -3457,7 +3464,8 @@ let avN = 0;
 /* o: {g, skin, hair, hs, lvl, mA, mT, mS, mL, mood}; w: širina u px */
 function avSvg(o, w, cls) {
   const f = avFig(o), O = f.out, id = 'av' + (++avN);
-  const C = {skin: f.skinC, hair: f.hairC, top: O.top_c, bot: O.bot_c, shoe: O.shoe, sole: O.sole, belt: O.belt || '#000000', buckle: O.belt === AV_GOLD ? AV_GOLD : '#c9c3bb', wrist: O.wrist || '#000000', glove: O.glove || f.skinC, band: O.band || '#000000'};
+  const C = {skin: f.skinC, hair: f.hairC, top: O.top_c, bot: O.bot_c, shoe: O.shoe, sole: O.sole, belt: O.belt || '#000000', buckle: O.belt === AV_GOLD ? AV_GOLD : '#c9c3bb', wrist: O.wrist || '#000000', glove: O.glove || f.skinC, band: O.band || '#000000', hatR: '#d62f3a', hatW: '#f4f1ec', scarf: '#c8303a'};
+  if (f.cold) { const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join(''); C.skin = mix(f.skinC, '#9fc9ec', Math.min(.7, f.cold * .7)); }
   const defs = [`<filter id="${id}o" filterUnits="userSpaceOnUse" x="-20" y="-20" width="240" height="360"><feMorphology in="SourceAlpha" operator="dilate" radius="1.7" result="d"/><feFlood flood-color="${AV_INK}"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`];
   const out = []; const head0 = `<g transform="translate(${f1(f.hx)} 0) rotate(${f1(f.tilt + f.ht)} 100 ${f1(f.yn)})">`; let inB = false;
   avLayers(f).forEach(([nm, sh], li) => {
@@ -3477,8 +3485,22 @@ function avSvg(o, w, cls) {
   });
   out.push(avExtras(f)); out.push(avProps(f, id + 'o')); if (inB) out.push('</g>');
   if (f.props.includes('bar')) out.push(avBar(id + 'o'));
+  out.push(avXmasProps(f));
   const aura = O.aura ? `<radialGradient id="${id}a" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="${AV_GOLD}" stop-opacity=".55"/><stop offset=".6" stop-color="${AV_GOLD}" stop-opacity=".18"/><stop offset="1" stop-color="${AV_GOLD}" stop-opacity="0"/></radialGradient>` : '';
   return `<svg class="avs ${cls || ''}" viewBox="0 30 200 284" width="${w}" height="${Math.round(w * 1.42)}" role="img" aria-label="Avatar: ${esc(AV_MOODL[o.mood] || 'odmoran')}, razina ${o.lvl || 1}"><defs>${defs.join('')}${aura}</defs>${O.aura ? `<ellipse cx="100" cy="170" rx="98" ry="150" fill="url(#${id}a)"/>` : ''}<ellipse cx="100" cy="303" rx="${f1(52 + f.mm * 14)}" ry="6" fill="#000" opacity=".13"/>${out.join('')}</svg>`;
+}
+function avXmasProps(f) {
+  const P = f.props, o = [];
+  if (P.includes('breath')) { const y = f.cy + f.hh * .32 + f.dy; [0, 1, 2].forEach(i => o.push(`<circle cx="${f1(112 + i * 9 + Math.random() * 3)}" cy="${f1(y - i * 7)}" r="${f1(4 + i * 2)}" fill="#ffffff" opacity="${f1(.75 - i * .2)}"/>`)); }
+  if (P.includes('ice') || P.includes('iceCrack')) { o.push(`<rect x="22" y="44" width="156" height="262" rx="10" fill="#bfe3ff" opacity=".55" stroke="#8cc8f0" stroke-width="3"/><path d="M34,60 L60,60 M34,72 L48,72 M150,280 L166,280" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".9"/>`);
+    if (P.includes('iceCrack')) o.push(`<path d="M100,44 L92,96 L112,130 L96,182 L116,230 L104,306 M22,150 L64,160 L82,140 M178,120 L140,136 L128,118" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>`); }
+  if (P.includes('shards')) [[30, 250, 18, 20], [150, 262, 22, 16], [70, 285, 16, 12], [124, 288, 20, 12], [178, 230, 12, 18]].forEach(([x, y, w, h]) => o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#bfe3ff" opacity=".8" stroke="#8cc8f0" stroke-width="2" transform="rotate(${(x * 7) % 40 - 20} ${x} ${y})"/>`));
+  if (P.includes('ball')) { const t = f.bt, x = 205 - t * 95, y = 60 + t * (f.cy - 80) - Math.sin(t * Math.PI) * 30; o.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="#ffffff" stroke="${AV_INK}" stroke-width="1.8"/>`); }
+  if (P.includes('splat')) { const y = f.cy - f.hh * .42; o.push(`<path d="M${f1(84)},${f1(y)} q6,-14 16,-4 q8,-12 18,0 q10,-2 6,10 q-20,8 -40,-6 Z" fill="#ffffff" stroke="${AV_INK}" stroke-width="1.6"/><circle cx="78" cy="${f1(y + 12)}" r="3" fill="#ffffff"/><circle cx="126" cy="${f1(y + 16)}" r="2.5" fill="#ffffff"/>`); }
+  if (P.includes('bubble')) o.push(`<g><rect x="0" y="32" width="164" height="38" rx="14" fill="#ffffff" stroke="${AV_INK}" stroke-width="2.2"/><path d="M70,69 L82,82 L86,69" fill="#ffffff" stroke="${AV_INK}" stroke-width="2.2" stroke-linejoin="round"/><text x="82" y="58" text-anchor="middle" font-size="19" font-weight="800" fill="#d62f3a" font-family="Nunito, system-ui, sans-serif">Sretan Božić!</text></g>`);
+  if (P.includes('ny')) o.push(`<g><rect x="0" y="32" width="180" height="38" rx="14" fill="#ffffff" stroke="${AV_INK}" stroke-width="2.2"/><text x="90" y="58" text-anchor="middle" font-size="17" font-weight="800" fill="#b8860b" font-family="Nunito, system-ui, sans-serif">Sretna Nova godina!</text></g>`);
+  if (P.includes('fw')) { const t = f.ft; [[40, 80, '#f5c542', 0], [160, 70, '#e0483e', .3], [100, 50, '#3d6fe0', .55]].forEach(([x, y, c, d]) => { const k = Math.max(0, Math.min(1, (t - d) / .45)); if (!k || k >= 1) return; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = 6 + k * 26; o.push(`<circle cx="${f1(x + Math.cos(a) * r)}" cy="${f1(y + Math.sin(a) * r)}" r="${f1(2.6 * (1 - k * .6))}" fill="${c}" opacity="${f1(1 - k * .7)}"/>`); } }); }
+  return o.join('');
 }
 const AV_MOODL = {odmoran: 'odmoran', umoran: 'umoran', pospan: 'pospan', slavi: 'slavi'};
 /* stanje lika iz treninga: razina, mišići po skupinama, raspoloženje */
@@ -3545,6 +3567,9 @@ function avMsgs(st) {
     else { const lv = AV_TEASE[tone === 'jace' ? 'jace' : 'blago'].filter(x => st.days >= x[0]).pop(), tm = ['Zezancija', pick(lv[1]).replace('{n}', st.days)]; if (st.days >= 4) M.push(tm); else S.avSoftT = tm; }
   }
   const TIPS = avTips(); const dw = new Date().getDay(); if (TIPS.week && (dw === 1 || dw === 2)) M.push(['Savjet', TIPS.week]);
+  if (AV_XM()) { const n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate();
+    const DAY = {1224: 'Sretan Badnjak! Bakalar ima dosta proteina, samo kažem.', 1225: 'Sretan Božić! Danas je trening jesti s guštom. Sutra se vidimo.', 1226: 'Sretan Štefanje! Ako stigneš, kratka šetnja nakon ručka radi čuda.', 1231: 'Zadnji dan godine! Pogledaj sliku mjeseca u Povijesti, ponosan sam na tebe.', 101: 'Sretna Nova godina! Prvi trening u godini nosi skrivenu značku.'};
+    if (DAY[md]) M.push(['Blagdani', DAY[md]]); }
   const H = M.length; /* do ovdje važne poruke, dalje se izmjenjuju po otvaranju */
   TIPS.all.forEach(t => { M.push(['Savjet', t]); M.push(['Savjet', t]); }); if (S.avSoftT) { M.push(S.avSoftT); M.push(S.avSoftT); S.avSoftT = null; }
   if (st.low && !doneT) M.push(['Oporavak', (MUS[st.low] || 'Mišić') + ' se još oporavlja. Ako danas treniraš, uzmi nešto drugo ili lakše.']);
@@ -3554,6 +3579,7 @@ function avMsgs(st) {
     M.push(['Prije treninga', legs ? 'Danas su noge na redu. Znam da ih voliš.' : 'Danas je na redu ' + TP.r.name + '. Ja sam spreman, a ti?']);
   }
   const GH = gymHist(); if (GH.streak >= 3) M.push(['Niz', GH.streak + ' tjedana zaredom! Ovako izgleda redovitost.']);
+  if (AV_XM()) ['Sarma neće sama sebe potrošiti. Vidimo se u teretani?', 'Između kolača ubaci barem jedan trening. Mišići ti neće zamjeriti.', 'Hladno je vani, a u teretani se brzo zagriješ. Idemo?', 'Ideš na put za blagdane? Uključi Godišnji odmor i niz ti ostaje.', 'Ove godine si odradio ' + myW().filter(w => !w.challenge && new Date(w.start).getFullYear() === new Date().getFullYear()).length + ' treninga. Bravo!'].forEach(t => M.push(['Blagdani', t]));
   const k0 = (S.avSeed * 7) % AV_FACTS.length;
   for (let i = 0; i < 3; i++) M.push(['Zanimljivost', AV_FACTS[(k0 + i * 11) % AV_FACTS.length]]);
   if (H) return M.slice(0, H);
@@ -3620,9 +3646,10 @@ function avTips() {
 function avCard() {
   const p = prof(); if (!p || (p.av && p.av.hide)) return '';
   const st = avState(myW(), p); S.avSt = st; S.avW = S.avQuiet ? 120 : 104;
-  if (S.avQuiet) return `<div class="card avc avq" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
+  const snow = AV_XM() ? '<div class="avsnow" aria-hidden="true">' + Array.from({length: 14}, (_, i) => `<i style="left:${(i * 37 + 7) % 100}%;animation-delay:-${(i * 1.7) % 9}s;animation-duration:${7 + (i % 5) * 1.3}s;font-size:${8 + (i % 4) * 3}px">❄</i>`).join('') + '</div>' : '';
+  if (S.avQuiet) return `<div class="card avc avq" id="avcard">${snow}<button class="avb" id="avtap" aria-label="Avatar: dodirni">${avSvg(st, 120)}</button></div>`;
   const M = avMsgs(st); const [k, t, at] = M[0]; S.avAct = at && at[3] ? at : null;
-  return `<div class="card avc" id="avcard"><button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="avt">${esc(t)}</div>${S.avAct ? `<button class="btn sm" id="avgo" style="margin-top:8px">${esc(S.avAct[2])}</button>` : ''}${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
+  return `<div class="card avc" id="avcard">${snow}<button class="avb" id="avtap" aria-label="Avatar: dodirni za novu poruku">${avSvg(st, 104)}</button><div class="avm"><div class="avt">${esc(t)}</div>${S.avAct ? `<button class="btn sm" id="avgo" style="margin-top:8px">${esc(S.avAct[2])}</button>` : ''}${!p.av ? '<button class="btn sm" id="avedit" style="margin-top:8px">Uredi avatara</button>' : ''}</div></div>`;
 }
 function bindAv() {
   const tap = $('#avtap'); if (tap) { AvAnim.bind(tap, S.avSt, S.avW); tap.onclick = () => { if (!S.avQuiet) { S.avQuiet = true; const c = $('#avcard'); if (c) { c.outerHTML = avCard(); bindAv(); } } AvAnim.tap($('#avtap')); }; }
@@ -3642,11 +3669,13 @@ function avatarModal(back) {
   <div class="sec">Frizura</div>${seg('hs', AV_HS)}
   <div class="sec">Boja kose</div>${sw('hair', AV_HAIR)}
   <div class="sec">Zezancija kad ne treniraš</div>${seg('tone', [['blago', 'Blago'], ['jace', 'Jače'], ['off', 'Bez']])}
+  <div class="mi" style="cursor:default;margin-top:8px"><span class="l">Blagdanski izgled<span class="exen">Kapa, šal, snijeg i zimske animacije od 1. 12. do 6. 1.</span></span><button class="tgl${a.xmas === false ? '' : ' on'}" id="avxm" aria-pressed="${a.xmas !== false}" aria-label="Blagdanski izgled"></button></div>
   <div class="mi" style="cursor:default;margin-top:8px"><span class="l">Savjeti o aplikaciji<span class="exen">„Jesi li znao…” za funkcije koje još nisi probao</span></span><button class="tgl${a.appTips === false ? '' : ' on'}" id="avtips" aria-pressed="${a.appTips !== false}" aria-label="Savjeti o aplikaciji"></button></div>
   <div class="mi" style="cursor:default;margin-top:8px"><span class="l">Prikaži na početnoj<span class="exen">Inače je avatar samo na tvom profilu</span></span><button class="tgl${a.hide ? '' : ' on'}" id="avshow" aria-pressed="${!a.hide}" aria-label="Prikaži na početnoj"></button></div>
   <button class="btn w" id="av_back" style="margin-top:12px">${back === 'me' ? 'Natrag na profil' : 'Natrag na postavke'}</button>`, b => {
     b.querySelectorAll('[data-av]').forEach(x => x.onclick = () => set({[x.dataset.av]: x.dataset.v}));
     b.querySelector('#avshow').onclick = () => set({hide: !a.hide, hidOnce: true});
+    b.querySelector('#avxm').onclick = () => set({xmas: a.xmas === false});
     b.querySelector('#avtips').onclick = () => { S.avApp = undefined; set({appTips: a.appTips === false}); };
     b.querySelector('#avpv').onclick = () => avPop(b.querySelector('#avpv'), st, 120);
     b.querySelector('#av_back').onclick = () => back === 'me' ? myProfileModal() : settingsModal();
@@ -3676,13 +3705,18 @@ const AV_ANIMS = (() => {
     flexOne: [[0, {}], [.7, R1], [1.3, R2], [1.8, R1], [2.3, R2], [2.8, R1], [3.4, R1], [4.0, {}]],
     wake: [[0, {}], [.15, {face: 'startle', dy: -8}], [.5, {face: 'startle'}], [1.8, {face: 'startle'}], [2.3, {face: 'yawn', aL: [125, 150], aR: [125, 150]}], [3.4, {face: 'yawn', aL: [125, 150], aR: [125, 150]}], [4.2, {}]],
     yawn: [[0, {}], [.6, {face: 'yawn', ht: -4}], [2.2, {face: 'yawn', ht: -4}], [2.8, {}]],
+    freeze: (() => { const Hg = {aL: [22, -78], aR: [22, -78]}, C1 = Object.assign({}, Hg, {cold: .5, face: 'cold', sh: 1.3, props: ['breath']}), C2 = Object.assign({}, C1, {cold: 1}), I = Object.assign({}, Hg, {cold: 1, face: 'cold', props: ['ice']});
+      return [[0, {}], [.6, C1], [1.4, C2], [1.9, C2], [2.2, I], [3.4, I], [3.6, Object.assign({}, I, {props: ['iceCrack']})], [4.1, Object.assign({}, I, {props: ['iceCrack'], sh: 1})], [4.3, {cold: .6, face: 'startle', props: ['shards'], dy: -6}], [4.9, {cold: .2, face: 'happy', sh: 1.4, props: ['shards']}], [5.6, {}]]; })(),
+    snowball: [[0, {}], [.2, {props: ['ball'], bt: 0, lk: 1}], [1.1, {props: ['ball'], bt: 1, lk: 1}], [1.2, {props: ['splat'], face: 'startle', dy: -5, ht: -6}], [2.2, {props: ['splat'], face: 'wince', ht: -4}], [2.8, {props: ['splat'], face: 'happy', aR: [130, 148]}], [3.3, {props: ['splat'], face: 'happy', aR: [130, 192]}], [3.8, {props: ['splat'], face: 'happy', aR: [130, 148]}], [4.4, {face: 'happy'}], [4.8, {}]],
+    xmasWave: [[0, {}], [.4, Object.assign({}, W1, {props: ['bubble']})], [.8, Object.assign({}, W2, {props: ['bubble']})], [1.2, Object.assign({}, W1, {props: ['bubble']})], [1.6, Object.assign({}, W2, {props: ['bubble']})], [2.0, Object.assign({}, W1, {props: ['bubble']})], [2.4, Object.assign({}, W2, {props: ['bubble']})], [3.6, {props: ['bubble'], face: 'happy'}], [4.0, {}]],
+    fireworks: [[0, {}], [.3, {props: ['fw', 'ny'], ft: 0, aL: [80, 150], aR: [80, 150], face: 'happy'}], [3.2, {props: ['fw', 'ny'], ft: 1, aL: [70, 136], aR: [70, 136], face: 'happy', dy: -4}], [3.8, {props: ['ny'], face: 'happy'}], [4.4, {}]],
     backache: [[0, {}], [.7, H], [1.4, Object.assign({}, H, {ht: -5})], [2.1, Object.assign({}, H, {ht: 5})], [2.8, H], [3.4, H], [4.0, {}]]
   };
 })();
 const AvAnim = {
   play(el, name) {
     if (!el || !el._st || el._an || !AV_ANIMS[name]) return; const st = el._st, w = el._w;
-    const A0 = 8 + 10 * st.mA, N = {aL: [A0, 5], aR: [A0, 5], dy: 0, sq: 0, hx: 0, ht: 0, lk: 0, sh: 0, face: null, props: []};
+    const A0 = 8 + 10 * st.mA, N = {aL: [A0, 5], aR: [A0, 5], dy: 0, sq: 0, hx: 0, ht: 0, lk: 0, sh: 0, cold: 0, bt: 0, ft: 0, face: null, props: []};
     const K = AV_ANIMS[name].map(([t, p]) => [t, Object.assign({}, N, p)]), T = K[K.length - 1][0];
     const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
     const at = t => { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const [t0, a] = K[i], [t1, b] = K[i + 1], p = ease(Math.min(1, Math.max(0, (t - t0) / ((t1 - t0) || 1)))); const o = {};
@@ -3696,10 +3730,11 @@ const AvAnim = {
   tap(el) {
     const st = el && el._st; if (!st || el._an) return; let n;
     if (st.mood === 'pospan') n = 'wake'; else if (st.mood === 'slavi') n = 'flex'; else if (st.mood === 'umoran' && Math.random() < .5) n = 'backache';
+    else if (AV_XM() && Math.random() < .55) { const L = (avNY() ? ['fireworks', 'fireworks', 'freeze', 'snowball'] : ['freeze', 'snowball', 'xmasWave']).filter(x => x !== el._last); n = L[Math.floor(Math.random() * L.length)]; }
     else { const L = ['flex', 'curls', 'heavy', 'mirror', 'squats', 'wave'].filter(x => x !== el._last); n = L[Math.floor(Math.random() * L.length)]; }
     el._last = n; el._next = Date.now() + 15000; this.play(el, n);
   },
-  idle(el) { const L = el._st.mood === 'pospan' ? ['yawn'] : ['look', 'stretch', 'flexOne', 'mirror', 'look', 'wave']; this.play(el, L[Math.floor(Math.random() * L.length)]); },
+  idle(el) { const L = el._st.mood === 'pospan' ? ['yawn'] : ['look', 'stretch', 'flexOne', 'mirror', 'look', 'wave'].concat(AV_XM() ? ['xmasWave', 'snowball'] : []); this.play(el, L[Math.floor(Math.random() * L.length)]); },
   bind(el, st, w) { if (!el || !st) return; el._st = st; el._w = w; el._next = Date.now() + 7000 + Math.random() * 8000; }
 };
 /* sam od sebe: svakih 12–20 s jedna kratka radnja, samo dok je lik vidljiv */
@@ -4355,8 +4390,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19h';
+const WN_VER = '2026-12-19i';
 const WHATS_NEW = [
+  ['2026-12-19i', 'Blagdani! Avatar do 6. 1. nosi božićnu kapu i šal, oko njega pada snijeg, a na dodir se smrzne u kocku leda, dobije grudu snijega ili ti čestita Božić. Za Novu godinu vatromet. Isključuje se u Postavkama › Avatar'],
   ['2026-12-19h', 'Spotter je u razvoju: tipka BETA gore na svakoj kartici odmah otvara slanje dojma ili greške (i u izborniku profila). Svaki prijedlog se čita'],
   ['2026-12-19g', 'Prehrana: McDonald\'s Hrvatska (75 proizvoda po komadu) i pekare Mlinar i Čakovečki mlinovi prema podacima proizvođača; pretraga trgovina prvo nudi proizvode iz Hrvatske'],
   ['2026-12-19g', 'Brže upisivanje hrane: ★ favoriti, „Kao jučer” za obrok, kopiranje cijelog jučerašnjeg dana, Brzi unos (samo kalorije) i Moja jela (recept od sastojaka podijeljen na porcije)'],
