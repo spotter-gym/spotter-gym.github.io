@@ -220,7 +220,7 @@ function topBar(title, gear) {
 }
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; document.querySelectorAll('[data-beta]').forEach(x => x.onclick = () => feedbackModal()); const bg = $('#betago'), bo = $('#betaok'); const bs = async () => { const p = prof(); p.betaSeen = true; await saveProf(p); }; if (bg) bg.onclick = async () => { await bs(); feedbackModal(); }; if (bo) bo.onclick = async () => { await bs(); render(); }; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
 function render() {
-  { const p = prof(); if (p && p.txt && p.txt !== ls.get('tl_txt', 'n')) applyText(p.txt); const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); }
+  { const p = prof(); if (p && p.txt && p.txt !== ls.get('tl_txt', 'n')) applyText(p.txt); const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); document.documentElement.style.setProperty('--acct', accText(c)); }
   const fOn = S.pid && Food.on(); if (S.tab === 'food' && !fOn) S.tab = 'train';
   { const hb = $('#nav button[data-t=hist]'), fb = $('#nav button[data-t=food]'); if (hb) hb.style.display = fOn ? 'none' : ''; if (fb) fb.style.display = fOn ? '' : 'none'; }
   document.querySelectorAll('#nav button[data-t]').forEach(b => b.classList.toggle('on', (b.dataset.t === S.tab || (fOn && S.tab === 'hist' && b.dataset.t === 'prog')) && !(S.active && S.active.open)));
@@ -2110,6 +2110,14 @@ function quickItems(r) {
 
 /* ---------- redizajn 17. 12. 2026: početni ekran, profil, postavke, Moj gym, ciljevi, odmor, izazov ---------- */
 const COLN = ['Tirkizna', 'Narančasta', 'Plava', 'Ljubičasta', 'Limeta', 'Ružičasta', 'Žuta', 'Crvena'];
+/* tekst u boji naglaska: u svijetloj temi potamni boju dok kontrast prema podlozi nije barem 4,6 : 1 (WCAG AA) */
+function accText(hex) {
+  if (document.documentElement.dataset.theme === 'dark') return hex;
+  const rgb = h => [0, 2, 4].map(i => parseInt(h.replace('#', '').slice(i, i + 2), 16)), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const a = rgb(hex), bg = lum(rgb('#f6ebdf')); let t = .72, c;
+  for (; t > .2; t -= .03) { c = a.map(v => Math.round(v * t)); if ((bg + .05) / (lum(c) + .05) >= 4.6) break; }
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
 const onCol = hex => { const h = String(hex || '').replace('#', ''); if (h.length !== 6) return '#0b0f12'; const c = [0, 2, 4].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); const L = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return L > .18 ? '#0b0f12' : '#ffffff'; };
 const DAYF = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
 const MONG = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja', 'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenoga', 'prosinca'];

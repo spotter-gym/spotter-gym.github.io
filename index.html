@@ -24,7 +24,7 @@
 --bg:#fbf4ec;--card:#ffffff;--card2:#f6ebdf;--ink:#2b2320;--mut:#6e625b;--line:#efe2d4;--on:#ffffff;--r:14px;--rl:22px;
 --acct:color-mix(in srgb,var(--acc) 72%,#000);
 --accs:color-mix(in srgb,var(--acc) 14%,var(--card));--glow:color-mix(in srgb,var(--acc) 45%,transparent);
---ok:#2f9a55;--oks:color-mix(in srgb,#2f9a55 14%,var(--card));--fail:#e5484d;--warm:#e0a21e;--ss:#3d6fe0;--bad:#d9363e}
+--ok:#22783f;--oks:color-mix(in srgb,#2f9a55 14%,var(--card));--fail:#c93439;--warm:#e0a21e;--ss:#3d6fe0;--bad:#d9363e}
 :root[data-theme=dark]{color-scheme:dark;--bg:#15171c;--card:#1e2128;--card2:#272b33;--ink:#f2efe9;--mut:#9aa0aa;--line:#30343d;--acct:var(--acc);--ok:#33b864;--oks:color-mix(in srgb,#33b864 14%,var(--card));--fail:#ff3d5a;--warm:#f2b134;--ss:#4d8bff;--bad:#ff5c61}
 .card,.ex,.stat,.wl,.strip,.chc,.ed{box-shadow:0 1px 2px rgba(60,40,20,.04),0 6px 18px -12px rgba(60,40,20,.18)}
 :root[data-theme=dark] .card,:root[data-theme=dark] .ex,:root[data-theme=dark] .stat,:root[data-theme=dark] .wl,:root[data-theme=dark] .strip,:root[data-theme=dark] .chc,:root[data-theme=dark] .ed{box-shadow:none}
@@ -373,6 +373,9 @@ html,button,a,input,select,label{touch-action:manipulation}
 .avc>.avb,.avc>.avm{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.avsnow{display:none}}
 .seg4{overflow-x:auto;scrollbar-width:none}.seg4::-webkit-scrollbar{display:none}.seg4 button{flex:1 0 auto}
+/* pristupačnost: veće dodirne površine (najmanje 42–44 px) */
+.btn.sm{min-height:42px}.x{width:44px;height:44px}.seg button{min-height:44px}.tgl{width:52px;height:32px;border-radius:16px}.tgear{padding:10px}
+.tgl::after{width:24px;height:24px}.tgl.on::after{left:24px}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
