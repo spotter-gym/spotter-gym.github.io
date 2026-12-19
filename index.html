@@ -359,6 +359,13 @@ html,button,a,input,select,label{touch-action:manipulation}
 .hw.ed .hwc .card,.hw.ed .hwc .today,.hw.ed .hwc .strip{margin-bottom:0}
 .hw{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (prefers-reduced-motion:reduce){.hw.ed{animation:none}}
+.pmg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.pmt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.pmt .ic{color:var(--acct, var(--acc));margin-bottom:4px}.pmt b{font-size:15px}.pmt .xs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pmt:first-child{background:var(--acc);color:var(--on);border-color:transparent}.pmt:first-child .ic,.pmt:first-child .xs{color:var(--on);opacity:.9}
+.tgear{background:none;border:0;color:var(--mut);padding:6px;margin-right:4px;cursor:pointer;display:flex;align-items:center;border-radius:50%}.tgear:active{background:var(--line)}
+.seg4 button{padding-left:2px;padding-right:2px;font-size:14px}
+@media (max-width:370px){.seg4 button{font-size:13px}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
