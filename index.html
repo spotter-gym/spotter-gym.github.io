@@ -351,6 +351,14 @@ input.bad,.in.bad{border-color:var(--bad,#e5484d)!important;box-shadow:0 0 0 2px
 .eqth{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none}
 .hd .x.bk{display:inline-flex;align-items:center;justify-content:center}
 html,button,a,input,select,label{touch-action:manipulation}
+.hw.ed{border:1.5px dashed var(--line);border-radius:18px;padding:6px;margin-bottom:10px;animation:hwj .5s ease-in-out infinite alternate}
+.hw.ed:nth-child(even){animation-delay:.25s}
+@keyframes hwj{from{transform:rotate(-.25deg)}to{transform:rotate(.25deg)}}
+.hwbar{display:flex;align-items:center;gap:6px;padding:2px 4px 6px}
+.hw.ed .hwc{pointer-events:none;opacity:.85}
+.hw.ed .hwc .card,.hw.ed .hwc .today,.hw.ed .hwc .strip{margin-bottom:0}
+.hw{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){.hw.ed{animation:none}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
@@ -358,6 +366,7 @@ html,button,a,input,select,label{touch-action:manipulation}
 <nav class="nav" id="nav"><div>
 <button data-t="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trening</button>
 <button data-t="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Povijest</button>
+<button data-t="food" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8M17 3v18"/></svg>Prehrana</button>
 <button class="plus" id="navplus" aria-label="Dodaj"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
 <button data-t="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4.5" r="2.5"/><path d="M6 9l6-1 6 1M12 8v7M9 22l3-7 3 7"/></svg>Tijelo</button>
 <button data-t="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 16l5-5 4 3 6-7"/></svg>Napredak</button>
