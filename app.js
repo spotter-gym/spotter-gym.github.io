@@ -216,9 +216,9 @@ document.getElementById('navplus').onclick = () => plusMenu();
 const gearBtn = k => k ? `<button class="tgear" id="tgear" data-g="${k}" aria-label="Postavke ove kartice">${ico('gear', 20)}</button>` : '';
 function topBar(title, gear) {
   const p = prof();
-  return `<div class="top"><div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)}</h1></div>${gearBtn(gear)}<span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut);margin-right:4px">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs" style="color:var(--mut);margin-right:6px">offline</span>' : ''}${avatar(p, 'av', 'pbtn', S.pendingN || '')}</div>`;
+  return `<div class="top"><div style="flex:1"><span class="wm">SPOTTER</span><h1>${esc(title)} <button class="betab" data-beta aria-label="Aplikacija je u razvoju: pošalji dojam ili grešku">BETA</button></h1></div>${gearBtn(gear)}<span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut);margin-right:4px">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs" style="color:var(--mut);margin-right:6px">offline</span>' : ''}${avatar(p, 'av', 'pbtn', S.pendingN || '')}</div>`;
 }
-function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
+function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; document.querySelectorAll('[data-beta]').forEach(x => x.onclick = () => feedbackModal()); const bg = $('#betago'), bo = $('#betaok'); const bs = async () => { const p = prof(); p.betaSeen = true; await saveProf(p); }; if (bg) bg.onclick = async () => { await bs(); feedbackModal(); }; if (bo) bo.onclick = async () => { await bs(); render(); }; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
 function render() {
   { const p = prof(); const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); }
   const fOn = S.pid && Food.on(); if (S.tab === 'food' && !fOn) S.tab = 'train';
@@ -345,7 +345,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19g';
+const APP_VERSION = '2026-12-19h';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -360,9 +360,9 @@ async function feedbackModal(tab) {
   const isAdmin = await Cloud.isAdmin();
   const tabs = `<div class="seg"><button data-ft="new" class="${tab === 'new' ? 'on' : ''}">Nova prijava</button><button data-ft="mine" class="${tab === 'mine' ? 'on' : ''}">Moje</button>${isAdmin ? `<button data-ft="all" class="${tab === 'all' ? 'on' : ''}">Sve</button>` : ''}</div>`;
   let body = '';
-  if (tab === 'new') body = `<p class="sm mut" style="margin-top:0">Našao si grešku ili imaš ideju? Napiši što više detalja: što si radio, što si očekivao i što se dogodilo.</p>
+  if (tab === 'new') body = `<p class="sm" style="margin-top:0"><b>Spotter je u razvoju</b> i tvoj dojam ga oblikuje. Piši kratko i slobodno: greška, ideja, što ti smeta ili što ti se sviđa.</p><p class="xs mut" style="margin-top:0">Kod greške pomaže: što si radio i što se dogodilo.</p>
     <div class="seg" id="fkind">${Object.entries(FBK).map(([k, l], i) => `<button data-fk="${k}" class="${i === 0 ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <textarea class="in" id="fbody" rows="6" maxlength="4000" placeholder="Opiši grešku ili prijedlog"></textarea><div style="height:10px"></div>
+    <textarea class="in" id="fbody" rows="6" maxlength="4000" placeholder="npr. Kod upisa hrane bi mi dobro došlo…"></textarea><div style="height:10px"></div>
     <button class="btn p w" id="fsend">Pošalji</button><p class="xs mut">Uz prijavu se šalju tvoj nadimak, e-mail, verzija aplikacije i vrsta uređaja, da te možemo kontaktirati i lakše pronaći grešku.</p>`;
   else {
     let q = Cloud.sb.from('feedback').select('*').order('created_at', {ascending: false}).limit(200);
@@ -2225,7 +2225,7 @@ function renderTrain() {
     return `<button class="rl" data-r="${esc(r.id)}"><span class="t"><b>${fav ? '<span style="color:var(--warm)">★</span> ' : ''}${esc(r.name)}</b><span>${esc(r.sub || r.items.filter(i => !i.opt).slice(0, 3).map(i => exName(i.ex)).join(', '))}</span></span><span class="w${isT ? ' on' : ''}">${last ? relShort(last.start) : ''}</span><span class="mut">${ico('chev', 16)}</span></button>`; };
   const lists = folderView(rs, row);
   const pend = S.pendingN || '';
-  $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)}</h1></div><span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${gearBtn('train')}${avatar(p, 'av', 'pbtn', pend)}</div>
+  $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)} <button class="betab" data-beta aria-label="Aplikacija je u razvoju: pošalji dojam ili grešku">BETA</button></h1></div><span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${gearBtn('train')}${avatar(p, 'av', 'pbtn', pend)}</div>
   <div class="wrap${S.homeEdit ? ' hedit' : ''}" style="padding-top:4px">${homeWidgets({strip, today: resume + today})}
   <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, koš briše, zupčanik otvara postavke plana. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
@@ -2266,7 +2266,8 @@ function homeExtra() {
   for (const f of cands) { const h = f(); if (h) return h; }
   return '';
 }
-function introCard() { for (const f of [pushAskCard, guideCard, installCard]) { const h = f(); if (h) return h; } return ''; }
+function betaCard() { const p = prof(); if (!p || p.betaSeen) return ''; return `<div class="card" style="border:1.5px dashed var(--acc)"><div class="row" style="flex-wrap:nowrap;gap:8px"><span class="betab" style="pointer-events:none">BETA</span><b style="flex:1">Spotter je još u razvoju</b></div><div class="sm mut" style="margin:6px 0 10px">Svaka greška koju nađeš i svaka ideja stvarno se čita i često je u aplikaciji već sutra. Tipka <b>BETA</b> gore uvijek otvara slanje dojma.</div><div class="row"><button class="btn p sm" id="betago" style="flex:1">Pošalji dojam</button><button class="btn sm" id="betaok" style="flex:1">U redu</button></div></div>`; }
+function introCard() { for (const f of [pushAskCard, guideCard, betaCard, installCard]) { const h = f(); if (h) return h; } return ''; }
 function guideCard() {
   if (ls.get('tl_guide_done', 0)) return '';
   const p = prof() || {}; const ws = myW(); const st = [[!!p.planFolder, 'Imaš tjedni plan', 'Kartica gore predlaže trening na redu.'], [ws.some(w => !w.challenge && !w.cardio), 'Odradi prvi trening', 'Dodirni Kreni, za svaku seriju upiši težinu i ponavljanja pa ✓.'], [ws.filter(w => !w.challenge).length >= 2, 'Drugi trening: prati prijedlog', 'Spotter ti sad predlaže težinu za svaku seriju.']];
@@ -2363,7 +2364,7 @@ function helpModal() {
 function profileMenu() {
   const p = prof(), pp = partnerProf(); const GH = gymHist(); const lvl = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5);
   modal('Profil', `<div class="row" style="gap:14px;margin:0 0 12px;flex-wrap:nowrap">${avatar(p, 'av avl', 'pav')}<div style="flex:1"><div class="cond" style="font-size:22px;text-transform:uppercase">${esc(p.name)}</div><div class="xs mut">Razina ${lvl} · ${lvlTier(lvl)} · niz ${GH.streak} ${GH.streak === 1 ? 'tjedan' : 'tjedana'}</div><div class="xs mut" style="word-break:break-all">${esc(Cloud.user.email || '')}</div></div></div>
-  <div>${mi('pm_me', 'user', 'Moj profil', 'avatar, značke, razina')}${mi('pm_soc', 'users', 'Društvo', socSub())}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_help', 'book', 'Pomoć i vodič', 'sprave i vježbe, što je novo, prijave')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
+  <div>${mi('pm_me', 'user', 'Moj profil', 'avatar, značke, razina')}${mi('pm_soc', 'users', 'Društvo', socSub())}${mi('pm_set', 'gear', 'Postavke')}${mi('pm_help', 'book', 'Pomoć i vodič', 'sprave i vježbe, što je novo, savjeti')}${mi('pm_fb', 'msg', 'Pošalji dojam ili grešku', 'aplikacija je u razvoju')}${S.pendingN != null ? mi('pm_usr', 'shield', 'Korisnici', S.pendingN ? `<span style="color:var(--fail)">${S.pendingN} čeka</span>` : '') : ''}
   <button class="mi dg" id="pm_out"><span class="ic">${ico('out')}</span><span class="l">Odjava</span></button></div>
   <p class="xs" style="text-align:center;margin-top:14px"><a href="privatnost.html" target="_blank" class="mut">Pravila privatnosti</a> · <span class="mut">verzija ${APP_VERSION}</span></p>`, b => {
     b.querySelector('#pav').onclick = () => myProfileModal();
@@ -2371,6 +2372,7 @@ function profileMenu() {
     b.querySelector('#pm_soc').onclick = () => socialModal();
     b.querySelector('#pm_set').onclick = () => settingsModal();
     b.querySelector('#pm_help').onclick = () => helpModal();
+    b.querySelector('#pm_fb').onclick = () => feedbackModal();
     const u = b.querySelector('#pm_usr'); if (u) u.onclick = () => usersModal();
     b.querySelector('#pm_out').onclick = () => confirmBox('Odjaviti se?', 'Podaci ostaju spremljeni na tvom računu.', 'Odjava', () => Cloud.signOut());
   });
@@ -4353,8 +4355,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19g';
+const WN_VER = '2026-12-19h';
 const WHATS_NEW = [
+  ['2026-12-19h', 'Spotter je u razvoju: tipka BETA gore na svakoj kartici odmah otvara slanje dojma ili greške (i u izborniku profila). Svaki prijedlog se čita'],
   ['2026-12-19g', 'Prehrana: McDonald\'s Hrvatska (75 proizvoda po komadu) i pekare Mlinar i Čakovečki mlinovi prema podacima proizvođača; pretraga trgovina prvo nudi proizvode iz Hrvatske'],
   ['2026-12-19g', 'Brže upisivanje hrane: ★ favoriti, „Kao jučer” za obrok, kopiranje cijelog jučerašnjeg dana, Brzi unos (samo kalorije) i Moja jela (recept od sastojaka podijeljen na porcije)'],
   ['2026-12-19f', 'Jednostavnije snalaženje: izbornik profila ima 4 stavke (Moj profil, Društvo, Postavke, Pomoć i vodič); Partner, Tim i Pozovi prijatelja su zajedno u Društvu'],
