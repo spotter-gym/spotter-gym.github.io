@@ -3325,7 +3325,7 @@ function avFig(o) {
   f.wh = (F ? 16 + 3 * mT : 19 + 6 * mT) * u; f.hph = (F ? 23 + 4 * mL : 21 + 6 * mL) * u;
   f.lt = (F ? 17 + 6 * mL : 17 + 10 * mL) * u; f.lc = (F ? 12.5 + 4 * mL : 12.5 + 7 * mL) * u; f.nw = (F ? 7.5 + 3 * mT : 8.5 + 8 * mT) * u;
   f.ysh = f.yn + B * .06; f.yw = f.yn + B * .37; f.yh = f.yn + B * .47; f.yk = f.yn + B * .73; f.ya = 296; f.lx = f.hph * .52; f.upper = B * .21;
-  const A0 = 8 + 10 * mA, D = o.mood === 'slavi' ? [80, 150] : [A0, 5];
+  const A0 = 8 + 10 * mA, D = o.mood === 'slavi' ? [95, 165] : [A0, 5];
   f.aL = o.aL || D; f.aR = o.aR || D; f.dy = o.dy || 0; f.sq = o.sq || 0; f.hx = o.hx || 0; f.ht = o.ht || 0; f.lk = o.lk || 0; f.shx = o.shx || 0; f.face = o.face || null; f.props = o.props || []; f.cold = o.cold || 0; f.bt = o.bt || 0; f.ft = o.ft || 0; f.xm = o.xm != null ? o.xm : AV_XM();
   f.tilt = {pospan: 9, umoran: 3}[o.mood] || 0; f.mm = Math.max(mA, mT);
   return f;
@@ -3480,6 +3480,7 @@ function avSvg(o, w, cls) {
       const x0 = 100 + (nm === 'glava' || nm === 'kosa' ? f.hw * .3 : nm === 'trup' || nm === 'majica' ? f.sw * .28 : 4);
       inner.push(`<g clip-path="url(#${id}c${li})"><rect x="${f1(x0)}" y="0" width="200" height="320" fill="${avDk(C[main], nm === 'kosa' ? .78 : .8)}" opacity=".85"/></g>`);
     }
+    if (f.xm && (nm === 'kosa' || nm === 'kosa_iza')) { const by = f.cy - f.hh * .36; const bb = by - 4 + f.hh * .13; defs.push(`<clipPath id="${id}hx${li}"><rect x="${f1(100 - f.hw * 1.05)}" y="${f1(by - 1)}" width="${f1(f.hw * 2.1)}" height="400"/><rect x="-60" y="${f1(bb)}" width="320" height="400"/></clipPath>`); out.push(`<g clip-path="url(#${id}hx${li})"><g filter="url(#${id}o)">${inner.join('')}</g></g>`); } else
     out.push(`<g filter="url(#${id}o)">${inner.join('')}</g>`);
     if (nm === 'trup' && f.mT > .2) { const y = f.ysh + f.B * .02, c = avDk(f.skinC, .62); out.push(`<path d="M${f1(100 - f.nw - 2)},${f1(y)} Q${f1(100 - f.sw * .6)},${f1(y - 1)} ${f1(100 - f.sw + 4)},${f1(y + 4)} M${f1(100 + f.nw + 2)},${f1(y)} Q${f1(100 + f.sw * .6)},${f1(y - 1)} ${f1(100 + f.sw - 4)},${f1(y + 4)}" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`); }
   });
@@ -3685,14 +3686,14 @@ function avatarModal(back) {
 const AV_RM = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const avK = (...a) => a;
 const AV_ANIMS = (() => {
-  const F = {aL: [80, 150], aR: [80, 150], dy: -3, face: 'happy'}, F2 = {aL: [70, 136], aR: [70, 136], dy: -3, face: 'happy'};
+  const F = {aL: [95, 165], aR: [95, 165], dy: -3, face: 'happy'}, F2 = {aL: [88, 152], aR: [88, 152], dy: -3, face: 'happy'};
   const Db = {props: ['db']}, Up = {aL: [6, 165], aR: [6, 165], props: ['db']};
   const B = {props: ['bar']}, C = {props: ['bar'], sq: 1, dy: 13, aL: [2, 0], aR: [2, 0], face: 'strain', sh: 1.6}, C2 = Object.assign({}, C, {dy: 10}), Sh = {props: ['bar'], aL: [30, 100], aR: [30, 100], dy: -3, face: 'meh'};
   const M1 = {aL: [60, 150], props: ['mirror'], lk: -1, hx: -3, ht: -6}, M2 = Object.assign({}, M1, {face: 'wink', props: ['mirror', 'spark']}), M3 = Object.assign({}, M2, {face: 'happy', aR: [40, -60]});
-  const O = {aL: [90, 92], aR: [90, 92]}, Q = {aL: [90, 92], aR: [90, 92], sq: 1, dy: 16};
+  const O = {aL: [40, -45], aR: [40, -45]}, Q = {aL: [40, -45], aR: [40, -45], sq: 1, dy: 16};
   const W1 = {aR: [130, 148], face: 'happy'}, W2 = {aR: [130, 192], face: 'happy'};
-  const R1 = {aR: [80, 150], lk: 1, hx: 3, ht: 6, face: 'happy'}, R2 = Object.assign({}, R1, {aR: [70, 136]});
-  const S1 = {aL: [125, 150], aR: [125, 150], dy: -5, face: 'yawn'}, H = {aL: [40, -60], aR: [40, -60], face: 'wince', dy: 2};
+  const R1 = {aR: [95, 165], lk: 1, hx: 3, ht: 6, face: 'happy'}, R2 = Object.assign({}, R1, {aR: [88, 152]});
+  const S1 = {aL: [115, 128], aR: [115, 128], dy: -5, face: 'yawn'}, H = {aL: [40, -60], aR: [40, -60], face: 'wince', dy: 2};
   return {
     flex: [[0, {}], [.6, F], [1.3, F2], [1.8, F], [2.3, F2], [2.8, F], [3.5, F], [4.1, {}]],
     curls: [[0, Db], [.5, Db], [1.1, Up], [1.7, Db], [2.3, Up], [2.9, Db], [3.5, Up], [4.1, Db], [4.4, {props: ['db'], face: 'happy'}], [5.1, {props: ['db'], face: 'happy'}], [5.4, {}]],
@@ -3703,13 +3704,13 @@ const AV_ANIMS = (() => {
     look: [[0, {}], [.7, {lk: -1, hx: -3, ht: -4}], [1.7, {lk: -1, hx: -3, ht: -4}], [2.3, {lk: 1, hx: 3, ht: 4}], [3.3, {lk: 1, hx: 3, ht: 4}], [3.9, {}]],
     stretch: [[0, {}], [1.0, S1], [2.4, S1], [3.4, {}]],
     flexOne: [[0, {}], [.7, R1], [1.3, R2], [1.8, R1], [2.3, R2], [2.8, R1], [3.4, R1], [4.0, {}]],
-    wake: [[0, {}], [.15, {face: 'startle', dy: -8}], [.5, {face: 'startle'}], [1.8, {face: 'startle'}], [2.3, {face: 'yawn', aL: [125, 150], aR: [125, 150]}], [3.4, {face: 'yawn', aL: [125, 150], aR: [125, 150]}], [4.2, {}]],
+    wake: [[0, {}], [.15, {face: 'startle', dy: -8}], [.5, {face: 'startle'}], [1.8, {face: 'startle'}], [2.3, {face: 'yawn', aL: [115, 128], aR: [115, 128]}], [3.4, {face: 'yawn', aL: [115, 128], aR: [115, 128]}], [4.2, {}]],
     yawn: [[0, {}], [.6, {face: 'yawn', ht: -4}], [2.2, {face: 'yawn', ht: -4}], [2.8, {}]],
     freeze: (() => { const Hg = {aL: [22, -78], aR: [22, -78]}, C1 = Object.assign({}, Hg, {cold: .5, face: 'cold', sh: 1.3, props: ['breath']}), C2 = Object.assign({}, C1, {cold: 1}), I = Object.assign({}, Hg, {cold: 1, face: 'cold', props: ['ice']});
       return [[0, {}], [.6, C1], [1.4, C2], [1.9, C2], [2.2, I], [3.4, I], [3.6, Object.assign({}, I, {props: ['iceCrack']})], [4.1, Object.assign({}, I, {props: ['iceCrack'], sh: 1})], [4.3, {cold: .6, face: 'startle', props: ['shards'], dy: -6}], [4.9, {cold: .2, face: 'happy', sh: 1.4, props: ['shards']}], [5.6, {}]]; })(),
     snowball: [[0, {}], [.2, {props: ['ball'], bt: 0, lk: 1}], [1.1, {props: ['ball'], bt: 1, lk: 1}], [1.2, {props: ['splat'], face: 'startle', dy: -5, ht: -6}], [2.2, {props: ['splat'], face: 'wince', ht: -4}], [2.8, {props: ['splat'], face: 'happy', aR: [130, 148]}], [3.3, {props: ['splat'], face: 'happy', aR: [130, 192]}], [3.8, {props: ['splat'], face: 'happy', aR: [130, 148]}], [4.4, {face: 'happy'}], [4.8, {}]],
     xmasWave: [[0, {}], [.4, Object.assign({}, W1, {props: ['bubble']})], [.8, Object.assign({}, W2, {props: ['bubble']})], [1.2, Object.assign({}, W1, {props: ['bubble']})], [1.6, Object.assign({}, W2, {props: ['bubble']})], [2.0, Object.assign({}, W1, {props: ['bubble']})], [2.4, Object.assign({}, W2, {props: ['bubble']})], [3.6, {props: ['bubble'], face: 'happy'}], [4.0, {}]],
-    fireworks: [[0, {}], [.3, {props: ['fw', 'ny'], ft: 0, aL: [80, 150], aR: [80, 150], face: 'happy'}], [3.2, {props: ['fw', 'ny'], ft: 1, aL: [70, 136], aR: [70, 136], face: 'happy', dy: -4}], [3.8, {props: ['ny'], face: 'happy'}], [4.4, {}]],
+    fireworks: [[0, {}], [.3, {props: ['fw', 'ny'], ft: 0, aL: [115, 128], aR: [115, 128], face: 'happy'}], [3.2, {props: ['fw', 'ny'], ft: 1, aL: [105, 122], aR: [105, 122], face: 'happy', dy: -4}], [3.8, {props: ['ny'], face: 'happy'}], [4.4, {}]],
     backache: [[0, {}], [.7, H], [1.4, Object.assign({}, H, {ht: -5})], [2.1, Object.assign({}, H, {ht: 5})], [2.8, H], [3.4, H], [4.0, {}]]
   };
 })();
@@ -3742,6 +3743,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
+if (localStorage.getItem('__cfg')) window.__avDbg = {play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
