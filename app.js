@@ -107,16 +107,20 @@ let tt;
 /* obavijest s tipkom Poništi (5 s) nakon brisanja */
 function undoToast(msg, fn) { const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span> <button class="tundo">Poništi</button>`; t.className = 'toast on'; clearTimeout(tt); let done = false; t.querySelector('.tundo').onclick = async () => { if (done) return; done = true; t.className = 'toast'; try { await fn(); toast('Vraćeno'); } catch (e) { toast('Vraćanje nije uspjelo'); } }; tt = setTimeout(() => t.className = 'toast', 5000); }
 function toast(msg, pr) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (pr ? ' pr' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = 'toast', pr ? 3500 : 2200); }
+/* pamti položaj (i otvorene <details>) svakog prozora, pa „Natrag” vraća tamo gdje si bio, a ne na vrh */
+const MSTATE = {};
 function modal(title, html, onMount) {
-  const prev = document.querySelector('#mod .sheet'); const keep = prev && prev.getAttribute('aria-label') === title ? prev.scrollTop : 0;
+  const prev = document.querySelector('#mod .sheet'), pt = prev && prev.getAttribute('aria-label');
+  if (prev) MSTATE[pt] = {top: prev.scrollTop, open: [...prev.querySelectorAll('details')].map(d => d.open)};
+  const st = MSTATE[title], keep = st ? st.top : 0;
   $('#mod').innerHTML = `<div class="modal" id="mbg"><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="hd"><h3>${esc(title)}</h3><button class="x" id="mx" aria-label="Zatvori">×</button></div><div id="mb">${html}</div></div></div>`;
   $('#mx').onclick = closeModal;
   $('#mbg').onclick = e => { if (e.target.id === 'mbg') closeModal(); };
   if (onMount) onMount($('#mb'));
   { const bb = [...document.querySelectorAll('#mb button')].find(x => /^Natrag/.test(x.textContent.trim())); if (bb) { const t = document.createElement('button'); t.className = 'x bk'; t.setAttribute('aria-label', bb.textContent.trim()); t.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; t.onclick = () => bb.click(); $('#mx').before(t); } }
-  if (keep) { const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = keep; }
+  if (st) { const sh = document.querySelector('#mod .sheet'); if (sh) { const ds = sh.querySelectorAll('details'); if (st.open.length === ds.length) ds.forEach((d, i) => { if (st.open[i]) d.open = true; }); if (keep) sh.scrollTop = keep; } }
 }
-function closeModal() { $('#mod').innerHTML = ''; }
+function closeModal() { $('#mod').innerHTML = ''; for (const k in MSTATE) delete MSTATE[k]; }
 function confirmBox(title, text, yes, fn, danger) {
   modal(title, `<p>${esc(text)}</p><div class="row" style="margin-top:14px"><button class="btn w ${danger ? 'd' : 'p'}" id="cy">${esc(yes)}</button><button class="btn w" id="cn">Odustani</button></div>`, b => {
     b.querySelector('#cy').onclick = () => { closeModal(); fn(); };
@@ -348,7 +352,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19o';
+const APP_VERSION = '2026-12-19p';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4538,8 +4542,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19o';
+const WN_VER = '2026-12-19p';
 const WHATS_NEW = [
+  ['2026-12-19p', 'Natrag te vraća točno tamo gdje si bio (npr. iz značke na profil), a ne na vrh stranice'],
   ['2026-12-19o', 'Slike za dijeljenje: gumbi su na vrhu Povijesti i treninga, mišići u tri jasne boje (lagano, solidno, maksimalno), istaknuti rekord, značka ili zanimljiva rečenica, a slika tjedna više nije odrezana. Avatar: dodir donosi novu poruku umjesto povećanja i hvali tvoj napredak, i kad si prvi u timu. Što je novo više ne iskače nakon svake sitnice'],
   ['2026-12-19n', 'Prehrana: dodirni stupac u grafu „Zadnjih 7 dana” i vidiš točno koliko je tog dana uneseno, potrošeno treningom i razliku'],
   ['2026-12-19m', 'Pozvani ulaze odmah: i pozivnica u tim više ne čeka odobrenje, a tko otvori aplikaciju s početnog zaslona može upisati pozivni kod iz poruke'],
