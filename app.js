@@ -340,7 +340,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19b';
+const APP_VERSION = '2026-12-19c';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2393,7 +2393,7 @@ function settingsModal() {
   ${mis('st_vac', 'sun', 'Godišnji odmor', vac.length ? 'od ' + fmtDs(vac[0].f) : 'čuva niz dok si na odmoru')}</div>
   <div class="sec">Kardio, kalorije i prehrana</div><div class="sgrp">
   ${mis('st_cardio', 'heart', 'Tjedni cilj kardija i kalorije', (cg ? cg + ' min tjedno' : 'bez cilja') + ' · kalorije ' + (p.kcalOn ? 'uključene' : 'isključene'))}
-  ${mis('st_food', 'list', 'Prehrana', p.foodOn ? 'uključena · upis hrane i barkod' : 'isključena · upis hrane i barkod')}</div>
+  ${mis('st_food', 'list', 'Prehrana', Food.on() ? 'uključena · upis hrane i barkod' : 'isključena · upis hrane i barkod')}</div>
   <div class="sec">Izgled i jezik</div><div class="sgrp">
   ${mis('st_look', 'palette', 'Tema, boja i jezik', ({light: 'Svijetla', dark: 'Tamna', auto: 'Automatska'})[p.theme || 'light'] + ' · ' + (COLN[COLORS.indexOf(p.color)] || 'Tirkizna') + ' · Hrvatski')}</div>
   <div class="sec">Privatnost i podaci</div><div class="sgrp">
@@ -3773,7 +3773,7 @@ async function inviteModal() {
 const MEALS = ['Doručak', 'Ručak', 'Večera', 'Međuobroci'];
 const Food = {
   ok: false, days: {}, mine: [],
-  on: () => !!(prof() || {}).foodOn,
+  on: () => (prof() || {}).foodOn !== false,
   async load(force) {
     if (this.ok && !force) return; if (this.busy) return this.busy;
     this.busy = (async () => { try { const [d, f] = await Promise.all([Store.list('food'), Store.list('foods')]); this.days = {}; d.filter(x => Cloud.isMine('food', x.id, x) && x.profile === S.pid).forEach(x => this.days[x.date] = x); this.mine = f.filter(x => Cloud.isMine('foods', x.id, x) && x.profile === S.pid); this.ok = true; } finally { this.busy = null; } })();
@@ -3792,10 +3792,11 @@ function foodCard() {
   if (!Food.on() || !S.pid) return '';
   const p = prof(), G = p.foodG || {}, t = Food.ok ? Food.sum(Food.day(dstr(new Date())).items) : null;
   const bar = (v, g, c) => g ? `<div style="height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px"><div style="height:100%;width:${Math.min(100, v / g * 100)}%;background:${c}"></div></div>` : '';
-  return `<button class="card" id="fdopen" style="display:block;width:100%;text-align:left"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Prehrana danas</b><span class="btn sm p" style="pointer-events:none">+ Dodaj</span></div>
-  ${t ? `<div class="row" style="gap:14px;margin-top:8px;flex-wrap:nowrap"><div style="flex:1"><span class="sm"><b>${fKc(t.k)}</b>${G.kcal ? ' <span class="mut">/ ' + G.kcal + '</span>' : ''}</span>${bar(t.k, G.kcal, 'var(--acc)')}</div><div style="flex:1"><span class="sm"><b>${fR(t.p)} g</b> proteina${G.prot ? ' <span class="mut">/ ' + G.prot + '</span>' : ''}</span>${bar(t.p, G.prot, '#8b5cf6')}</div></div>` : '<div class="xs mut" style="margin-top:6px">Učitavam…</div>'}</button>`;
+  const hint = !p.foodHint ? `<div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span class="xs mut" style="flex:1">Novo: prati što jedeš i skeniraj barkod. Ne trebaš? Karticu možeš maknuti u Postavkama › Kardio, kalorije i prehrana.</span><button class="btn sm" id="fdhint">U redu</button></div>` : '';
+  return `<div class="card"><button id="fdopen" style="display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Prehrana danas</b><span class="btn sm p" style="pointer-events:none">+ Dodaj</span></div>
+  ${t ? `<div class="row" style="gap:14px;margin-top:8px;flex-wrap:nowrap"><div style="flex:1"><span class="sm"><b>${fKc(t.k)}</b>${G.kcal ? ' <span class="mut">/ ' + G.kcal + '</span>' : ''}</span>${bar(t.k, G.kcal, 'var(--acc)')}</div><div style="flex:1"><span class="sm"><b>${fR(t.p)} g</b> proteina${G.prot ? ' <span class="mut">/ ' + G.prot + '</span>' : ''}</span>${bar(t.p, G.prot, '#8b5cf6')}</div></div>` : '<div class="xs mut" style="margin-top:6px">Učitavam…</div>'}</button>${hint}</div>`;
 }
-function bindFood() { const b = $('#fdopen'); if (b) b.onclick = () => foodModal(dstr(new Date())); if (Food.on() && !Food.ok && !Food.busy) Food.load().then(() => { if (S.tab === 'train' && !$('#mod .sheet')) render(); }, () => {}); }
+function bindFood() { const b = $('#fdopen'); if (b) b.onclick = () => foodModal(dstr(new Date())); const h = $('#fdhint'); if (h) h.onclick = async () => { const p = prof(); p.foodHint = true; await saveProf(p); render(); }; if (Food.on() && !Food.ok && !Food.busy) Food.load().then(() => { if (S.tab === 'train' && !$('#mod .sheet')) render(); }, () => {}); }
 async function foodModal(date) {
   S.foodDate = date = date || S.foodDate || dstr(new Date());
   if (!Food.ok) { modal('Prehrana', '<p class="sm mut">Učitavam…</p>'); try { await Food.load(); } catch (e) { toast('Nije se učitalo, provjeri signal'); return; } }
@@ -3825,17 +3826,19 @@ const fNorm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 function foodAdd(date, meal, q) {
   q = q || '';
   const recent = []; const seen = new Set(); Object.values(Food.days).sort((a, b) => b.date < a.date ? -1 : 1).forEach(d => (d.items || []).slice().reverse().forEach(it => { if (!seen.has(it.n) && recent.length < 8) { seen.add(it.n); recent.push({n: it.n, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, src: 'r'}); } }));
-  const base = FOODS.map(x => ({n: x[0], k: x[1], p: x[2], c: x[3], f: x[4], pn: x[5], pg: x[6], src: 'b'}));
+  const base = FOODS.map(x => ({n: x[0], k: x[1], p: x[2], c: x[3], f: x[4], pn: x[5], pg: x[6], a: x[7] || '', src: 'b'})); let off = null, offQ = '';
   const mine = Food.mine.map(x => ({...x, src: 'm'}));
   const list = () => { const ql = fNorm(q.trim()); if (!ql) return [...recent.map(x => [x, 'Nedavno']), ...mine.slice(-10).reverse().map(x => [x, 'Moje namirnice'])];
-    const words = ql.split(/\s+/); const hit = x => words.every(w => fNorm(x.n + ' ' + (x.brand || '')).includes(w));
-    return [...mine.filter(hit).map(x => [x, 'Moje namirnice']), ...base.filter(hit).map(x => [x, 'Osnovne namirnice'])].slice(0, 40); };
-  const rows = () => { let last = ''; const L = list(); if (!L.length) return `<p class="sm mut">${q ? 'Nema rezultata. Skeniraj barkod ili upiši ručno.' : 'Pretraži namirnicu ili skeniraj barkod.'}</p>`;
-    return L.map(([x, g], i) => { const h = g !== last ? `<div class="sec">${g}</div>` : ''; last = g; return h + `<button class="mi" data-fpick="${i}"><span class="l">${esc(x.n)}${x.brand ? `<span class="exen">${esc(x.brand)}</span>` : ''}</span><span class="r">${fR(x.k)} kcal / 100 g</span></button>`; }).join(''); };
+    const words = ql.split(/\s+/); const hit = x => words.every(w => fNorm(x.n + ' ' + (x.brand || '') + ' ' + (x.a || '')).includes(w));
+    return [...mine.filter(hit).map(x => [x, 'Moje namirnice']), ...base.filter(hit).map(x => [x, 'Namirnice i jela']).slice(0, 40), ...(off && offQ === q ? off.map(x => [x, 'Proizvodi iz trgovina']) : [])]; };
+  const rows = () => { let last = ''; const L = list(); const more = q.trim().length >= 3 && !(off && offQ === q) ? `<button class="btn" id="fdoff" style="width:100%;margin-top:12px">Traži „${esc(q.trim())}” među proizvodima iz trgovina</button>` : (off && offQ === q && !off.length ? '<p class="xs mut">U bazi proizvoda nema rezultata.</p>' : '');
+    if (!L.length) return `<p class="sm mut">${q ? 'Nema rezultata među namirnicama i jelima. Pokušaj drugu riječ, skeniraj barkod ili upiši ručno.' : 'Pretraži namirnicu ili jelo, ili skeniraj barkod.'}</p>` + more;
+    return L.map(([x, g], i) => { const h = g !== last ? `<div class="sec">${g}</div>` : ''; last = g; return h + `<button class="mi" data-fpick="${i}"><span class="l">${esc(x.n)}${x.brand || x.pn ? `<span class="exen">${esc([x.brand, x.pn && x.pg ? x.pn + ' = ' + fR(x.pg) + ' g' : ''].filter(Boolean).join(' · '))}</span>` : ''}</span><span class="r">${fR(x.k)} kcal / 100 g</span></button>`; }).join('') + more; };
   modal('Dodaj: ' + MEALS[meal].toLowerCase(), `<input id="fdq" placeholder="Traži, npr. piletina, riža, jogurt" value="${esc(q)}" autocomplete="off" style="width:100%">
   <div class="row" style="margin:10px 0 4px;flex-wrap:nowrap"><button class="btn p" id="fdscan" style="flex:1">Skeniraj barkod</button><button class="btn" id="fdman" style="flex:1">Ručni upis</button></div>
   <div id="fdres">${rows()}</div>`, b => {
-    const bindRows = () => b.querySelectorAll('[data-fpick]').forEach(x => x.onclick = () => { const it = list()[+x.dataset.fpick][0]; foodAmount({n: it.n, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, code: it.code}, date, meal); });
+    const bindRows = () => { b.querySelectorAll('[data-fpick]').forEach(x => x.onclick = async () => { let it = list()[+x.dataset.fpick][0]; if (it.src === 'o') { const have = Food.mine.find(y => y.code === it.code); it = have || await Food.addMine(Object.fromEntries(Object.entries({n: it.n, brand: it.brand, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, code: it.code}).filter(([, v]) => v != null && v !== ''))); } foodAmount({n: it.n, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, code: it.code}, date, meal); });
+      const ob = b.querySelector('#fdoff'); if (ob) ob.onclick = async () => { ob.disabled = true; ob.textContent = 'Tražim…'; const qq = q; const r = await offSearch(qq.trim()); if (r === null) { toast('Nema veze s bazom proizvoda'); ob.disabled = false; ob.textContent = 'Pokušaj ponovno'; return; } if (q !== qq) return; off = r; offQ = qq; b.querySelector('#fdres').innerHTML = rows(); bindRows(); }; };
     const inp = b.querySelector('#fdq'); inp.oninput = () => { q = inp.value; b.querySelector('#fdres').innerHTML = rows(); bindRows(); };
     bindRows();
     b.querySelector('#fdscan').onclick = () => foodScan(date, meal);
@@ -3892,6 +3895,15 @@ async function bcDetector() {
   if (!window.BarcodeDetectionAPI) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/bcd.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   const A = window.BarcodeDetectionAPI; A.prepareZXingModule({overrides: {locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('vendor/zxing_reader.wasm', location.href).href : pre + p}});
   return new A.BarcodeDetector({formats: F});
+}
+async function offSearch(q) {
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 12000);
+  try {
+    const r = await fetch('https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=25&search_terms=' + encodeURIComponent(q) + '&fields=code,product_name,product_name_hr,brands,nutriments,serving_quantity,serving_size', {signal: ac.signal});
+    if (!r.ok) return null; const j = await r.json();
+    return (j.products || []).map(P => { const N = P.nutriments || {}; let k = N['energy-kcal_100g']; if (k == null && N['energy_100g'] != null) k = N['energy_100g'] / 4.184; const n = (P.product_name_hr || P.product_name || '').trim(); if (!n || k == null || !/^\d{8,14}$/.test(P.code || '')) return null;
+      const o = {n, brand: (P.brands || '').split(',')[0].trim(), k: Math.round(k * 10) / 10, p: N.proteins_100g ?? null, c: N.carbohydrates_100g ?? null, f: N.fat_100g ?? null, code: P.code, src: 'o'}; const sq = num(P.serving_quantity); if (sq > 0 && sq <= 2000) { o.pg = sq; o.pn = P.serving_size ? String(P.serving_size).slice(0, 24) : '1 porcija'; } return o; }).filter(Boolean).slice(0, 20);
+  } catch (e) { return null; } finally { clearTimeout(to); }
 }
 async function offLookup(code) {
   const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 9000);
@@ -3953,11 +3965,11 @@ function foodGoals(back) {
 }
 function foodSetModal() {
   const p = prof(), G = p.foodG || {};
-  modal('Prehrana', `<div class="mi" style="cursor:default"><span class="l">Praćenje prehrane<span class="exen">Kartica na početnoj: upis hrane, barkod, kalorije i proteini</span></span><button class="tgl${p.foodOn ? ' on' : ''}" id="fs_on" aria-pressed="${!!p.foodOn}" aria-label="Praćenje prehrane"></button></div>
-  ${p.foodOn ? `<button class="mi" id="fs_g"><span class="l">Ciljevi<span class="exen">${G.kcal || G.prot ? [G.kcal ? G.kcal + ' kcal' : '', G.prot ? G.prot + ' g proteina' : ''].filter(Boolean).join(' · ') : 'bez cilja'}</span></span><span class="mut">${ico('chev', 16)}</span></button>` : ''}
+  modal('Prehrana', `<div class="mi" style="cursor:default"><span class="l">Praćenje prehrane<span class="exen">Kartica na početnoj: upis hrane, barkod, kalorije i proteini</span></span><button class="tgl${Food.on() ? ' on' : ''}" id="fs_on" aria-pressed="${Food.on()}" aria-label="Praćenje prehrane"></button></div>
+  ${Food.on() ? `<button class="mi" id="fs_g"><span class="l">Ciljevi<span class="exen">${G.kcal || G.prot ? [G.kcal ? G.kcal + ' kcal' : '', G.prot ? G.prot + ' g proteina' : ''].filter(Boolean).join(' · ') : 'bez cilja'}</span></span><span class="mut">${ico('chev', 16)}</span></button>` : ''}
   <p class="xs mut">Prehranu vidiš samo ti, ni partner ni tim. Podaci o proizvodima s barkodom dolaze iz otvorene baze Open Food Facts; tamo se šalje samo broj barkoda.</p>
   <button class="btn" id="fs_bk" style="width:100%;margin-top:8px">Natrag</button>`, b => {
-    b.querySelector('#fs_on').onclick = async () => { p.foodOn = !p.foodOn; await saveProf(p); toast(p.foodOn ? 'Praćenje prehrane uključeno: kartica je na početnoj' : 'Praćenje prehrane isključeno'); render(); foodSetModal(); };
+    b.querySelector('#fs_on').onclick = async () => { p.foodOn = !Food.on(); p.foodHint = true; await saveProf(p); toast(p.foodOn ? 'Praćenje prehrane uključeno: kartica je na početnoj' : 'Praćenje prehrane isključeno'); render(); foodSetModal(); };
     const g = b.querySelector('#fs_g'); if (g) g.onclick = () => foodGoals(false);
     b.querySelector('#fs_bk').onclick = () => settingsModal();
   });
@@ -4157,9 +4169,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19b';
+const WN_VER = '2026-12-19c';
 const WHATS_NEW = [
-  ['2026-12-19b', 'Prehrana (Postavke › Kardio, kalorije i prehrana, isključeno po zadanom): upis hrane po obrocima, 129 osnovnih namirnica, Moje namirnice, skeniranje barkoda (baza Open Food Facts), kalorije, proteini, UH i masti, ciljevi i tjedni prosjek. Vidiš je samo ti'],
+  ['2026-12-19c', 'Prehrana na početnoj: upis hrane po obrocima, 250 namirnica i jela (sendviči, burgeri, ćevapi, pizza, sarma, gulaš, rižoto…), pretraga proizvoda iz trgovina, Moje namirnice, skeniranje barkoda (baza Open Food Facts), kalorije, proteini, UH i masti, ciljevi i tjedni prosjek. Vidiš je samo ti; karticu možeš maknuti u Postavkama'],
   ['2026-12-19a', 'Pozovi prijatelja (izbornik profila): pošalji poveznicu na Spotter, a prijatelj koji dođe preko nje odmah ulazi bez čekanja na odobrenje. Dovedeni prijatelji broje se za značku Regruter'],
   ['2026-12-18zd', 'Upis odrađenog treninga: tipka „Sve odrađeno” označi sve serije prema planu, pa ispraviš samo ono što je bilo drugačije'],
   ['2026-12-18zc', '9 novih vježbi s fitness treninga (obrnuti stol, obrnuti trbušnjak, Pallof s gumom, nošenje kofera, iskorak u hodu s girjama, izdržaj s girjom u klečanju, most i školjkica s gumom, zamah rukama s podizanjem na prste)'],
