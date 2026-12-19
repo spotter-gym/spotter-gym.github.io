@@ -381,6 +381,31 @@ html,button,a,input,select,label{touch-action:manipulation}
 .glq{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--card2);border:1px solid var(--line);color:var(--mut);font-size:11px;font-weight:900;vertical-align:middle;margin-left:4px;cursor:pointer;position:relative;letter-spacing:0}.glq::after{content:'';position:absolute;inset:-12px}
 .avm.avfade{animation:avfade .35s ease}@keyframes avfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .shc{background:var(--accs)}.shh{display:flex;gap:12px;align-items:center}.shi{font-size:28px;line-height:1;width:44px;height:44px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;flex:none}
+.chv{background:linear-gradient(120deg,var(--card) 45%,var(--accs));padding:16px}
+.chx{display:flex;gap:8px;align-items:center}.chxl{flex:1;min-width:0}.chv b{font-size:22px;margin:4px 0 4px}.chv .chxl p{margin:0;font-size:14px}
+.chdk{flex:none;overflow:visible}.chdk .c3{animation:chsw 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 80%}.chdk .chsp{animation:chsp 2s ease-in-out infinite}
+@keyframes chsw{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-5deg)}86%{transform:rotate(4deg)}93%{transform:rotate(-2deg)}}@keyframes chsp{50%{opacity:.35}}
+.chhol{font-size:56px;line-height:1;flex:none;width:110px;text-align:center}
+.chpl{display:flex;gap:6px;margin-top:10px}.chc .chs.fl{color:#e06a00;border-color:rgba(255,140,0,.45);background:rgba(255,160,40,.12)}
+.chex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chex span{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}.chex span b{display:inline;font:inherit;font-weight:800;margin:0;color:var(--acct)}
+.chv .chb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:16px;border-radius:999px}
+.chv.done{background:linear-gradient(120deg,var(--card) 45%,rgba(60,190,110,.16))}
+@media (prefers-reduced-motion:reduce){.chdk .c3,.chdk .chsp{animation:none}}
+#avcard.avaway{animation:avaway .18s ease-in forwards}@keyframes avaway{to{opacity:0;transform:translateY(-24px) scale(.9)}}
+.avov{position:fixed;inset:0;z-index:300;background:rgba(10,12,16,.74);display:flex;align-items:center;justify-content:center;animation:avovin .2s ease-out;overflow:hidden}
+.avov.out{animation:avovout .22s ease-in forwards}@keyframes avovin{from{opacity:0}}@keyframes avovout{to{opacity:0}}
+.avst{position:relative;width:300px;height:420px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:20px}
+.avfig{position:relative;z-index:1}.avfig .avb{background:none;border:0;padding:0;pointer-events:none}.avfig .avin{animation:avin .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes avin{from{transform:translateY(120%)}}
+.avtx{color:#fff;text-align:center;margin-top:12px;opacity:0;animation:avtx .3s ease-out .35s forwards}.avtx b{display:block;font:900 30px/1.1 Nunito,system-ui,sans-serif}.avtx span{font-size:16px;opacity:.85}.avtx.big b{font-size:36px}@keyframes avtx{to{opacity:1}}
+.chfly{position:absolute;top:40px;left:50%;transform:translateX(-50%) scale(1.4);z-index:2;animation:chfly 1.2s ease-in-out .15s both}
+@keyframes chfly{0%{transform:translateX(-50%) scale(1.4)}15%{transform:translateX(-60%) scale(1.4) rotate(-6deg)}30%{transform:translateX(-40%) scale(1.4) rotate(6deg)}45%{transform:translateX(-58%) scale(1.4) rotate(-4deg)}60%{transform:translateX(-45%) scale(1.4)}100%{transform:translateX(-50%) translateY(-20px) scale(1.6) rotate(360deg)}}
+.chres{position:absolute;top:30px;left:50%;transform:translateX(-50%) scale(1.8) rotateY(90deg);z-index:3;opacity:0}
+.avov.flip .chfly{opacity:0;transition:opacity .1s}.avov.flip .chres{opacity:1;animation:chflip .45s cubic-bezier(.2,1.3,.4,1) forwards}@keyframes chflip{from{transform:translateX(-50%) scale(1.4) rotateY(90deg)}to{transform:translateX(-50%) scale(1.8) rotateY(0)}}
+.avov .avtx{animation-delay:.2s}.avst:has(.chres) .avtx{animation-delay:1.35s}
+.avcf{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none}.avcf i{position:absolute;top:-20px;width:9px;height:14px;border-radius:3px;animation:avcf 2.4s cubic-bezier(.3,.6,.5,1) forwards;transform:rotate(var(--r))}.avcf.avsn i{background:#fff;border-radius:50%;opacity:.9}
+@keyframes avcf{to{transform:translateY(105vh) rotate(calc(var(--r) + 540deg))}}
+.avov.rm *{animation-duration:.01s!important;animation-delay:0s!important}.avov.rm .avcf{display:none}
+
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
