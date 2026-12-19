@@ -348,7 +348,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19k';
+const APP_VERSION = '2026-12-19l';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4463,8 +4463,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19k';
+const WN_VER = '2026-12-19l';
 const WHATS_NEW = [
+  ['2026-12-19l', '20 novih vježbi sa slikama: olimpijska dizanja (trzaj, nabačaj, power i iz visa, s blokova, vučenja, izbačaj u iskoraku, push press, čučanj iznad glave, snatch balance, prednji čučanj) i iskoraci (u hodu s bučicama i šipkom, sa šipkom, bez utega)'],
   ['2026-12-19k', 'Rječnik pojmova (Profil › Pomoć i vodič): serija, drop set, RPE, deload, split, AMRAP, EMOM i još 30 pojmova običnim jezikom, s tražilicom. Uz neke pojmove u aplikaciji je „?” za brzo objašnjenje'],
   ['2026-12-19j', 'Pristupačnost: veličina teksta (Postavke › Izgled: Normalno, Veće, Najveće), veće tipke, bolji kontrast teksta u boji, a nakon brisanja serije, treninga, plana, hrane ili mjerenja 5 sekundi možeš stisnuti Poništi'],
   ['2026-12-19j', 'Avatar: kosa više ne viri ispod kape, ljepši pokreti ruku (čučanj s rukama ispred, istezanje i navijanje)'],
