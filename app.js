@@ -218,7 +218,7 @@ const Usage = {
 };
 setInterval(() => Usage.flush(), 5 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Usage.flush(); });
-function setTab(t) { Usage.hit('tab_' + t); S.tab = t; ls.set('tl_tab', t); render(); window.scrollTo(0, 0); }
+function setTab(t) { Usage.hit('tab_' + t); S.tab = t; S.foodEdit = false; ls.set('tl_tab', t); render(); window.scrollTo(0, 0); }
 document.querySelectorAll('#nav button[data-t]').forEach(b => b.onclick = () => setTab(b.dataset.t));
 document.getElementById('navplus').onclick = () => plusMenu();
 const gearBtn = k => k ? `<button class="tgear" id="tgear" data-g="${k}" aria-label="Postavke ove kartice">${ico('gear', 20)}</button>` : '';
@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19r';
+const APP_VERSION = '2026-12-19s';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4118,21 +4118,27 @@ async function renderFood() {
   const mx = Math.max(t.k, tr, G.kcal || 0, 1);
   const hb = (l, v, c, sub) => `<div style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><span class="sm" style="flex:1">${l}</span><b class="sm">${fKc(v)}</b></div><div style="height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px"><div style="height:100%;width:${v / mx * 100}%;background:${c};border-radius:6px"></div></div>${sub ? `<div class="xs mut" style="margin-top:3px">${sub}</div>` : ''}</div>`;
   const meals = MEALS.map((m, mi) => { const its = doc.items.map((it, i) => [it, i]).filter(([it]) => (it.m || 0) === mi); const s = Food.sum(its.map(x => x[0]));
-    return `<div class="sec" style="display:flex;align-items:center"><span style="flex:1">${m}${its.length ? ' · ' + fKc(s.k) : ''}</span><button class="btn sm" data-fadd="${mi}">+ Dodaj</button></div>
-    ${its.length ? `<div class="sgrp">${its.map(([it, i]) => `<button class="mi" data-fit="${i}"><span class="l">${esc(it.n)}<span class="exen">${it.q ? '' : (it.u ? fx1(it.g) + (it.r ? ' porc.' : ' kom') : fR(it.g) + ' g') + ' · '}${fR(Food.tot(it).p)} g proteina</span></span><span class="r">${fR(Food.tot(it).k)} kcal</span></button>`).join('')}</div>` : ''}`; }).join('');
+    const ed = S.foodEdit;
+    return `<div class="sec" style="display:flex;align-items:center"><span style="flex:1">${m}${its.length ? ' · ' + fKc(s.k) : ''}</span>${ed ? (its.length ? `<button class="btn sm" data-fclr="${mi}" style="color:var(--fail)">Ukloni sve</button>` : '') : `<button class="btn sm" data-fadd="${mi}">+ Dodaj</button>`}</div>
+    ${its.length ? `<div class="sgrp">${its.map(([it, i]) => `${ed ? `<div class="mi fded"><button class="fdx" data-fdx="${i}" aria-label="Ukloni ${esc(it.n)}">−</button>` : `<button class="mi" data-fit="${i}">`}<span class="l">${esc(it.n)}<span class="exen">${it.q ? '' : (it.u ? fx1(it.g) + (it.r ? ' porc.' : ' kom') : fR(it.g) + ' g') + ' · '}${fR(Food.tot(it).p)} g proteina</span></span><span class="r">${fR(Food.tot(it).k)} kcal</span>${ed ? '</div>' : '</button>'}`).join('')}</div>` : ''}`; }).join('');
   $('#app').innerHTML = topBar('Prehrana', 'food') + `<div class="wrap"><div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><button class="btn sm" id="fdprev" aria-label="Dan prije">‹</button><b style="flex:1;text-align:center">${lbl}</b><button class="btn sm" id="fdnext" aria-label="Dan poslije"${date >= today ? ' disabled' : ''}>›</button></div>
   <div class="card">${hb('Uneseno', t.k, FD_IN, G.kcal ? 'cilj ' + G.kcal + ' kcal' : '')}${hb('Potrošeno treningom', tr, FD_TR, kg ? (tr ? 'okvirno, iz trajanja i težine treninga' : 'nema treninga ovaj dan') : 'za procjenu upiši tjelesnu težinu (Tijelo › vaga)')}
   <div class="row" style="gap:12px;margin-top:14px;flex-wrap:nowrap">${[['Proteini', t.p, G.prot, '#8b5cf6'], ['Ugljikohidrati', t.c, 0, '#e0a21e'], ['Masti', t.f, 0, '#ef6a4b']].map(([l, v, g, c]) => `<div style="flex:1;min-width:0"><div class="xs mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l}</div><b>${fR(v)} g</b>${g ? '<span class="xs mut"> / ' + g + '</span>' + bar(v, g, c) : ''}</div>`).join('')}</div></div>
   ${!doc.items.length && Food.day(dstr(new Date(pdate(date).getTime() - 864e5))).items.length ? `<button class="btn w" id="fdcopy" style="margin-top:12px">↻ Kopiraj cijeli jučerašnji dan (${fKc(Food.sum(Food.day(dstr(new Date(pdate(date).getTime() - 864e5))).items).k)})</button>` : ''}
+  ${doc.items.length ? `<div class="row" style="flex-wrap:nowrap;margin:14px 0 -4px"><b style="flex:1">Obroci</b><button class="btn sm${S.foodEdit ? ' p' : ''}" id="fdedit">${S.foodEdit ? 'Gotovo' : 'Uredi'}</button></div>` : ''}
   ${meals}
   <div style="margin-top:16px">${foodWeekSvg(date)}</div>
   <button class="btn" id="fdgoal" style="width:100%;margin-top:4px">Ciljevi prehrane</button>
   <p class="xs mut" style="margin:10px 0 0">Vrijednosti su okvirne. Prehranu vidiš samo ti, ni partner ni tim.</p></div>`;
   bindTop();
-  $('#fdprev').onclick = () => { const x = pdate(date); x.setDate(x.getDate() - 1); S.foodDate = dstr(x); render(); };
-  $('#fdnext').onclick = () => { const x = pdate(date); x.setDate(x.getDate() + 1); if (dstr(x) <= today) { S.foodDate = dstr(x); render(); } };
+  $('#fdprev').onclick = () => { const x = pdate(date); x.setDate(x.getDate() - 1); S.foodDate = dstr(x); S.foodEdit = false; render(); };
+  $('#fdnext').onclick = () => { const x = pdate(date); x.setDate(x.getDate() + 1); if (dstr(x) <= today) { S.foodDate = dstr(x); S.foodEdit = false; render(); } };
   document.querySelectorAll('[data-fadd]').forEach(x => x.onclick = () => foodAdd(date, +x.dataset.fadd));
   document.querySelectorAll('[data-fit]').forEach(x => x.onclick = () => { const i = +x.dataset.fit; foodAmount(doc.items[i], date, doc.items[i].m || 0, i); });
+  const fe = $('#fdedit'); if (fe) fe.onclick = () => { S.foodEdit = !S.foodEdit; render(); };
+  const fdRm = async (keep, msg) => { const old = Food.day(date).items.slice(); await Food.save({...Food.day(date), items: old.filter(keep)}); if (!Food.day(date).items.length) S.foodEdit = false; render(); undoToast(msg, async () => { await Food.save({...Food.day(date), items: old}); render(); }); };
+  document.querySelectorAll('[data-fdx]').forEach(x => x.onclick = () => { const i = +x.dataset.fdx, it = doc.items[i]; fdRm((_, k) => k !== i, 'Uklonjeno: ' + it.n); });
+  document.querySelectorAll('[data-fclr]').forEach(x => x.onclick = () => { const mi = +x.dataset.fclr; fdRm(it => (it.m || 0) !== mi, 'Uklonjeno: ' + MEALS[mi].toLowerCase()); });
   $('#fdgoal').onclick = () => foodGoals(true);
   const cp = $('#fdcopy'); if (cp) cp.onclick = async () => { const y = Food.day(dstr(new Date(pdate(date).getTime() - 864e5))).items; await Food.save({...doc, items: y.map(it => ({...it, t: Date.now()}))}); Usage.hit('food_repeat'); toast('Kopiran jučerašnji dan'); render(); };
 }
@@ -4623,8 +4629,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19r';
+const WN_VER = '2026-12-19s';
 const WHATS_NEW = [
+  ['2026-12-19s', 'Prehrana: tipka Uredi uz obroke, pa hranu brišeš jednim dodirom na crveni minus ili cijeli obrok odjednom (uz Poništi)'],
   ['2026-12-19r', 'Značke se usklade kad obrišeš trening ili mjerenje: ako više nisu zaslužene, vraćaju se (niz, pobjede u timu i dovedeni prijatelji ostaju)'],
   ['2026-12-19p', 'Natrag te vraća točno tamo gdje si bio (npr. iz značke na profil), a ne na vrh stranice'],
   ['2026-12-19o', 'Slike za dijeljenje: gumbi su na vrhu Povijesti i treninga, mišići u tri jasne boje (lagano, solidno, maksimalno), istaknuti rekord, značka ili zanimljiva rečenica, a slika tjedna više nije odrezana. Avatar: dodir donosi novu poruku umjesto povećanja i hvali tvoj napredak, i kad si prvi u timu. Što je novo više ne iskače nakon svake sitnice'],
