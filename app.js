@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19s';
+const APP_VERSION = '2026-12-19t';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4090,7 +4090,7 @@ function foodCard() {
 }
 const FD_IN = '#3d6fe0', FD_TR = '#f59e0b';
 function trainKcal(date, kg) { kg = kg || myKg(); if (!kg) return 0; return myW().filter(w => wDate(w) === date).reduce((a, w) => a + wKcal(w, kg), 0); }
-const mealNow = () => { const h = new Date().getHours(); return h < 11 ? 0 : h < 16 ? 1 : h < 21 ? 2 : 3; };
+const mealNow = () => { const h = new Date().getHours(); if (h < 11) return 0; if (h < 16) return 1; if (h < 21) return 2; let has = true; try { has = Food.ok && Food.day(dstr(new Date())).items.some(it => (it.m || 0) === 2); } catch (e) {} return has ? 3 : 2; };
 function bindFood() {
   const b = $('#fdopen'); if (b) b.onclick = () => foodModal(dstr(new Date()));
   const q = $('#fdq1'); if (q) q.onclick = async () => { if (!Food.ok) { try { await Food.load(); } catch (e) { toast('Nije se učitalo, provjeri signal'); return; } } foodAdd(dstr(new Date()), mealNow()); };
@@ -4156,7 +4156,7 @@ function foodAdd(date, meal, q) {
     if (!L.length) return `<p class="sm mut">${q ? 'Nema toga među namirnicama i jelima. Pokušaj drugu riječ ili tipkom „Ručni upis” gore dodaj „' + esc(q.trim()) + '” kao svoje jelo; drugi put će biti u Mojim namirnicama.' : 'Pretraži namirnicu ili jelo, ili skeniraj barkod.'}</p>` + more;
     return L.map(([x, g], i) => { const h = g !== last ? `<div class="sec">${g}</div>` : ''; last = g; return h + `<button class="mi" data-fpick="${i}"><span class="l">${esc(x.n)}${x.brand || x.pn ? `<span class="exen">${esc([x.brand, x.pn && x.pg ? x.pn + ' = ' + fR(x.pg) + ' g' : ''].filter(Boolean).join(' · '))}</span>` : ''}</span><span class="r">${fR(x.k)} kcal / ${x.u ? 'kom' : '100 g'}</span></button>`; }).join('') + more; };
   const yd = (() => { const x = pdate(date); x.setDate(x.getDate() - 1); return Food.day(dstr(x)).items.filter(it => (it.m || 0) === meal); })();
-  modal('Dodaj: ' + MEALS[meal].toLowerCase(), `<input id="fdq" placeholder="Traži, npr. piletina, riža, jogurt" value="${esc(q)}" autocomplete="off" style="width:100%">
+  modal('Dodaj hranu', `<div class="seg fdml" role="tablist" aria-label="Obrok">${MEALS.map((m, i) => `<button data-fml="${i}" role="tab" aria-selected="${i === meal}" class="${i === meal ? 'on' : ''}">${m}</button>`).join('')}</div><input id="fdq" placeholder="Traži, npr. piletina, riža, jogurt" value="${esc(q)}" autocomplete="off" style="width:100%">
   <div class="row" style="margin:10px 0 4px;flex-wrap:nowrap"><button class="btn p" id="fdscan" style="flex:1">Skeniraj barkod</button><button class="btn" id="fdman" style="flex:1">Ručni upis</button></div>
   <div class="row" style="margin:6px 0 4px;gap:6px">${yd.length ? `<button class="btn sm" id="fdyd">↻ Kao jučer (${fR(Food.sum(yd).k)} kcal)</button>` : ''}<button class="btn sm" id="fdqk">Brzi unos</button><button class="btn sm" id="fdrc">+ Moje jelo</button></div>
   <div id="fdres">${rows()}</div>`, b => {
@@ -4164,6 +4164,7 @@ function foodAdd(date, meal, q) {
       const ob = b.querySelector('#fdoff'); if (ob) ob.onclick = async () => { ob.disabled = true; ob.textContent = 'Tražim…'; const qq = q; const r = await offSearch(qq.trim()); if (r === null) { toast('Nema veze s bazom proizvoda'); ob.disabled = false; ob.textContent = 'Pokušaj ponovno'; return; } if (q !== qq) return; off = r; offQ = qq; b.querySelector('#fdres').innerHTML = rows(); bindRows(); }; };
     const inp = b.querySelector('#fdq'); inp.oninput = () => { q = inp.value; b.querySelector('#fdres').innerHTML = rows(); bindRows(); };
     bindRows();
+    b.querySelectorAll('[data-fml]').forEach(x => x.onclick = () => { if (+x.dataset.fml !== meal) foodAdd(date, +x.dataset.fml, (b.querySelector('#fdq') || {}).value || ''); });
     b.querySelector('#fdscan').onclick = () => foodScan(date, meal);
     b.querySelector('#fdman').onclick = () => foodManual(date, meal, '', q);
     const y = b.querySelector('#fdyd'); if (y) y.onclick = async () => { const doc = Food.day(date); await Food.save({...doc, items: [...doc.items, ...yd.map(it => ({...it, m: meal, t: Date.now()}))]}); Usage.hit('food_repeat'); toast('Dodano kao jučer: ' + fKc(Food.sum(yd).k)); foodModal(date); };
@@ -4629,8 +4630,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19s';
+const WN_VER = '2026-12-19t';
 const WHATS_NEW = [
+  ['2026-12-19t', 'Prehrana: u prozoru Dodaj hranu biraš obrok (doručak, ručak, večera, međuobroci); kasno navečer predlaže večeru ako još nije upisana'],
   ['2026-12-19s', 'Prehrana: tipka Uredi uz obroke, pa hranu brišeš jednim dodirom na crveni minus ili cijeli obrok odjednom (uz Poništi)'],
   ['2026-12-19r', 'Značke se usklade kad obrišeš trening ili mjerenje: ako više nisu zaslužene, vraćaju se (niz, pobjede u timu i dovedeni prijatelji ostaju)'],
   ['2026-12-19p', 'Natrag te vraća točno tamo gdje si bio (npr. iz značke na profil), a ne na vrh stranice'],
