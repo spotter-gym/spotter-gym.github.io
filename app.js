@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-19w';
+const APP_VERSION = '2026-12-19x';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2182,8 +2182,8 @@ function chCardOld() {
 }
 /* privremeno: nova kartica izazova i animacije samo za testere (Manuel), dok ne potvrdi */
 const BETA_UIDS = ['910fe0cf-6abf-432e-8308-c2585e813054'];
-const chBeta = () => !!((Cloud.user && BETA_UIDS.includes(Cloud.user.id)) || ls.get('tl_beta', false));
-function chCard() { if (!chBeta()) return chCardOld(); const h = chCardNew(); return h ? h.replace(/<\/div>$/, '<button class="btn sm" id="chreset" style="margin-top:10px">↺ Poništi izazov (samo za test)</button></div>') : h; }
+const chBeta = () => true; /* 19. 12. 23:38 Manuel: nova kartica i animacije svima */
+function chCard() { return chCardNew(); }
 function chCardNew() {
   if (!chOn() || !isChDay()) return '';
   const p = prof(); const today = dstr(new Date()); const dow = new Date().getDay(); const st = chStatus(new Date()); const vac = onVac(new Date());
@@ -4668,8 +4668,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-19w';
+const WN_VER = '2026-12-19x';
 const WHATS_NEW = [
+  ['2026-12-19x', 'Nova kartica dnevnog izazova: otkrij izazov i karte se promiješaju pa se okrene tvoja; na kraju treninga kratko slavlje s konfetima (dodir preskače)'],
   ['2026-12-19w', 'Povuci ulijevo za brisanje i u Povijesti (treninzi i kardio) te u popisu mjerenja na vagi; dodir na mjerenje ga uređuje'],
   ['2026-12-19v', 'Nova Prehrana: luk s preostalim kalorijama (crveni dio su kalorije od treninga), obroci kao kartice s velikim +, povuci stavku ulijevo za brisanje, + uz Nedavno i Favorite dodaje jednim dodirom kao prošli put; u Ciljevima okvirni preporučeni unos za tvoj cilj'],
   ['2026-12-19u', 'Zajednička baza proizvoda: što netko skenira ili upiše s barkodom, svi ostali odmah pronađu skeniranjem i u tražilici (bez podataka tko je što upisao). Pravila privatnosti dopunjena'],
