@@ -409,11 +409,12 @@ async function usageModal() {
   const t = {}; data.forEach(r => t[r.event] = (t[r.event] || 0) + r.n); const ks = Object.keys(t).sort((a, b) => t[b] - t[a]); const mx = Math.max(1, ...Object.values(t));
   modal('Statistika korištenja', `<p class="sm mut" style="margin-top:0">Zadnjih 30 dana, svi korisnici zajedno. Broji se samo koliko je puta funkcija korištena, bez imena i sadržaja treninga.</p>${ks.map(k => `<div class="mrow"><span class="n" style="width:150px">${esc(USAGE_N[k] || k)}</span><span class="bar"><i style="width:${t[k] / mx * 100}%"></i></span><span class="v">${t[k]}</span></div>`).join('') || '<p class="mut">Još nema podataka. Šalju se svakih nekoliko minuta.</p>'}`);
 }
+function seenTxt(t) { if (!t) return 'nema podatka'; const d = new Date(t), m = (Date.now() - d) / 60000; if (m < 15) return 'sada'; if (m < 60) return 'prije ' + Math.round(m) + ' min'; const day = Math.round((pdate(dstr(new Date())) - pdate(dstr(d))) / 864e5), hm = d.toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'}); return day === 0 ? 'danas u ' + hm : day === 1 ? 'jučer u ' + hm : day < 7 ? 'prije ' + day + ' dana' : d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + '.'; }
 async function usersModal() {
   const {data, error} = await Cloud.sb.from('members').select('*').order('created_at', {ascending: false});
   if (error) { toast('Ne mogu učitati korisnike'); return; }
   const SN = {pending: 'Čeka', approved: 'Odobren', rejected: 'Odbijen'};
-  const row = m => `<div class="card"><div class="row"><b style="flex:1">${esc(m.name || m.email || '')}</b><span class="xs mut">${SN[m.status]}</span></div><p class="xs mut" style="margin:4px 0 8px">${esc(m.email || '')} · ${fbDate(m.created_at)}</p>
+  const row = m => `<div class="card"><div class="row"><b style="flex:1">${esc(m.name || m.email || '')}</b><span class="xs mut">${SN[m.status]}</span></div><p class="xs mut" style="margin:4px 0 8px">${esc(m.email || '')} · prijava ${fbDate(m.created_at)}<br>zadnji put u aplikaciji: <b>${seenTxt(m.last_seen)}</b></p>
     ${m.uid === Cloud.user.id ? '' : `<div class="row">${m.status !== 'approved' ? `<button class="btn sm p" data-mok="${m.uid}" style="flex:1">Odobri</button>` : ''}${m.status !== 'rejected' ? `<button class="btn sm" data-mno="${m.uid}" style="flex:1">${m.status === 'approved' ? 'Ukini pristup' : 'Odbij'}</button>` : ''}</div>`}</div>`;
   const pend = data.filter(m => m.status === 'pending'), rest = data.filter(m => m.status !== 'pending');
   modal('Korisnici', `<button class="btn sm w" id="ustat" style="margin-bottom:10px">Statistika korištenja (30 dana)</button>${pend.length ? '<b class="sm">Čekaju odobrenje</b>' + pend.map(row).join('') : '<p class="mut">Nitko ne čeka odobrenje.</p>'}<details style="margin-top:8px"><summary class="sm mut">Svi korisnici (${rest.length})</summary>${rest.map(row).join('')}</details>`, b => {
@@ -4537,6 +4538,7 @@ async function boot() {
   await Outbox.flush();
   try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; } await load(); }
   catch (e) { if (snap) return loadSnap(snap); $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
+  const touch = () => { if (Date.now() - (ls.get('tl_seen_t', 0) || 0) > 10 * 60000 && navigator.onLine) { ls.set('tl_seen_t', Date.now()); Cloud.sb.rpc('touch_seen').then(() => {}, () => {}); } }; touch(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch(); });
   Cloud.sb.rpc('invite_count').then(({data}) => { if (typeof data === 'number') { S.invN = data; ls.set('tl_invN', data); } }, () => {});
   if (S.invBy) setTimeout(() => toast('Dobrodošao u Spotter! Pozvao te ' + S.invBy), 800);
   Cloud.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
