@@ -2054,6 +2054,8 @@ async function periodCard(kind, back) {
 }
 /* ---------- avatar na cijelom zaslonu: otkrivanje izazova i kraj treninga ---------- */
 const CH_IC = {legs: '🦵', core: '🧘', upper: '💪', mix: '⚡'};
+const CH_EMO = {legs: {A: '🦵', B: '🦩', C: '🧱'}, core: {A: '🪲', B: '🐕', C: '🚴'}, upper: {A: '🧗', B: '⭐', C: '🥊'}};
+const chEmo = (th, v) => (CH_EMO[th] || {})[v] || CH_IC[th] || '⚡';
 function chDeck(kind, txt, sub) {
   const card = (x, y, r, cls, inner) => `<g transform="translate(${x} ${y}) rotate(${r} 34 46)" class="${cls}"><rect x="0" y="0" width="68" height="92" rx="12" fill="var(--acc)"/><rect x="0" y="0" width="68" height="92" rx="12" fill="url(#chg)"/><rect x="5" y="5" width="58" height="82" rx="9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>${inner || ''}</g>`;
   const big = (t, sz) => `<text x="34" y="${sz > 30 ? 60 : 56}" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${sz}" fill="#fff">${t}</text>`;
@@ -2062,7 +2064,7 @@ function chDeck(kind, txt, sub) {
   let body;
   if (kind === 'q') body = card(14, 14, -14, 'c1') + card(30, 8, -4, 'c2') + card(46, 4, 8, 'c3', big('?', 44)) + spark;
   else if (kind === 'done') body = `<g transform="translate(30 6)"><rect width="68" height="92" rx="12" fill="var(--ok)"/><path d="M18 47 l11 11 l22 -24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` + spark;
-  else body = `<g transform="translate(30 6)" class="c3">${card(0, 0, 0, '', big(esc(txt), txt.length > 1 ? 26 : 40) + (sub ? `<text x="34" y="80" text-anchor="middle" font-size="16">${sub}</text>` : ''))}</g>` + spark;
+  else body = `<g transform="translate(30 6)" class="c3">${card(0, 0, 0, '', `<text x="34" y="60" text-anchor="middle" font-size="40">${txt}</text>`)}</g>` + spark;
   return `<svg class="chdk" viewBox="0 0 128 104" width="128" height="104" aria-hidden="true">${defs}${body}</svg>`;
 }
 function avStage(build) {
@@ -2079,7 +2081,7 @@ function avStageFig(ov, size) {
 }
 function chReveal(letter, theme) {
   return avStage((ov, end) => {
-    ov.innerHTML = `<div class="avst"><div class="avfig"></div><div class="chfly">${chDeck('q')}</div><div class="chres">${chDeck('l', letter, CH_IC[theme] || '')}</div><div class="avtx"><b>Trening ${esc(letter)}</b><span>${esc(((CH_FOCUS.find(f => f[0] === theme) || CH_FOCUS[0])[1]))}</span></div></div>`;
+    ov.innerHTML = `<div class="avst"><div class="avfig"></div><div class="chfly">${chDeck('q')}</div><div class="chres">${chDeck('l', chEmo(theme, letter))}</div><div class="avtx"><b>${esc(((CH_FOCUS.find(f => f[0] === theme) || CH_FOCUS[0])[1]))}</b><span>Tvoj današnji izazov</span></div></div>`;
     const el = avStageFig(ov, 150); if (el) setTimeout(() => AvAnim.play(el, 'shuffle'), 150);
     setTimeout(() => ov.classList.add('flip'), AV_RM() ? 100 : 1250);
     setTimeout(end, AV_RM() ? 1300 : 2500);
@@ -2166,7 +2168,7 @@ function chCard() {
     return `<div class="chc chv">${head(hol ? 'Sretan praznik!' : 'Što te čeka danas?', meta, hol || vac ? `<div class="chhol" aria-hidden="true">${hol ? '🎁' : '☀️'}</div>` : chDeck('q'))}${sk}<button class="btn chb" id="chgo">Otkrij izazov <span aria-hidden="true">→</span></button></div>`;
   }
   const items = chItems(dow, drawn);
-  return `<div class="chc chv">${head('Trening ' + esc(drawn) + ' · ' + esc(thN), chCfg().min + ' min · ' + chRounds() + (chRounds() === 1 ? ' krug' : ' kruga'), chDeck('l', drawn, CH_IC[th] || ''))}<div class="chex">${items.map(i => `<span>${esc(exName(i.ex))} <b>${i.rmin === i.rmax ? i.rmin : i.rmin + '–' + i.rmax}${isTime(i.ex) ? ' s' : ''}</b></span>`).join('')}</div>${sk}<button class="btn chb" id="chstart">Započni izazov <span aria-hidden="true">→</span></button></div>`;
+  return `<div class="chc chv">${head('Izazov: ' + esc(thN), chCfg().min + ' min · ' + chRounds() + (chRounds() === 1 ? ' krug' : ' kruga'), chDeck('l', chEmo(th, drawn)))}<div class="chex">${items.map(i => `<span>${esc(exName(i.ex))} <b>${i.rmin === i.rmax ? i.rmin : i.rmin + '–' + i.rmax}${isTime(i.ex) ? ' s' : ''}</b></span>`).join('')}</div>${sk}<button class="btn chb" id="chstart">Započni izazov <span aria-hidden="true">→</span></button></div>`;
 }
 function chStart() {
   const p = prof(); const dow = new Date().getDay(); if (!p.ch || p.ch.d !== dstr(new Date())) return;
@@ -2176,7 +2178,7 @@ function bindCh() {
   const g = $('#chgo'); if (g) g.onclick = async () => {
     const p = prof(); const v = chDraw(); if (!v) return; const dow = new Date().getDay();
     p.ch = {d: dstr(new Date()), v}; await saveProf(p); render(); await chReveal(v, chTheme(dow));
-    modal('Tvoj izazov: trening ' + v, `<p class="sm mut" style="margin-top:0">${chRounds()} ${chRounds() === 1 ? 'krug' : 'kruga'}: sve 4 vježbe jedna za drugom, pa 40 s odmora. Sve serije 2–3 ponavljanja prije otkaza.</p>${chItems(dow, v).map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.rmin === it.rmax ? it.rmin : it.rmin + '–' + it.rmax}${isTime(it.ex) ? ' s' : ''}</span></div>`).join('')}<div style="height:12px"></div><button class="btn p w" id="chgo2">Započni sad</button><p class="xs mut" style="text-align:center">Možeš i kasnije danas, izazov ostaje isti.</p>`, b => { b.querySelector('#chgo2').onclick = () => { closeModal(); chStart(); }; });
+    modal('Tvoj izazov · ' + ((CH_FOCUS.find(f => f[0] === chTheme(dow)) || CH_FOCUS[0])[1]), `<p class="sm mut" style="margin-top:0">${chRounds()} ${chRounds() === 1 ? 'krug' : 'kruga'}: sve 4 vježbe jedna za drugom, pa 40 s odmora. Sve serije 2–3 ponavljanja prije otkaza.</p>${chItems(dow, v).map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.rmin === it.rmax ? it.rmin : it.rmin + '–' + it.rmax}${isTime(it.ex) ? ' s' : ''}</span></div>`).join('')}<div style="height:12px"></div><button class="btn p w" id="chgo2">Započni sad</button><p class="xs mut" style="text-align:center">Možeš i kasnije danas, izazov ostaje isti.</p>`, b => { b.querySelector('#chgo2').onclick = () => { closeModal(); chStart(); }; });
     render();
   };
   const s = $('#chstart'); if (s) s.onclick = chStart;
