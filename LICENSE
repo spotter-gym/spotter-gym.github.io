@@ -1,0 +1,17 @@
+Copyright (c) 2026 Manuel. Sva prava pridržana. / All rights reserved.
+
+Kod, dizajn, tekstovi, slike i podaci u ovom repozitoriju (aplikacija Spotter)
+zaštićeni su autorskim pravom. Bez pisanog dopuštenja autora zabranjeno je
+kopiranje, mijenjanje, objavljivanje, dijeljenje ili korištenje bilo kojeg
+dijela, u cijelosti ili djelomično, u bilo koje svrhe.
+
+Javna dostupnost ovog repozitorija služi isključivo za objavu aplikacije
+putem GitHub Pages i ne daje nikakvu licencu za korištenje.
+
+This software and all associated files are proprietary. No license is granted
+to use, copy, modify, publish or distribute any part of it without the prior
+written permission of the author. Public visibility of this repository exists
+only to host the application via GitHub Pages.
+
+Iznimke: vendor/ (biblioteke trećih strana pod vlastitim licencama) i slike
+vježbi iz free-exercise-db (javna domena).

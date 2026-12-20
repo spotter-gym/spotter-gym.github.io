@@ -1,3 +1,4 @@
+/* Spotter © 2026 Manuel. Sva prava pridržana (vidi LICENSE). Kopiranje i korištenje bez dopuštenja nije dozvoljeno. */
 {
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
