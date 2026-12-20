@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20e';
+const APP_VERSION = '2026-12-20f';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4681,8 +4681,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20e';
+const WN_VER = '2026-12-20f';
 const WHATS_NEW = [
+  ['2026-12-20f', 'Dvostruki dodir više ne zumira ekran (npr. u Prehrani); brzi uzastopni dodiri na tipke rade normalno'],
   ['2026-12-20e', 'Prehrana › Ciljevi: po želji cilj za ugljikohidrate i masti, s okvirnim rasponom za tvoje kalorije (UH 45–60 %, masti 20–35 %) i tipkom Koristi'],
   ['2026-12-20d', 'Prehrana: 22 nova jela kakva se kuhaju doma – burrito, quesadilla, fajitas, tjestenine s piletinom, šunkom ili povrćem, piletina ili puretina s rižom, piletina s batatom, zdjela s piletinom, losos s krumpirom, curry, slatko-kiselo, wok rezanci, grašak varivo, salate s piletinom ili tunom, omlet, zobena kaša s proteinom i grčki jogurt s granolom'],
   ['2026-12-20c', 'Prehrana: tortilja s puretinom i povrćem'],
@@ -4900,3 +4901,6 @@ async function boot() {
 }
 boot();
 }
+/* bez zumiranja dvostrukim dodirom (iPhone ponekad ne poštuje touch-action): drugi dodir unutar 300 ms ne zumira, nego se izvrši kao običan klik; povlačenje i štipanje rade normalno */
+(() => { let last = 0, moved = false; document.addEventListener('touchstart', e => { moved = e.touches.length > 1; }, {passive: true}); document.addEventListener('touchmove', () => { moved = true; }, {passive: true});
+  document.addEventListener('touchend', e => { const now = Date.now(), t = e.target; if (!moved && !e.touches.length && now - last < 300 && t && t.closest && !t.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); t.click(); } last = moved ? 0 : now; }, {passive: false}); })();
