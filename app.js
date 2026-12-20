@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20g';
+const APP_VERSION = '2026-12-20h';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4182,7 +4182,7 @@ const fNorm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 function foodAdd(date, meal, q) {
   q = q || '';
   const recent = []; const seen = new Set(); const lastOf = {}; Object.values(Food.days).sort((a, b) => b.date < a.date ? -1 : 1).forEach(d => (d.items || []).slice().reverse().forEach(it => { if (!lastOf[it.n]) lastOf[it.n] = it; if (!seen.has(it.n) && recent.length < 8) { seen.add(it.n); recent.push({n: it.n, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, u: it.u, src: 'r'}); } }));
-  const base = FOODS.map(x => ({n: x[0], k: x[1], p: x[2], c: x[3], f: x[4], pn: x[8] ? '' : x[5], pg: x[8] ? 0 : x[6], a: x[7] || '', u: x[8] ? 1 : 0, src: 'b'})); let off = null, offQ = '';
+  const base = FOODS.map(x => ({n: x[0], k: x[1], p: x[2], c: x[3], f: x[4], pn: x[8] ? '' : x[5], pg: x[8] ? 0 : x[6], a: x[7] || '', u: x[8] ? 1 : 0, px: x[9] || null, src: 'b'})); let off = null, offQ = '';
   const mine = Food.mine.map(x => ({...x, src: 'm'}));
   const favs = ((prof() || {}).foodFav || []).map(x => ({...x, src: 'f'}));
   const list = () => { const ql = fNorm(q.trim()); if (!ql) return [...favs.map(x => [x, '★ Favoriti']), ...recent.filter(x => !favs.some(f => f.n === x.n)).map(x => [x, 'Nedavno']), ...mine.filter(x => x.rcp).slice(-10).reverse().map(x => [x, 'Moja jela']), ...mine.filter(x => !x.rcp).slice(-10).reverse().map(x => [x, 'Moje namirnice'])];
@@ -4250,17 +4250,19 @@ function recipeModal(date, meal, R) {
 function foodAmount(src, date, meal, edit) {
   const isEd = edit != null, U = !!src.u; let g = isEd ? src.g : U ? 1 : (src.pg || 100), m = meal;
   const calc = () => { const t = Food.tot({...src, g}); return `<div class="card" style="text-align:center"><b style="font-size:26px">${fKc(t.k)}</b><div class="sm mut">${fR(t.p)} g proteina · ${fR(t.c)} g UH · ${fR(t.f)} g masti</div></div>`; };
-  const chips = U ? [['1 kom', 1], ['2 kom', 2], ['pola', 0.5]] : [src.pg ? [src.pn || '1 porcija', src.pg] : null, src.pg ? ['2 × ' + (src.pn || 'porcija').replace(/^1 /, ''), src.pg * 2] : null, ['100 g', 100], ['50 g', 50]].filter(Boolean);
+  const myP = (((prof() || {}).foodPort) || {})[src.n], extra = (src.px || (FOODS.find(x => x[0] === src.n) || [])[9] || []);
+  const chips = U ? [['1 kom', 1], ['2 kom', 2], ['pola', 0.5]] : [myP ? ['Moja porcija · ' + fR(myP) + ' g', myP] : null, src.pg ? [(src.pn || '1 porcija') + ' · ' + fR(src.pg) + ' g', src.pg] : null, ...extra.map(([l, v]) => [l + ' · ' + fR(v) + ' g', v]), src.pg && !extra.length ? ['2 × ' + (src.pn || 'porcija').replace(/^1 /, ''), src.pg * 2] : null, ['100 g', 100], ['50 g', 50]].filter(Boolean);
   const step = U ? 1 : (src.pg || 0), sNm = U ? (src.rcp ? 'porcija' : 'kom') : (src.pn || 'porcija').replace(/^1 ?(× ?)?/, '');
   const stepTxt = () => { const n = g / step; return U ? `<b>${fx1(n)}</b> ${sNm}` : `<b>${fx1(n)}</b> × ${esc(sNm)} = ${fR(g)} g`; };
   modal(src.n, `<p class="xs mut" style="margin-top:0">${U ? (src.rcp ? 'Za 1 porciju' : 'Za 1 komad') : 'Na 100 g'}: ${fR(src.k)} kcal · ${fx1(src.p)} g proteina · ${fx1(src.c)} g UH · ${fx1(src.f)} g masti${src.src === 'b' && /^(McDonald|Mlinar|Čakovečki)/.test(src.n) ? '<br>Prema podacima proizvođača, prosinac 2026.' : ''}</p>
   <button class="btn sm" id="fdfav" style="margin:-4px 0 10px">${((prof() || {}).foodFav || []).some(x => x.n === src.n) ? '★ U favoritima' : '☆ Dodaj u favorite'}</button><br>
   <label class="sm">Količina (${U ? (src.rcp ? 'porcija' : 'komada') : 'g'})</label><input id="fdg" inputmode="decimal" value="${U ? fx1(g) : fR(g)}" style="width:100%;font-size:20px">
-  <div class="row" style="gap:6px;margin:8px 0">${chips.map(([l, v]) => `<button class="btn sm" data-fg="${v}">${esc(l)}</button>`).join('')}</div>
+  <div class="row" style="gap:6px;margin:8px 0">${chips.map(([l, v]) => `<button class="btn sm" data-fg="${v}">${esc(l)}</button>`).join('')}</div>${U ? '' : `<button class="btn sm" id="fdmyp" style="margin:-2px 0 8px">${myP ? '↻ Spremi ovu količinu kao moju porciju' : '＋ Spremi ovu količinu kao moju porciju'}</button>`}
   ${step ? `<div class="row" style="flex-wrap:nowrap;align-items:center;gap:10px;margin:4px 0 8px"><button class="btn" id="fdmi" style="min-width:48px;font-size:20px" aria-label="Jedna manje">−</button><span id="fdst" class="sm" style="flex:1;text-align:center">${stepTxt()}</span><button class="btn" id="fdpl" style="min-width:48px;font-size:20px" aria-label="Još jedna">+</button></div>` : ''}
   <div class="seg" style="margin:6px 0 10px">${MEALS.map((x, i) => `<button class="${i === m ? 'on' : ''}" data-fm="${i}">${x}</button>`).join('')}</div>
   <div id="fdcalc">${calc()}</div>
   <button class="btn p" id="fdok" style="width:100%;margin-top:12px">${isEd ? 'Spremi' : 'Dodaj'}</button>${isEd ? '<button class="btn" id="fddel" style="width:100%;margin-top:8px;color:var(--fail)">Ukloni</button>' : '<button class="btn" id="fdbk" style="width:100%;margin-top:8px">Natrag</button>'}`, b => {
+    { const mp = b.querySelector('#fdmyp'); if (mp) mp.onclick = async () => { const v = num(b.querySelector('#fdg').value); if (!(v > 0)) return toast('Upiši količinu u gramima'); const p = prof(); p.foodPort = Object.assign({}, p.foodPort || {}, {[src.n]: Math.round(v)}); await saveProf(p); toast('Moja porcija za „' + src.n + '”: ' + Math.round(v) + ' g'); mp.textContent = '✓ Spremljeno kao moja porcija'; }; }
     const inp = b.querySelector('#fdg'), up = () => { b.querySelector('#fdcalc').innerHTML = calc(); const st = b.querySelector('#fdst'); if (st) st.innerHTML = stepTxt(); };
     const bump = d => { const max = U ? 50 : 5000, n = Math.round(g / step * 100) / 100; let k = d > 0 ? Math.floor(n + 1e-6) + 1 : Math.ceil(n - 1e-6) - 1; if (k < 1) { if (d < 0 && n > 0.5 + 1e-6 && U) k = 0.5; else return; } const v = Math.round(k * step * 100) / 100; if (v > max) return; g = v; inp.value = U ? fx1(g) : fR(g); up(); };
     const pl = b.querySelector('#fdpl'), mi = b.querySelector('#fdmi'); if (pl) pl.onclick = () => bump(1); if (mi) mi.onclick = () => bump(-1);
@@ -4681,8 +4683,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20g';
+const WN_VER = '2026-12-20h';
 const WHATS_NEW = [
+  ['2026-12-20h', 'Prehrana: više porcija po namirnici (npr. Mlinci, suhi: vrećica 250 g ili pola), i tipka Spremi ovu količinu kao moju porciju koja se poslije nudi prva'],
   ['2026-12-20f', 'Dvostruki dodir više ne zumira ekran (npr. u Prehrani); brzi uzastopni dodiri na tipke rade normalno'],
   ['2026-12-20e', 'Prehrana › Ciljevi: po želji cilj za ugljikohidrate i masti, s okvirnim rasponom za tvoje kalorije (UH 45–60 %, masti 20–35 %) i tipkom Koristi'],
   ['2026-12-20d', 'Prehrana: 22 nova jela kakva se kuhaju doma – burrito, quesadilla, fajitas, tjestenine s piletinom, šunkom ili povrćem, piletina ili puretina s rižom, piletina s batatom, zdjela s piletinom, losos s krumpirom, curry, slatko-kiselo, wok rezanci, grašak varivo, salate s piletinom ili tunom, omlet, zobena kaša s proteinom i grčki jogurt s granolom'],

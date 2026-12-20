@@ -109,7 +109,7 @@ FOODS.push(
 ['Kelj varivo',75,3,7,4,'1 tanjur',350,'kelj'],['Kupus varivo',70,3,6,4,'1 tanjur',350,'kupus'],['Varivo od leće',100,6,13,2.5,'1 tanjur',350,'leca'],
 ['Varivo od slanutka',110,6,14,3.5,'1 tanjur',350,'slanutak'],['Ričet',110,6,12,4,'1 tanjur',350,'ricet jecam'],['Juha od rajčice',45,1,7,1.5,'1 tanjur',300,'juha'],
 ['Grah salata',130,7,18,3.5,'1 porcija',150,'grah'],['Štrukli (kuhani)',230,9,22,12,'1 porcija',200,'strukli'],['Štrukli (pečeni)',270,10,25,15,'1 porcija',200,'strukli zagorski'],
-['Mlinci',250,7,40,7,'1 porcija',150,'mlinci purica'],['Krpice sa zeljem',200,5,30,7,'1 tanjur',300,'krpice kupus'],['Rezanci s makom',280,7,45,8,'1 tanjur',250,'mak'],
+['Mlinci (pripremljeni)',250,7,40,7,'1 porcija',150,'mlinci purica pečeni'],['Mlinci, suhi (vrećica)',363,9.4,71,3.8,'1 vrećica',250,'mlinci suhi vrecica cakovecki mlinar podravka',0,[['pola vrećice',125]]],['Krpice sa zeljem',200,5,30,7,'1 tanjur',300,'krpice kupus'],['Rezanci s makom',280,7,45,8,'1 tanjur',250,'mak'],
 ['Knedle sa šljivama',190,4,37,3,'1 knedla',70,'knedle'],['Fritule',380,6,45,20,'1 fritula',15,''],['Kroštule',450,6,55,23,'1 komad',10,'krostule'],
 ['Orehnjača',400,8,50,19,'1 šnita',60,'orahnjaca orehnjaca'],['Makovnjača',400,8,52,18,'1 šnita',60,'makovnjaca'],['Bučnica',200,7,18,11,'1 komad',150,'bucnica'],
 ['Zeljanica',220,6,20,13,'1 komad',200,'pita spinat'],['Pita od sira (sirnica)',270,10,24,15,'1 komad',200,'sirnica burek'],['Pita s višnjama',250,3,38,10,'1 komad',120,'visnje'],
