@@ -354,7 +354,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20m';
+const APP_VERSION = '2026-12-20n';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2356,7 +2356,7 @@ function renderTrain() {
     today = `${TP.done ? '<div class="sm" style="margin:0 0 8px;color:var(--ok);font-weight:700">✓ Danas si odradio trening</div>' : ''}<div class="today"><div class="k">${esc(TP.k)}</div><div class="n">${esc(r.name)}</div><div class="sm mut">${esc(r.sub || '')}</div>
     <div class="m"><span>${(n => n + (n % 10 === 1 && n % 100 !== 11 ? ' vježba' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' vježbe' : ' vježbi'))(r.items.filter(i => !i.opt).length)}</span><span>≈ ${estMin(r)} min</span><span>${last ? 'zadnji put ' + relDay(last.start) : 'još nije odrađen'}</span></div>
     <button class="btn p w" data-start="${esc(r.id)}">Kreni</button>
-    <div class="row" style="margin-top:8px">${S.profiles.length > 1 ? `<button class="btn sm" data-duo="${esc(r.id)}" style="flex:1">${esc(partnerLabel())}</button>` : ''}<button class="btn sm" data-quick="${esc(r.id)}" style="flex:1">Imam 30 min</button></div></div>`; }
+    <div class="row" style="margin-top:8px">${S.profiles.length > 1 ? `<button class="btn sm" data-duo="${esc(r.id)}" style="flex:1">${esc(partnerLabel())}</button>` : `<button class="btn sm" data-bfill="${esc(r.id)}" style="flex:1">Upiši odrađen</button>`}<button class="btn sm" data-quick="${esc(r.id)}" style="flex:1">Imam 30 min</button></div>${S.profiles.length > 1 ? `<button class="tbf" data-bfill="${esc(r.id)}">Već odrađen? Upiši ga naknadno</button>` : ''}</div>`; }
   const strip = `<div class="strip"><div class="s1"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="18" cy="18" r="14" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, thisWeek / goal) * 88).toFixed(1)} 88" transform="rotate(-90 18 18)"/></svg><span data-tip="${esc('Treninga ovaj tjedan od tjednog cilja. Cilj je broj dana iz tvog plana; tjedan s praznikom ili godišnjim traži manje.')}"><b>${thisWeek}/${goal}</b> ovaj tjedan${vacWeek(wk, S.pid) ? ' · odmor' : goal < (p.days || 3) ? ' · praznik' : ''}</span></div>
     <span class="row" style="gap:4px;color:var(--acct)" data-tip="${esc('Niz: ' + GH.streak + ' ' + (GH.streak % 10 === 1 && GH.streak % 100 !== 11 ? 'tjedan' : 'tjedana') + ' zaredom u kojima si ispunio tjedni cilj treninga. Ako ne ispuniš cilj, niz se prekida, osim ako ga spasi džoker.')}">${ico('flame', 16)}<b>${GH.streak}</b></span><span class="xs mut" data-tip="${esc('Džoker: ' + GYM_JOKERS + ' na mjesec. Ako u tjednu propustiš trening, džoker ga pokrije i niz ostaje. Ovaj mjesec ti je ostalo ' + GH.left + '. Novi džoker dobiješ 1. u mjesecu.')}" style="display:inline-flex;align-items:center;gap:3px">${ico('joker', 15)} ${GH.left}</span><span class="xs mut" data-tip="${esc('Razina ' + lvl + ' od ' + LV_MAX + ' · ' + lvlTier(lvl) + '. Raste s bodovima iz radnih serija. Stupnjevi: Početnik, Rekreativac (10), Iskusni (25), Napredni (45), Elita (65), Legenda (85+). Bodove daju trening snage, cross i kardio. Razine po mišićima su u Tijelo › Razine.')}">Razina <b>${lvl}</b></span></div>`;
   const row = r => { if (S.editPlans && Cloud.isMine('routines', r.id, r)) return `<div class="rl"><span class="t"><b>${esc(r.name)}</b><span>${esc(r.sub || '')}</span></span><span class="ectl"><button class="btn sm" data-rmv="${esc(r.id)}" data-d="-1" aria-label="Trening gore">↑</button><button class="btn sm" data-rmv="${esc(r.id)}" data-d="1" aria-label="Trening dolje">↓</button><button class="btn sm" data-red="${esc(r.id)}" aria-label="Uredi trening">${ico('pen2', 16)}</button><button class="btn sm d" data-rdel="${esc(r.id)}" aria-label="Obriši trening">${ico('trash', 16)}</button></span></div>`;
@@ -2371,6 +2371,7 @@ function renderTrain() {
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startWorkout(S.routines.find(r => r.id === b.dataset.start)));
   document.querySelectorAll('[data-duo]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.duo); pickPartner(pp => startWorkout(r, {partner: pp})); });
   document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickModal(S.routines.find(x => x.id === b.dataset.quick)));
+  document.querySelectorAll('[data-bfill]').forEach(b => b.onclick = () => backfillModal(b.dataset.bfill));
   teamBind(); bindFood(); bindHome();
   document.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { const st = ls.get('tl_fold', {}) || {}; const k = b.dataset.fold; st[k] = !foldOpen(k, st); ls.set('tl_fold', st); render(); });
   bindCoach(); bindCh();
@@ -4721,8 +4722,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20m';
+const WN_VER = '2026-12-20n';
 const WHATS_NEW = [
+  ['2026-12-20n', 'Na kartici današnjeg treninga: Upiši odrađen (bez partnera umjesto tipke Zajedno, s partnerom kao poveznica ispod) za trening koji si odradio bez upisa'],
   ['2026-12-20m', 'Nove obavijesti (svaka se gasi posebno): podsjetnik na prvi trening, podsjetnik za prehranu u 20:30 i jedan podsjetnik nakon 7 dana bez treninga; novi korisnici odmah mogu uključiti obavijesti'],
   ['2026-12-20k', 'Planovi za praznike i posebne tjedne: kad ih partner složi, na početnoj te pita želiš li ih i ti (uz mogućnost automatskog preuzimanja); privremeni plan se ne označava nego sam vrijedi u svom tjednu'],
   ['2026-12-20j', 'Prehrana: voće, povrće i jaja biraš po veličini (mala, srednja, velika) i broju (¼, ½, 1, 2…), a narezak i sir po kriškama (tanka, obična, debela); dodane salame (zimska, pileća, parizer, pureća prsa, pečenica)'],
