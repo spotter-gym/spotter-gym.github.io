@@ -267,10 +267,11 @@ function renderOnboard() {
   const dots = `<div class="row" style="gap:6px;margin:0 0 14px">${[1, 2, 3, 4].map(i => `<span style="flex:1;height:4px;border-radius:2px;background:${i <= OB.step ? 'var(--acc)' : 'var(--line)'}"></span>`).join('')}</div>`;
   const head = `<div class="wrap" style="padding-top:30px"><div style="margin-bottom:10px">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}</div>${dots}`;
   let body = '';
-  if (OB.step === 0) { $('#app').innerHTML = `<div class="wrap wel"><div class="welh">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}<h1>Spotter</h1><p>Dnevnik treninga koji misli umjesto tebe.</p></div>
+  if (OB.step === 0) { $('#app').innerHTML = `<div class="wrap wel"><div class="weltx" role="group" aria-label="Veličina slova"><span>Veličina slova</span>${[['n', 'Normalno', 15], ['v', 'Veće', 19], ['x', 'Najveće', 23]].map(([k, l, z]) => `<button data-obtxt="${k}" class="${ls.get('tl_txt', 'n') === k ? 'on' : ''}" aria-label="${l}" aria-pressed="${ls.get('tl_txt', 'n') === k}" style="font-size:${z}px">A</button>`).join('')}</div><div class="welh">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}<h1>Spotter</h1><p>Dnevnik treninga koji misli umjesto tebe.</p></div>
     <h2 class="welt">Sve za teretanu i prehranu na jednom mjestu</h2>
     <div class="welg">${[['trend', 'Predlaže težinu', 'Za svaku seriju zna koliko staviti idući put.'], ['list', 'Gotovi planovi', 'Masa, snaga, mršavljenje, kod kuće. Ili složi svoj.'], ['flame', 'Prehrana i barkod', 'Kalorije i proteini, skeniraj proizvod iz dućana.'], ['body', 'Mišići u bojama', 'Vidiš što si radio, a što se još odmara.'], ['user', 'Avatar koji raste', 'Tvoj lik jača s tobom i daje savjete.'], ['star', 'Dnevni izazov', '10 minuta doma, niz i značke.'], ['trophy', 'Tim i partner', 'Tjedni bodovi s prijateljima, trening u paru.'], ['gauge', 'Napredak i rekordi', 'Grafovi, razine, slike za dijeljenje.']].map(([i, a, b]) => `<div class="welc"><span class="weli">${ico(i, 20)}</span><b>${a}</b><span>${b}</span></div>`).join('')}</div>
     <button class="btn p w welgo" id="obstart">Kreni</button><p class="xs mut" style="text-align:center;margin-top:10px">Besplatno · bez reklama · u razvoju (BETA). <a href="#" id="oblo" style="color:var(--mut)">Odjava</a></p></div>`;
+    document.querySelectorAll('[data-obtxt]').forEach(b => b.onclick = () => { applyText(b.dataset.obtxt); renderOnboard(); });
     $('#obstart').onclick = () => { OB.step = 1; renderOnboard(); }; $('#oblo').onclick = e => { e.preventDefault(); Cloud.signOut(); }; return; }
   if (OB.step === 1) body = `<h1 class="cond" style="font-size:40px;line-height:1;margin:0 0 8px">Dobrodošao u Spotter</h1><p class="mut">Kako da te zovemo? Nadimak vidi i partner s kojim se povežeš.</p>
     <div class="card"><label class="sm mut" for="obn">Nadimak / ime</label><input class="in" id="obn" maxlength="30" value="${esc(OB.name)}" autocomplete="nickname"><div style="height:12px"></div>
@@ -309,7 +310,7 @@ function basicsObj(o) { const b = {}; if (o.sex) b.sex = o.sex; if (o.birth) b.b
 async function createProfile(name) {
   const id = 'p_' + uid();
   const targets = {}; for (const k in OB.start) { const v = num(OB.start[k]); if (v > 0) targets[k] = {w: v, d: Date.now(), src: 'start'}; }
-  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, goal: OB.goals[0], goals: OB.goals.slice(), days: OB.days, shareBasics: false, privacyOk: new Date().toISOString(), targets, planFolder: OB.days + ' day split'};
+  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, txt: ls.get('tl_txt', 'n'), goal: OB.goals[0], goals: OB.goals.slice(), days: OB.days, shareBasics: false, privacyOk: new Date().toISOString(), targets, planFolder: OB.days + ' day split'};
   await Store.put('profiles', id, p);
   S.profiles.push({id, ...p});
   S.basics = basicsObj(OB); await Store.put('private', id, S.basics);
@@ -356,7 +357,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20p';
+const APP_VERSION = '2026-12-20q';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4761,8 +4762,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20p';
+const WN_VER = '2026-12-20q';
 const WHATS_NEW = [
+  ['2026-12-20q', 'Na prvom ekranu za nove korisnike može se odmah odabrati veličina slova.'],
   ['2026-12-20p', 'Kratki vodič kroz aplikaciju sad dobivaju svi korisnici (jednom); ponovno ga pokreneš u Pomoć i vodič.'],
   ['2026-12-20o', 'Novi početni zaslon s 8 glavnih mogućnosti i kratki vodič kroz aplikaciju u 5 koraka (Pomoć i vodič › Prođi vodič ponovno).'],
   ['2026-12-20n', 'Na kartici današnjeg treninga: Upiši odrađen (bez partnera umjesto tipke Zajedno, s partnerom kao poveznica ispod) za trening koji si odradio bez upisa'],
