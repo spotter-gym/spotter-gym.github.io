@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20f';
+const APP_VERSION = '2026-12-20g';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -561,7 +561,7 @@ function pickExercise(onPick, onBack, like) {
     ${canOnly ? `<div class="row" style="flex-wrap:nowrap;padding:2px 2px 8px"><span style="flex:1" class="sm"><b>Samo moj gym</b><span class="exen">vježbe za koje ${esc(gG.name)} ima opremu</span></span><button class="tgl${pp0.onlyGym ? ' on' : ''}" id="ponly" aria-pressed="${!!pp0.onlyGym}" aria-label="Samo moj gym"></button></div>` : ''}<div class="mchips"><button data-eq="" class="${!eq ? 'on' : ''}">Sva oprema</button>${Object.entries(EQ).map(([k, v]) => `<button data-eq="${k}" class="${eq === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div>${list.map(e => `<button class="pick" data-id="${esc(e.id)}">${e.img ? `<span class="thumb"><img src="img/${esc(e.id)}_1.jpg" alt="" loading="lazy"></span>` : '<span class="thumb"></span>'}<span><b>${esc(e.n)}</b>${e.en ? `<span class="exen">${esc(e.en)}</span>` : ''}<span class="xs mut">${esc(e.p.map(x => MUS[x]).join(', '))} · ${esc(EQ[e.eq] || '')}</span></span></button>`).join('') || '<p class="mut">Nema rezultata.</p>'}</div>
     <div style="height:10px"></div><button class="btn w" id="pnew">+ Nova vlastita vježba</button>`;
-    modal(L ? 'Zamijeni: ' + L.n : 'Odaberi vježbu', html, b => {
+    modal(L ? 'Zamijeni: ' + L.n : 'Odaberi vježbu', html, b => { b.closest('.sheet').classList.add('tall');
       const inp = b.querySelector('#pq'); inp.oninput = () => { q = inp.value; const pos = inp.selectionStart; draw(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos, pos); };
       b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { m = x.dataset.m; draw(); });
       b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { eq = x.dataset.eq; draw(); });
@@ -4195,7 +4195,7 @@ function foodAdd(date, meal, q) {
   modal('Dodaj hranu', `<div class="seg fdml" role="tablist" aria-label="Obrok">${MEALS.map((m, i) => `<button data-fml="${i}" role="tab" aria-selected="${i === meal}" class="${i === meal ? 'on' : ''}">${m}</button>`).join('')}</div><input id="fdq" placeholder="Traži, npr. piletina, riža, jogurt" value="${esc(q)}" autocomplete="off" style="width:100%">
   <div class="row" style="margin:10px 0 4px;flex-wrap:nowrap"><button class="btn p" id="fdscan" style="flex:1">Skeniraj barkod</button><button class="btn" id="fdman" style="flex:1">Ručni upis</button></div>
   <div class="row" style="margin:6px 0 4px;gap:6px">${yd.length ? `<button class="btn sm" id="fdyd">↻ Kao jučer (${fR(Food.sum(yd).k)} kcal)</button>` : ''}<button class="btn sm" id="fdqk">Brzi unos</button><button class="btn sm" id="fdrc">+ Moje jelo</button></div>
-  <div id="fdres">${rows()}</div>`, b => {
+  <div id="fdres">${rows()}</div>`, b => { b.closest('.sheet').classList.add('tall');
     const bindRows = () => { b.querySelectorAll('[data-fqa]').forEach(x => x.onclick = async () => { const it = list()[+x.dataset.fqa][0], L = lastOf[it.n]; if (!L) return; const {m, t, ...rest} = L; const doc = Food.day(date); await Food.save({...doc, items: [...doc.items, {...rest, m: meal, t: Date.now()}]}); Usage.hit('food_quickadd'); x.textContent = '✓'; x.disabled = true; toast('Dodano: ' + it.n + ' · ' + fR(Food.tot(L).k) + ' kcal'); if (S.tab === 'food') renderFood(); }); b.querySelectorAll('[data-fpick]').forEach(x => x.onclick = async () => { let it = list()[+x.dataset.fpick][0]; if (it.src === 'o' || it.src === 's') { const have = Food.mine.find(y => y.code === it.code); it = have || await Food.addMine(Object.fromEntries(Object.entries({n: it.n, brand: it.brand, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, code: it.code}).filter(([, v]) => v != null && v !== '')), it.src === 's' ? 'use' : 'off'); } foodAmount({n: it.n, k: it.k, p: it.p, c: it.c, f: it.f, pg: it.pg, pn: it.pn, code: it.code, u: it.u, rcp: it.rcp, src: it.src}, date, meal); });
       const ob = b.querySelector('#fdoff'); if (ob) ob.onclick = async () => { ob.disabled = true; ob.textContent = 'Tražim…'; const qq = q; const r = await offSearch(qq.trim()); if (r === null) { toast('Nema veze s bazom proizvoda'); ob.disabled = false; ob.textContent = 'Pokušaj ponovno'; return; } if (q !== qq) return; off = r; offQ = qq; b.querySelector('#fdres').innerHTML = rows(); bindRows(); }; };
     const inp = b.querySelector('#fdq'); inp.oninput = () => { q = inp.value; b.querySelector('#fdres').innerHTML = rows(); bindRows(); };
@@ -4681,7 +4681,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20f';
+const WN_VER = '2026-12-20g';
 const WHATS_NEW = [
   ['2026-12-20f', 'Dvostruki dodir više ne zumira ekran (npr. u Prehrani); brzi uzastopni dodiri na tipke rade normalno'],
   ['2026-12-20e', 'Prehrana › Ciljevi: po želji cilj za ugljikohidrate i masti, s okvirnim rasponom za tvoje kalorije (UH 45–60 %, masti 20–35 %) i tipkom Koristi'],
