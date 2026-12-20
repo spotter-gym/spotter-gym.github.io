@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20i';
+const APP_VERSION = '2026-12-20j';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4249,6 +4249,10 @@ function recipeModal(date, meal, R) {
 }
 function foodAmount(src, date, meal, edit) {
   const isEd = edit != null, U = !!src.u; let g = isEd ? src.g : U ? 1 : (src.pg || 100), m = meal;
+  /* veličina i broj komada / kriški (voće, povrće, narezak) */
+  const SZ = !U && typeof FOOD_SIZES !== 'undefined' ? FOOD_SIZES[src.n] : null, SL = SZ ? (SZ[0] === 'kriška' ? ['tanka', 'obična', 'debela'] : ['mala', 'srednja', 'velika']) : null;
+  let si = 1, cnt = 1; if (SZ) { if (isEd) { si = 1; cnt = Math.round(g / SZ[1][1] * 4) / 4 || 1; } else { cnt = 1; g = SZ[1][1]; } }
+  const szTxt = () => `<b>${fx1(cnt)}</b> × ${SL[si]}${SZ[0] === 'kriška' ? ' kriška' : ''} = ${fR(g)} g`;
   const calc = () => { const t = Food.tot({...src, g}); return `<div class="card" style="text-align:center"><b style="font-size:26px">${fKc(t.k)}</b><div class="sm mut">${fR(t.p)} g proteina · ${fR(t.c)} g UH · ${fR(t.f)} g masti</div></div>`; };
   const myP = (((prof() || {}).foodPort) || {})[src.n], extra = (src.px || (FOODS.find(x => x[0] === src.n) || [])[9] || []);
   const chips = U ? [['1 kom', 1], ['2 kom', 2], ['pola', 0.5]] : [myP ? ['Moja porcija · ' + fR(myP) + ' g', myP] : null, src.pg ? [(src.pn || '1 porcija') + ' · ' + fR(src.pg) + ' g', src.pg] : null, ...extra.map(([l, v]) => [l + ' · ' + fR(v) + ' g', v]), src.pg && !extra.length ? ['2 × ' + (src.pn || 'porcija').replace(/^1 /, ''), src.pg * 2] : null, ['100 g', 100], ['50 g', 50]].filter(Boolean);
@@ -4257,8 +4261,10 @@ function foodAmount(src, date, meal, edit) {
   modal(src.n, `<p class="xs mut" style="margin-top:0">${U ? (src.rcp ? 'Za 1 porciju' : 'Za 1 komad') : 'Na 100 g'}: ${fR(src.k)} kcal · ${fx1(src.p)} g proteina · ${fx1(src.c)} g UH · ${fx1(src.f)} g masti${src.src === 'b' && /^(McDonald|Mlinar|Čakovečki)/.test(src.n) ? '<br>Prema podacima proizvođača, prosinac 2026.' : ''}</p>
   <button class="btn sm" id="fdfav" style="margin:-4px 0 10px">${((prof() || {}).foodFav || []).some(x => x.n === src.n) ? '★ U favoritima' : '☆ Dodaj u favorite'}</button><br>
   <label class="sm">Količina (${U ? (src.rcp ? 'porcija' : 'komada') : 'g'})</label><input id="fdg" inputmode="decimal" value="${U ? fx1(g) : fR(g)}" style="width:100%;font-size:20px">
-  <div class="row" style="gap:6px;margin:8px 0">${chips.map(([l, v]) => `<button class="btn sm" data-fg="${v}">${esc(l)}</button>`).join('')}</div>${U ? '' : `<button class="btn sm" id="fdmyp" style="margin:-2px 0 8px">${myP ? '↻ Spremi ovu količinu kao moju porciju' : '＋ Spremi ovu količinu kao moju porciju'}</button>`}
-  ${step ? `<div class="row" style="flex-wrap:nowrap;align-items:center;gap:10px;margin:4px 0 8px"><button class="btn" id="fdmi" style="min-width:48px;font-size:20px" aria-label="Jedna manje">−</button><span id="fdst" class="sm" style="flex:1;text-align:center">${stepTxt()}</span><button class="btn" id="fdpl" style="min-width:48px;font-size:20px" aria-label="Još jedna">+</button></div>` : ''}
+  ${SZ ? `<div class="sm" style="margin:10px 0 4px">Veličina</div><div class="seg">${SZ[1].map((v, i) => `<button class="${i === si ? 'on' : ''}" data-fsz="${i}" style="line-height:1.15">${SL[i]}<br><span class="xs" style="opacity:.75">${v} g</span></button>`).join('')}</div>
+  <div class="row" style="flex-wrap:nowrap;align-items:center;gap:10px;margin:10px 0 6px"><button class="btn" id="fzmi" style="min-width:48px;font-size:20px" aria-label="Manje">−</button><span id="fzst" class="sm" style="flex:1;text-align:center">${szTxt()}</span><button class="btn" id="fzpl" style="min-width:48px;font-size:20px" aria-label="Više">+</button></div>
+  <div class="row" style="gap:6px;margin:0 0 8px">${(SZ[0] === 'kriška' ? [1, 2, 3, 4, 5] : [0.25, 0.5, 0.75, 1, 2]).map(v => `<button class="btn sm" data-fcn="${v}">${v === 0.25 ? '¼' : v === 0.5 ? '½' : v === 0.75 ? '¾' : v}</button>`).join('')}</div>` : `<div class="row" style="gap:6px;margin:8px 0">${chips.map(([l, v]) => `<button class="btn sm" data-fg="${v}">${esc(l)}</button>`).join('')}</div>`}${U || SZ ? '' : `<button class="btn sm" id="fdmyp" style="margin:-2px 0 8px">${myP ? '↻ Spremi ovu količinu kao moju porciju' : '＋ Spremi ovu količinu kao moju porciju'}</button>`}
+  ${step && !SZ ? `<div class="row" style="flex-wrap:nowrap;align-items:center;gap:10px;margin:4px 0 8px"><button class="btn" id="fdmi" style="min-width:48px;font-size:20px" aria-label="Jedna manje">−</button><span id="fdst" class="sm" style="flex:1;text-align:center">${stepTxt()}</span><button class="btn" id="fdpl" style="min-width:48px;font-size:20px" aria-label="Još jedna">+</button></div>` : ''}
   <div class="seg" style="margin:6px 0 10px">${MEALS.map((x, i) => `<button class="${i === m ? 'on' : ''}" data-fm="${i}">${x}</button>`).join('')}</div>
   <div id="fdcalc">${calc()}</div>
   <button class="btn p" id="fdok" style="width:100%;margin-top:12px">${isEd ? 'Spremi' : 'Dodaj'}</button>${isEd ? '<button class="btn" id="fddel" style="width:100%;margin-top:8px;color:var(--fail)">Ukloni</button>' : '<button class="btn" id="fdbk" style="width:100%;margin-top:8px">Natrag</button>'}`, b => {
@@ -4268,6 +4274,12 @@ function foodAmount(src, date, meal, edit) {
     const pl = b.querySelector('#fdpl'), mi = b.querySelector('#fdmi'); if (pl) pl.onclick = () => bump(1); if (mi) mi.onclick = () => bump(-1);
     inp.oninput = () => { const v = num(inp.value); g = v != null && v >= 0 ? v : 0; up(); };
     b.querySelectorAll('[data-fg]').forEach(x => x.onclick = () => { g = +x.dataset.fg; inp.value = U ? fx1(g) : fR(g); up(); });
+    if (SZ) { const set = () => { g = Math.round(cnt * SZ[1][si] * 10) / 10; inp.value = fR(g); up(); b.querySelector('#fzst').innerHTML = szTxt(); b.querySelectorAll('[data-fsz]').forEach(y => y.classList.toggle('on', +y.dataset.fsz === si)); };
+      b.querySelectorAll('[data-fsz]').forEach(x => x.onclick = () => { si = +x.dataset.fsz; set(); });
+      b.querySelectorAll('[data-fcn]').forEach(x => x.onclick = () => { cnt = +x.dataset.fcn; set(); });
+      const st = SZ[0] === 'kriška' ? 1 : 0.5; b.querySelector('#fzpl').onclick = () => { if (cnt < 40) { cnt = Math.round((cnt < 1 && st === 0.5 ? (cnt < 0.5 ? 0.5 : 1) : cnt + st) * 4) / 4; set(); } };
+      b.querySelector('#fzmi').onclick = () => { const n = cnt > 1 ? cnt - st : cnt > 0.5 ? 0.5 : cnt > 0.25 ? 0.25 : cnt; if (n !== cnt) { cnt = Math.round(n * 4) / 4; set(); } };
+      inp.addEventListener('input', () => { cnt = Math.round(g / SZ[1][si] * 100) / 100; b.querySelector('#fzst').innerHTML = szTxt(); }); }
     b.querySelectorAll('[data-fm]').forEach(x => x.onclick = () => { m = +x.dataset.fm; b.querySelectorAll('[data-fm]').forEach(y => y.classList.toggle('on', y === x)); });
     b.querySelector('#fdok').onclick = async () => {
       if (!(g > 0) || g > (U ? 50 : 5000)) { toast(U ? 'Upiši broj komada između 0,1 i 50' : 'Upiši količinu između 1 i 5000 g'); return; }
@@ -4683,8 +4695,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20i';
+const WN_VER = '2026-12-20j';
 const WHATS_NEW = [
+  ['2026-12-20j', 'Prehrana: voće, povrće i jaja biraš po veličini (mala, srednja, velika) i broju (¼, ½, 1, 2…), a narezak i sir po kriškama (tanka, obična, debela); dodane salame (zimska, pileća, parizer, pureća prsa, pečenica)'],
   ['2026-12-20i', 'Prehrana: svaka namirnica ima okvirnu prosječnu porciju (npr. suhi mlinci 70 g, tjestenina 80 g, riža 75 g), uz pakiranje gdje ima smisla; tipka Spremi ovu količinu kao moju porciju'],
   ['2026-12-20f', 'Dvostruki dodir više ne zumira ekran (npr. u Prehrani); brzi uzastopni dodiri na tipke rade normalno'],
   ['2026-12-20e', 'Prehrana › Ciljevi: po želji cilj za ugljikohidrate i masti, s okvirnim rasponom za tvoje kalorije (UH 45–60 %, masti 20–35 %) i tipkom Koristi'],

@@ -264,3 +264,15 @@ LIB.push({"id": "snatch", "n": "Trzaj (šipka)", "eq": "bb", "p": ["glutes", "qu
   };
   FOODS.forEach(x => { const p = P[x[0]]; if (!p || x[8]) return; x[5] = p[0]; x[6] = p[1]; if (p[2]) x[9] = p[2]; });
 })();
+
+/* narezak i komadi po veličini (20. 12. 2026.): [jedinica, [mala/tanka, srednja/obična, velika/debela] u g] */
+FOODS.push(['Zimska salama', 430, 25, 1, 36, '1 kriška', 8, 'salama zimska milanska milano', 0], ['Pileća salama (posebna)', 230, 12, 3, 19, '1 kriška', 10, 'pileca salama posebna', 0], ['Parizer / mortadela', 310, 14, 2, 27, '1 kriška', 15, 'parizer mortadela salama', 0], ['Pureća prsa (narezak)', 105, 20, 1, 2, '1 kriška', 20, 'pureca puretina narezak salama', 0], ['Pečenica (narezak)', 130, 22, 1, 4, '1 kriška', 20, 'pecenica kare narezak', 0]);
+const FOOD_SIZES = {
+  'Banana': ['kom', [90, 120, 150]], 'Jabuka': ['kom', [130, 180, 230]], 'Kruška': ['kom', [130, 180, 230]], 'Naranča': ['kom', [110, 150, 200]], 'Mandarina': ['kom', [60, 80, 110]],
+  'Breskva': ['kom', [110, 150, 200]], 'Kivi': ['kom', [60, 75, 100]], 'Šljive': ['kom', [30, 40, 55]], 'Marelice': ['kom', [25, 35, 50]], 'Kaki': ['kom', [130, 170, 220]], 'Smokve': ['kom', [35, 50, 70]],
+  'Rajčica': ['kom', [80, 120, 180]], 'Paprika': ['kom', [100, 150, 200]], 'Krastavac': ['kom', [200, 300, 400]], 'Mrkva': ['kom', [50, 70, 100]], 'Luk': ['kom', [70, 100, 150]], 'Tikvica': ['kom', [150, 250, 350]],
+  'Krumpir (kuhan)': ['kom', [120, 170, 250]], 'Batat (pečen)': ['kom', [100, 150, 200]], 'Avokado': ['kom', [100, 150, 200]], 'Kukuruz (klip)': ['kom', [100, 150, 200]], 'Jaje (cijelo)': ['kom', [45, 55, 65]],
+  'Šunka (narezak)': ['kriška', [12, 20, 32]], 'Pršut': ['kriška', [10, 15, 24]], 'Pileća prsa u ovitku (narezak)': ['kriška', [12, 20, 32]], 'Slanina': ['kriška', [6, 10, 16]], 'Čajna kobasica': ['kriška', [6, 10, 16]], 'Kulen': ['kriška', [6, 10, 16]],
+  'Gouda': ['kriška', [12, 20, 32]], 'Edamer': ['kriška', [12, 20, 32]], 'Zimska salama': ['kriška', [5, 8, 13]], 'Pileća salama (posebna)': ['kriška', [6, 10, 16]], 'Parizer / mortadela': ['kriška', [9, 15, 24]],
+  'Pureća prsa (narezak)': ['kriška', [12, 20, 32]], 'Pečenica (narezak)': ['kriška', [12, 20, 32]]
+};
