@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20h';
+const APP_VERSION = '2026-12-20i';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4683,9 +4683,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20h';
+const WN_VER = '2026-12-20i';
 const WHATS_NEW = [
-  ['2026-12-20h', 'Prehrana: više porcija po namirnici (npr. Mlinci, suhi: vrećica 250 g ili pola), i tipka Spremi ovu količinu kao moju porciju koja se poslije nudi prva'],
+  ['2026-12-20i', 'Prehrana: svaka namirnica ima okvirnu prosječnu porciju (npr. suhi mlinci 70 g, tjestenina 80 g, riža 75 g), uz pakiranje gdje ima smisla; tipka Spremi ovu količinu kao moju porciju'],
   ['2026-12-20f', 'Dvostruki dodir više ne zumira ekran (npr. u Prehrani); brzi uzastopni dodiri na tipke rade normalno'],
   ['2026-12-20e', 'Prehrana › Ciljevi: po želji cilj za ugljikohidrate i masti, s okvirnim rasponom za tvoje kalorije (UH 45–60 %, masti 20–35 %) i tipkom Koristi'],
   ['2026-12-20d', 'Prehrana: 22 nova jela kakva se kuhaju doma – burrito, quesadilla, fajitas, tjestenine s piletinom, šunkom ili povrćem, piletina ili puretina s rižom, piletina s batatom, zdjela s piletinom, losos s krumpirom, curry, slatko-kiselo, wok rezanci, grašak varivo, salate s piletinom ili tunom, omlet, zobena kaša s proteinom i grčki jogurt s granolom'],
