@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20d';
+const APP_VERSION = '2026-12-20e';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4116,7 +4116,9 @@ function swipeRows() {
   });
 }
 const MEAL_SH = [.25, .35, .3, .1], MEAL_IC = ['☕', '🍝', '🥗', '🍎'];
-function fdMacroG(G) { return {p: G.prot || 0, c: 0, f: 0}; }
+function fdMacroG(G) { return {p: G.prot || 0, c: G.carb || 0, f: G.fat || 0}; }
+/* samo informativno (EFSA/WHO): ugljikohidrati 45–60 % kalorija, masti 20–35 % (najmanje ~0,6 g/kg); prijedlog: masti 30 %, UH ostatak nakon proteina */
+function fdMacroHint(k, pr) { if (!(k >= 800)) return null; const f = Math.round(k * .3 / 9 / 5) * 5, pp = pr > 0 ? pr : 0; let c = pp ? (k - pp * 4 - f * 9) / 4 : k * .5 / 4; c = Math.round(Math.min(k * .6 / 4, Math.max(k * .45 / 4, c)) / 5) * 5; return {c, f, c1: Math.round(k * .45 / 4), c2: Math.round(k * .6 / 4), f1: Math.round(k * .2 / 9), f2: Math.round(k * .35 / 9)}; }
 /* samo informativno (Manuel: cilj postavlja korisnik sam): Mifflin-St Jeor × 1,55 (trenira 3–5×), gubitak masnoće −15 %, masa +10 % */
 function fdKcalHint(kg) { const B = S.basics || {}, a = ageOf(B.birth), h = num(B.height), p = prof() || {}; if (!kg || !a || !h || !B.sex) return null; const bmr = 10 * kg + 6.25 * h - 5 * a + (B.sex === 'f' || B.sex === 'z' || B.sex === 'ž' ? -161 : 5); const g = p.goal || 'keep', f = g === 'cut' ? .85 : g === 'mass' ? 1.1 : 1; return {k: Math.round(bmr * 1.55 * f / 50) * 50, g: (GOALS.find(x => x[0] === g) || GOALS[4])[1]}; }
 function fdSummary(t, tr, G, kg) {
@@ -4368,18 +4370,24 @@ function foodGoals(back) {
   <label class="sm" style="display:block;margin-top:10px">Proteini dnevno (g)</label><input id="fgp" inputmode="numeric" value="${G.prot || ''}" placeholder="${kg ? 'npr. ' + Math.round(kg * 1.8) : 'npr. 140'}" style="width:100%">
   ${(H => H ? `<p class="xs mut" style="margin:6px 0 0">Okvirno za tvoj cilj (${esc(H.g.toLowerCase())}): oko <b>${H.k.toLocaleString('hr-HR')} kcal</b> dnevno, iz spola, dobi, visine i težine uz 3–5 treninga tjedno. <button class="btn sm" id="fguse" style="margin-left:4px">Koristi</button></p>` : '<p class="xs mut" style="margin:6px 0 0">Upiši spol, datum rođenja i visinu (Postavke › Profil) pa ti ovdje pokažem okvirni preporučeni unos za tvoj cilj.</p>')(fdKcalHint(kg))}
   ${kg ? `<p class="xs mut">Za izgradnju mišića istraživanja preporučuju oko 1,6–2,2 g proteina po kg tjelesne težine, za tebe ${Math.round(kg * 1.6)}–${Math.round(kg * 2.2)} g.</p>` : '<p class="xs mut">Za izgradnju mišića istraživanja preporučuju oko 1,6–2,2 g proteina po kg tjelesne težine.</p>'}
+  <div class="g" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px"><div><label class="sm">Ugljikohidrati (g)</label><input id="fgc" inputmode="numeric" value="${G.carb || ''}" placeholder="nije obavezno" style="width:100%"></div><div><label class="sm">Masti (g)</label><input id="fgf" inputmode="numeric" value="${G.fat || ''}" placeholder="nije obavezno" style="width:100%"></div></div>
+  <p class="xs mut" id="fgmh" style="margin:6px 0 0"></p>
+  <p class="xs mut">Ni ugljikohidrati ni masti ne trebaju biti što manje: ugljikohidrati su gorivo za trening, a masti trebaju za hormone i vitamine. Šećera i zasićenih masti (masno meso, maslac, vrhnje) neka bude manje od 10 % kalorija, a vlakana 25–30 g dnevno.</p>
   <button class="btn p" id="fgok" style="width:100%;margin-top:10px">Spremi</button>${back ? '<button class="btn" id="fgbk" style="width:100%;margin-top:8px">Odustani</button>' : ''}`, b => {
-    { const u = b.querySelector('#fguse'); if (u) u.onclick = () => { b.querySelector('#fgk').value = fdKcalHint(kg).k; }; }
-    b.querySelector('#fgok').onclick = async () => { const k = num(b.querySelector('#fgk').value), pr = num(b.querySelector('#fgp').value);
+    const mh = () => { const k = num(b.querySelector('#fgk').value) || (fdKcalHint(kg) || {}).k, H = fdMacroHint(k, num(b.querySelector('#fgp').value)), el = b.querySelector('#fgmh'); el.innerHTML = H ? `Okvirno za ${k.toLocaleString('hr-HR')} kcal: ugljikohidrati <b>${H.c1}–${H.c2} g</b> (45–60 % kalorija), masti <b>${Math.max(H.f1, kg ? Math.round(kg * .6) : 0)}–${H.f2} g</b> (20–35 %${kg ? ', ne ispod ' + Math.round(kg * .6) + ' g' : ''}). <button class="btn sm" id="fgmu" style="margin-left:4px">Koristi</button>` : 'Upiši kalorije pa ti pokažem okvirne raspone za ugljikohidrate i masti.'; const u = el.querySelector('#fgmu'); if (u) u.onclick = () => { const X = fdMacroHint(k, num(b.querySelector('#fgp').value)); b.querySelector('#fgc').value = X.c; b.querySelector('#fgf').value = Math.max(X.f, kg ? Math.round(kg * .6) : 0); }; };
+    mh(); b.querySelector('#fgk').oninput = mh; b.querySelector('#fgp').oninput = mh;
+    { const u = b.querySelector('#fguse'); if (u) u.onclick = () => { b.querySelector('#fgk').value = fdKcalHint(kg).k; mh(); }; }
+    b.querySelector('#fgok').onclick = async () => { const k = num(b.querySelector('#fgk').value), pr = num(b.querySelector('#fgp').value), ca = num(b.querySelector('#fgc').value), fa = num(b.querySelector('#fgf').value);
       if (k != null && (k < 800 || k > 8000)) { toast('Kalorije: između 800 i 8000'); return; } if (pr != null && (pr < 20 || pr > 500)) { toast('Proteini: između 20 i 500 g'); return; }
-      p.foodG = {kcal: k ? Math.round(k) : null, prot: pr ? Math.round(pr) : null}; await saveProf(p); toast('Spremljeno'); if (back) foodModal(); else { render(); foodSetModal(); } };
+      if (ca != null && (ca < 20 || ca > 1000)) { toast('Ugljikohidrati: između 20 i 1000 g'); return; } if (fa != null && (fa < 10 || fa > 400)) { toast('Masti: između 10 i 400 g'); return; }
+      p.foodG = {kcal: k ? Math.round(k) : null, prot: pr ? Math.round(pr) : null, carb: ca ? Math.round(ca) : null, fat: fa ? Math.round(fa) : null}; await saveProf(p); toast('Spremljeno'); if (back) foodModal(); else { render(); foodSetModal(); } };
     const bk = b.querySelector('#fgbk'); if (bk) bk.onclick = () => closeModal();
   });
 }
 function foodSetModal() {
   const p = prof(), G = p.foodG || {};
   modal('Prehrana', `<div class="mi" style="cursor:default"><span class="l">Praćenje prehrane<span class="exen">Kartica Prehrana u donjoj traci (Povijest je tada pod Napretkom): upis hrane, barkod, kalorije i proteini</span></span><button class="tgl${Food.on() ? ' on' : ''}" id="fs_on" aria-pressed="${Food.on()}" aria-label="Praćenje prehrane"></button></div>
-  ${Food.on() ? `<button class="mi" id="fs_g"><span class="l">Ciljevi<span class="exen">${G.kcal || G.prot ? [G.kcal ? G.kcal + ' kcal' : '', G.prot ? G.prot + ' g proteina' : ''].filter(Boolean).join(' · ') : 'bez cilja'}</span></span><span class="mut">${ico('chev', 16)}</span></button>` : ''}
+  ${Food.on() ? `<button class="mi" id="fs_g"><span class="l">Ciljevi<span class="exen">${G.kcal || G.prot || G.carb || G.fat ? [G.kcal ? G.kcal + ' kcal' : '', G.prot ? G.prot + ' g proteina' : '', G.carb ? G.carb + ' g UH' : '', G.fat ? G.fat + ' g masti' : ''].filter(Boolean).join(' · ') : 'bez cilja'}</span></span><span class="mut">${ico('chev', 16)}</span></button>` : ''}
   <p class="xs mut">Prehranu vidiš samo ti, ni partner ni tim. Podaci o proizvodima s barkodom dolaze iz otvorene baze Open Food Facts; tamo se šalje samo broj barkoda.</p>
   <button class="btn" id="fs_bk" style="width:100%;margin-top:8px">${S.fromGear ? 'Zatvori' : 'Natrag'}</button>`, b => {
     b.querySelector('#fs_on').onclick = async () => { p.foodOn = !Food.on(); p.foodHint = true; await saveProf(p); toast(p.foodOn ? 'Prehrana uključena: kartica Prehrana je u donjoj traci' : 'Prehrana isključena'); if (!p.foodOn && S.tab === 'food') S.tab = 'train'; render(); foodSetModal(); };
@@ -4673,8 +4681,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20d';
+const WN_VER = '2026-12-20e';
 const WHATS_NEW = [
+  ['2026-12-20e', 'Prehrana › Ciljevi: po želji cilj za ugljikohidrate i masti, s okvirnim rasponom za tvoje kalorije (UH 45–60 %, masti 20–35 %) i tipkom Koristi'],
   ['2026-12-20d', 'Prehrana: 22 nova jela kakva se kuhaju doma – burrito, quesadilla, fajitas, tjestenine s piletinom, šunkom ili povrćem, piletina ili puretina s rižom, piletina s batatom, zdjela s piletinom, losos s krumpirom, curry, slatko-kiselo, wok rezanci, grašak varivo, salate s piletinom ili tunom, omlet, zobena kaša s proteinom i grčki jogurt s granolom'],
   ['2026-12-20c', 'Prehrana: tortilja s puretinom i povrćem'],
   ['2026-12-20b', 'Prehrana: tjestenina u umaku sa svinjetinom (u rajčici ili u vrhnju)'],
