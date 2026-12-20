@@ -356,7 +356,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20o';
+const APP_VERSION = '2026-12-20p';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2498,7 +2498,7 @@ function socialModal() {
 }
 /* ---------- vodič kroz aplikaciju (5 koraka, istaknuti dio + oblačić) ---------- */
 const TOUR_BETA = ['910fe0cf-6abf-432e-8308-c2585e813054'];
-const tourOn = () => !!((Cloud.user && TOUR_BETA.includes(Cloud.user.id)) || ls.get('tl_beta', false));
+const tourOn = () => true; // 20. 12. 23:15 Manuel: svima (TOUR_BETA ostaje za buduće probe)
 const TOUR = [
   ['.today', 'Ovo je tvoj današnji trening', 'Spotter ga bira iz tvog tjednog plana. Stisni <b>Kreni</b> i za svaku seriju dobiješ prijedlog kile. Ako si već trenirao bez mobitela, <b>Upiši odrađen</b>.'],
   ['#navplus', 'Tipka + je za sve novo', '<b>Kreni trening</b>, upiši <b>hranu</b> ili <b>kardio</b>. Pod <b>Više</b> su gotovi planovi, cross trening (WOD), novi plan i upis treninga koji si već odradio.'],
@@ -4761,8 +4761,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20o';
+const WN_VER = '2026-12-20p';
 const WHATS_NEW = [
+  ['2026-12-20p', 'Kratki vodič kroz aplikaciju sad dobivaju svi korisnici (jednom); ponovno ga pokreneš u Pomoć i vodič.'],
   ['2026-12-20o', 'Novi početni zaslon s 8 glavnih mogućnosti i kratki vodič kroz aplikaciju u 5 koraka (Pomoć i vodič › Prođi vodič ponovno).'],
   ['2026-12-20n', 'Na kartici današnjeg treninga: Upiši odrađen (bez partnera umjesto tipke Zajedno, s partnerom kao poveznica ispod) za trening koji si odradio bez upisa'],
   ['2026-12-20m', 'Nove obavijesti (svaka se gasi posebno): podsjetnik na prvi trening, podsjetnik za prehranu u 20:30 i jedan podsjetnik nakon 7 dana bez treninga; novi korisnici odmah mogu uključiti obavijesti'],
