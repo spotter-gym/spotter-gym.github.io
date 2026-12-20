@@ -59,7 +59,7 @@ FOODS.push(
 ['Sendvič s jajem',230,10,24,10,'1 sendvič',180,'sandwich'],['Sendvič s puretinom (integralni)',200,13,24,5,'1 sendvič',200,'sandwich'],
 ['Sendvič sa sirom i povrćem',240,10,27,10,'1 sendvič',180,'sandwich vegetarijanski'],['Sendvič s kulenom',300,13,27,16,'1 sendvič',180,'sandwich'],
 ['Tost sa šunkom i sirom',280,13,30,12,'1 tost',130,'toast sendvič'],['Baguette sa šunkom i sirom',260,12,32,9,'1 baguette',250,'sendvič panini'],
-['Panini s piletinom',240,14,28,8,'1 panini',220,'sendvič'],['Wrap s piletinom',200,11,20,8,'1 wrap',250,'tortilja'],
+['Panini s piletinom',240,14,28,8,'1 panini',220,'sendvič'],['Wrap s piletinom',200,11,20,8,'1 wrap',250,'tortilja'],['Tortilja s puretinom i povrćem',170,13,18,5,'1 tortilja',240,'wrap puretina salata grašak kukuruz umak'],
 ['Hamburger',250,13,30,9,'1 kom',110,'burger'],['Cheeseburger',265,14,29,11,'1 kom',120,'burger'],['Veliki burger (dupli)',250,13,19,13,'1 kom',215,'burger big mac'],
 ['Pileći burger',260,12,28,11,'1 kom',160,'burger'],['Hot dog',250,9,24,13,'1 kom',110,'hrenovka pecivo'],
 ['Kebab u pecivu',215,12,20,9,'1 kebab',350,'giros doner'],['Kebab u tortilji (dürüm)',210,11,21,9,'1 kebab',400,'durum giros'],['Döner meso',215,18,3,15,'',0,'kebab giros'],

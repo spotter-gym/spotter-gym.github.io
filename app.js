@@ -353,7 +353,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20b';
+const APP_VERSION = '2026-12-20c';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -4673,8 +4673,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20b';
+const WN_VER = '2026-12-20c';
 const WHATS_NEW = [
+  ['2026-12-20c', 'Prehrana: tortilja s puretinom i povrćem'],
   ['2026-12-20b', 'Prehrana: tjestenina u umaku sa svinjetinom (u rajčici ili u vrhnju)'],
   ['2026-12-20a', 'Prehrana: kod hrane na šnite, komade, žlice ili porcije tipke − i + dodaju ili oduzmu po jednu (npr. 3 × šnita = 105 g), a kalorije se odmah preračunaju'],
   ['2026-12-19x', 'Nova kartica dnevnog izazova: otkrij izazov i karte se promiješaju pa se okrene tvoja; na kraju treninga kratko slavlje s konfetima (dodir preskače)'],
