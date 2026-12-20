@@ -76,7 +76,7 @@ FOODS.push(
 ['Maneštra',80,4,11,2,'1 tanjur',350,'varivo'],['Varivo od povrća',60,2,8,2,'1 tanjur',350,''],['Punjena paprika',120,6,9,6.5,'1 paprika',250,''],
 ['Pileća juha s rezancima',35,2.5,4,1,'1 tanjur',300,'juha'],['Goveđa juha',30,2.5,2,1.3,'1 tanjur',300,'juha'],['Krem juha',60,1.5,6,3.5,'1 tanjur',300,'juha'],
 ['Rižoto s piletinom',140,7,18,4.5,'1 tanjur',300,'rizoto'],['Rižoto s plodovima mora',130,7,18,3.5,'1 tanjur',300,'rizoto'],['Crni rižoto',140,7,19,4,'1 tanjur',300,'sipa'],
-['Špageti bolonjez',150,7,19,5,'1 tanjur',350,'tjestenina bolognese'],['Špageti carbonara',190,8,20,9,'1 tanjur',350,'tjestenina'],['Tjestenina s tunom',160,9,21,4.5,'1 tanjur',350,''],
+['Špageti bolonjez',150,7,19,5,'1 tanjur',350,'tjestenina bolognese'],['Špageti carbonara',190,8,20,9,'1 tanjur',350,'tjestenina'],['Tjestenina s tunom',160,9,21,4.5,'1 tanjur',350,''],['Tjestenina u umaku sa svinjetinom',155,8.5,18,5.5,'1 tanjur',350,'pasta svinjetina umak rajčica gulaš'],['Tjestenina sa svinjetinom u vrhnju',185,8.5,18,9,'1 tanjur',350,'pasta svinjetina umak vrhnje'],
 ['Lazanje',160,8.5,13,8,'1 komad',300,'lasagne'],['Musaka',150,7,10,9,'1 komad',300,''],['Njoki s umakom',150,4,25,4,'1 tanjur',300,'gnocchi'],
 ['Pohani pileći odrezak',245,18,13,13,'1 komad',150,'pohana piletina šnicla'],['Bečki odrezak',260,16,13,16,'1 komad',150,'pohani šnicla'],
 ['Pileći nuggetsi',296,15,16,19,'1 kom',18,'medaljoni'],['Pečena piletina s kožom',240,27,0,14,'1 batak',150,''],['Pileća krilca',250,24,0,17,'1 krilce',35,'krila'],
