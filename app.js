@@ -354,7 +354,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20k';
+const APP_VERSION = '2026-12-20l';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2333,6 +2333,7 @@ function todayPick() {
     if (t && !doneToday.length) return {r: t, k: 'Danas na redu'};
     const nx = dated.filter(r => ord(routineDay(r)) > ord(dow) && !doneWeek.has(r.id)).sort((a, b) => ord(routineDay(a)) - ord(routineDay(b)))[0];
     if (nx) return {r: nx, k: 'Sljedeći trening · ' + DAYF[routineDay(nx)], done: doneToday.length > 0};
+    { const nm = new Date(wk + 7 * 864e5), nt = tmpPlan(dstr(nm)).filter(r => !own.includes(r)); if (nt.length) { const f = nt.slice().sort((a, b) => (routineDay(a) == null ? 9 : ord(routineDay(a))) - (routineDay(b) == null ? 9 : ord(routineDay(b))) || (a.order || 0) - (b.order || 0))[0]; return {r: f, k: 'Sljedeći tjedan · ' + (routineDay(f) != null ? DAYF[routineDay(f)] : ownFolder(f)), done: doneToday.length > 0}; } }
     const first = dated.slice().sort((a, b) => ord(routineDay(a)) - ord(routineDay(b)))[0];
     return {r: first, k: 'Sljedeći tjedan · ' + DAYF[routineDay(first)], done: doneToday.length > 0};
   }
@@ -3800,7 +3801,7 @@ function avPraise() {
   try { const a = new Date(Date.now() - 30 * 864e5), st = periodStats(a, new Date(Date.now() + 864e5)); if (st.gains.length && st.gains[0][1] >= 5) out.push(exName(st.gains[0][0]) + ': +' + Math.round(st.gains[0][1]) + ' % u zadnjih mjesec dana. Vidi se rad!'); } catch (e) {}
   try { if (Team.data && Team.st && Team.st.team && Cloud.user) { const nm = Team.st.team.name || 'timu';
     const P1 = tmBoard('w', -1); if (P1[0] && P1[0].pts && P1[0].m.uid === Cloud.user.id && (!P1[1] || P1[0].pts > P1[1].pts)) out.push('Prošli tjedan si bio prvi u timu „' + nm + '”! 🥇 Svaka čast.');
-    const P0 = tmBoard('w', 0); if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) out.push('Trenutno vodiš u timu „' + nm + '”. Drži ritam do nedjelje!'); } } catch (e) {}
+    const P0 = tmBoard('w', 0); if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) { const dw = new Date().getDay(); out.push(dw === 0 ? 'Tjedan je pri kraju, a ti si prvi u timu „' + nm + '”! 🥇 Pobjednik se proglašava sutra ujutro.' : dw === 6 ? 'Vodiš u timu „' + nm + '”. Još samo vikend do pobjede!' : 'Trenutno vodiš u timu „' + nm + '”. Drži ritam do kraja tjedna!'); } if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) out.push('Trenutno vodiš u timu „' + nm + '”. Drži ritam do nedjelje!'); } } catch (e) {}
   return out;
 }
 /* dodir avatara: sljedeća poruka (mješavina poruka i savjeta o aplikaciji), avatar se više ne povećava */
@@ -4719,7 +4720,7 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20k';
+const WN_VER = '2026-12-20l';
 const WHATS_NEW = [
   ['2026-12-20k', 'Planovi za praznike i posebne tjedne: kad ih partner složi, na početnoj te pita želiš li ih i ti (uz mogućnost automatskog preuzimanja); privremeni plan se ne označava nego sam vrijedi u svom tjednu'],
   ['2026-12-20j', 'Prehrana: voće, povrće i jaja biraš po veličini (mala, srednja, velika) i broju (¼, ½, 1, 2…), a narezak i sir po kriškama (tanka, obična, debela); dodane salame (zimska, pileća, parizer, pureća prsa, pečenica)'],
