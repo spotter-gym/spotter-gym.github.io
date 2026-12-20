@@ -354,7 +354,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20l';
+const APP_VERSION = '2026-12-20m';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3357,7 +3357,7 @@ document.addEventListener('click', e => {
 addEventListener('scroll', tipHide, true); addEventListener('resize', tipHide);
 /* ---------- obavijesti (web push, 18. 12.) ---------- */
 const PUSH_PUB = 'BJChXjTrTWPI8lOFdhKB5ZU6q9P5mVU03NkYzwIPInQ7KbOxTJ0NCXkbYlOhO_-d7jEyEAl937SQVMVZqX9PGiw';
-const PUSH_K = [['remind', 'Podsjetnik na trening', 'Na dane iz tvog plana, sat prije nego obično kreneš. Ne dolazi ako si taj dan već trenirao.'], ['streak', 'Niz u opasnosti', 'Nedjelja u 18:00, ako ti za tjedni cilj fali jedan trening.'], ['chal', 'Dnevni izazov', 'U podne na dane izazova, ako ga imaš uključenog.'], ['team', 'Partner i tim', 'Kad kum ili netko iz tima završi trening (najviše 2 dnevno).'], ['week', 'Tjedni izvještaj', 'Nedjelja u 20:00: treninzi, rekordi i vrijeme u tjednu.']];
+const PUSH_K = [['first', 'Prvi trening', 'Dok još nemaš nijedan trening: najviše 3 puta u prvih 10 dana, u 18:00.'], ['remind', 'Podsjetnik na trening', 'Na dane iz tvog plana, sat prije nego obično kreneš. Ne dolazi ako si taj dan već trenirao.'], ['food', 'Prehrana', 'U 20:30, ako danas još ništa nisi upisao (najviše 3 puta tjedno, samo ako koristiš Prehranu).'], ['back', 'Povratak nakon pauze', 'Jednom, kad prođe 7 dana bez treninga.'], ['streak', 'Niz u opasnosti', 'Nedjelja u 18:00, ako ti za tjedni cilj fali jedan trening.'], ['chal', 'Dnevni izazov', 'U podne na dane izazova, ako ga imaš uključenog.'], ['team', 'Partner i tim', 'Kad kum ili netko iz tima završi trening (najviše 2 dnevno).'], ['week', 'Tjedni izvještaj', 'Nedjelja u 20:00: treninzi, rekordi i vrijeme u tjednu.']];
 const Push = {
   ok: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
   ios: () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
@@ -3381,7 +3381,8 @@ const Push = {
     let level = 0, streak = 0, goal = 3; try { level = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5); streak = gymHist().streak; goal = weekGoal(weekStart(new Date())); } catch (e) {}
     let chDays = [], chMin = 10; try { if (chOn()) { const c = chCfg(); chDays = c.days; chMin = c.min; } } catch (e) {}
     const at = this.autoTime();
-    return {on: true, k: Object.assign({remind: true, streak: true, chal: true, team: true, week: true}, s.k || {}), timeMode: s.timeMode || 'auto', time: s.time || at.t, autoTime: at.t, days: [...new Set(days)], plan, hints, goal, streak, level, chDays, chMin};
+    let nW = 0, lastW = null, hasPlan = false, foodUsed = false, created = null; try { const ws = myW().filter(w => !w.challenge); nW = ws.length; lastW = ws.length ? (ws[0].date || dstr(new Date(Math.max(...ws.map(w => w.start))))) : null; if (ws.length) lastW = dstr(new Date(Math.max(...ws.map(w => w.start)))); hasPlan = !!((prof() || {}).planFolder) || planR().length > 0; foodUsed = Food.on() && (Object.values(Food.days || {}).some(d => (d.items || []).length) || (Food.mine || []).length > 0); created = (prof() || {}).created || null; } catch (e) {}
+    return {on: true, k: Object.assign({first: true, remind: true, food: true, back: true, streak: true, chal: true, team: true, week: true}, s.k || {}), nW, lastW, hasPlan, foodUsed, created, timeMode: s.timeMode || 'auto', time: s.time || at.t, autoTime: at.t, days: [...new Set(days)], plan, hints, goal, streak, level, chDays, chMin};
   },
   async enable() {
     if (this.ios() && !isStandalone()) { modal('Obavijesti na iPhoneu', `<p class="sm">Na iPhoneu obavijesti rade tek kad je Spotter dodan na početni zaslon (iOS 16.4 ili noviji).</p><ol class="sm" style="padding-left:20px;line-height:1.6"><li>U Safariju dodirni <b>Dijeli</b> (kvadrat sa strelicom).</li><li>Odaberi <b>Dodaj na početni zaslon</b>.</li><li>Otvori Spotter s početnog zaslona pa ovdje uključi obavijesti.</li></ol>`, ''); return false; }
@@ -3442,10 +3443,10 @@ function notifModal() {
   draw();
 }
 function pushAskCard() {
-  if (Push.on() || ls.get('tl_push_no', 0) || !myW().length) return '';
+  if (Push.on() || ls.get('tl_push_no', 0)) return ''; const first = !myW().length;
   if (!Push.ok() && !(Push.ios() && !isStandalone())) return '';
   const at = Push.autoTime();
-  return `<div class="card" style="display:flex;gap:12px;align-items:center;background:var(--accs)"><span style="flex:none;width:40px;height:40px;border-radius:20px;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center">${ico('bell', 20)}</span><div style="flex:1"><b>Želiš podsjetnik na trening?</b><div class="xs mut">${at.auto ? 'Javimo ti se sat prije nego obično kreneš (oko ' + at.t + ').' : 'Javimo ti se na dane treninga. Vrijeme se prilagodi tvojim navikama.'}</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn p sm" id="pushgo">Uključi</button><button class="btn sm" id="pushno" style="background:transparent">Ne hvala</button></div></div>`;
+  return `<div class="card" style="display:flex;gap:12px;align-items:center;background:var(--accs)"><span style="flex:none;width:40px;height:40px;border-radius:20px;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center">${ico('bell', 20)}</span><div style="flex:1"><b>${first ? 'Želiš da te podsjetim na prvi trening?' : 'Želiš podsjetnik na trening?'}</b><div class="xs mut">${first ? 'Javim ti se najviše 3 puta u prvih 10 dana. Kasnije podsjetnik prati tvoje dane treninga.' : at.auto ? 'Javimo ti se sat prije nego obično kreneš (oko ' + at.t + ').' : 'Javimo ti se na dane treninga. Vrijeme se prilagodi tvojim navikama.'}</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn p sm" id="pushgo">Uključi</button><button class="btn sm" id="pushno" style="background:transparent">Ne hvala</button></div></div>`;
 }
 function bindPushAsk() {
   const g = $('#pushgo'); if (g) g.onclick = async () => { const ok = await Push.enable(); if (ok) render(); };
@@ -4720,8 +4721,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20l';
+const WN_VER = '2026-12-20m';
 const WHATS_NEW = [
+  ['2026-12-20m', 'Nove obavijesti (svaka se gasi posebno): podsjetnik na prvi trening, podsjetnik za prehranu u 20:30 i jedan podsjetnik nakon 7 dana bez treninga; novi korisnici odmah mogu uključiti obavijesti'],
   ['2026-12-20k', 'Planovi za praznike i posebne tjedne: kad ih partner složi, na početnoj te pita želiš li ih i ti (uz mogućnost automatskog preuzimanja); privremeni plan se ne označava nego sam vrijedi u svom tjednu'],
   ['2026-12-20j', 'Prehrana: voće, povrće i jaja biraš po veličini (mala, srednja, velika) i broju (¼, ½, 1, 2…), a narezak i sir po kriškama (tanka, obična, debela); dodane salame (zimska, pileća, parizer, pureća prsa, pečenica)'],
   ['2026-12-20i', 'Prehrana: svaka namirnica ima okvirnu prosječnu porciju (npr. suhi mlinci 70 g, tjestenina 80 g, riža 75 g), uz pakiranje gdje ima smisla; tipka Spremi ovu količinu kao moju porciju'],
