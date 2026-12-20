@@ -239,6 +239,7 @@ function render() {
   ({train: renderTrain, hist: renderHist, body: renderBody, prog: renderProg, food: renderFood})[S.tab]();
   if (fOn && S.tab === 'hist') { const w = document.querySelector('#app .wrap'); if (w) { w.insertAdjacentHTML('afterbegin', progSeg('hist').replace('class="seg"', 'class="seg" style="margin-bottom:12px"')); bindPm(); } }
   bindTop();
+  if (S.tab === 'train') tourMaybe();
 }
 
 /* ---------- onboarding / profiles ---------- */
@@ -267,8 +268,9 @@ function renderOnboard() {
   const head = `<div class="wrap" style="padding-top:30px"><div style="margin-bottom:10px">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}</div>${dots}`;
   let body = '';
   if (OB.step === 0) { $('#app').innerHTML = `<div class="wrap wel"><div class="welh">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}<h1>Spotter</h1><p>Dnevnik treninga koji misli umjesto tebe.</p></div>
-    <div class="welf">${[['trend', 'Predlaže težinu za svaku seriju', 'Upišeš što si digao, a idući put znaš točno koliko staviti.'], ['body', 'Vidiš koje mišiće radiš', 'Tijelo u bojama pokazuje što je odrađeno, a što se odmara.'], ['trophy', 'Natječi se s prijateljima', 'Tim, tjedni bodovi i rekordi, ili trening u paru.']].map(([i, a, b]) => `<div class="welr"><span class="weli">${ico(i, 26)}</span><span><b>${a}</b><span>${b}</span></span></div>`).join('')}</div>
-    <button class="btn p w welgo" id="obstart">Kreni</button><p class="xs mut" style="text-align:center;margin-top:10px">Besplatno, bez reklama. <a href="#" id="oblo" style="color:var(--mut)">Odjava</a></p></div>`;
+    <h2 class="welt">Sve za teretanu i prehranu na jednom mjestu</h2>
+    <div class="welg">${[['trend', 'Predlaže težinu', 'Za svaku seriju zna koliko staviti idući put.'], ['list', 'Gotovi planovi', 'Masa, snaga, mršavljenje, kod kuće. Ili složi svoj.'], ['flame', 'Prehrana i barkod', 'Kalorije i proteini, skeniraj proizvod iz dućana.'], ['body', 'Mišići u bojama', 'Vidiš što si radio, a što se još odmara.'], ['user', 'Avatar koji raste', 'Tvoj lik jača s tobom i daje savjete.'], ['star', 'Dnevni izazov', '10 minuta doma, niz i značke.'], ['trophy', 'Tim i partner', 'Tjedni bodovi s prijateljima, trening u paru.'], ['gauge', 'Napredak i rekordi', 'Grafovi, razine, slike za dijeljenje.']].map(([i, a, b]) => `<div class="welc"><span class="weli">${ico(i, 20)}</span><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    <button class="btn p w welgo" id="obstart">Kreni</button><p class="xs mut" style="text-align:center;margin-top:10px">Besplatno · bez reklama · u razvoju (BETA). <a href="#" id="oblo" style="color:var(--mut)">Odjava</a></p></div>`;
     $('#obstart').onclick = () => { OB.step = 1; renderOnboard(); }; $('#oblo').onclick = e => { e.preventDefault(); Cloud.signOut(); }; return; }
   if (OB.step === 1) body = `<h1 class="cond" style="font-size:40px;line-height:1;margin:0 0 8px">Dobrodošao u Spotter</h1><p class="mut">Kako da te zovemo? Nadimak vidi i partner s kojim se povežeš.</p>
     <div class="card"><label class="sm mut" for="obn">Nadimak / ime</label><input class="in" id="obn" maxlength="30" value="${esc(OB.name)}" autocomplete="nickname"><div style="height:12px"></div>
@@ -354,7 +356,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20n';
+const APP_VERSION = '2026-12-20o';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2494,13 +2496,50 @@ function socialModal() {
     b.querySelector('#so_ptn').onclick = () => partnerModal(); b.querySelector('#so_team').onclick = () => teamModal(); b.querySelector('#so_inv').onclick = () => inviteModal(); b.querySelector('#so_bk').onclick = () => profileMenu();
   });
 }
+/* ---------- vodič kroz aplikaciju (5 koraka, istaknuti dio + oblačić) ---------- */
+const TOUR_BETA = ['910fe0cf-6abf-432e-8308-c2585e813054'];
+const tourOn = () => !!((Cloud.user && TOUR_BETA.includes(Cloud.user.id)) || ls.get('tl_beta', false));
+const TOUR = [
+  ['.today', 'Ovo je tvoj današnji trening', 'Spotter ga bira iz tvog tjednog plana. Stisni <b>Kreni</b> i za svaku seriju dobiješ prijedlog kile. Ako si već trenirao bez mobitela, <b>Upiši odrađen</b>.'],
+  ['#navplus', 'Tipka + je za sve novo', '<b>Kreni trening</b>, upiši <b>hranu</b> ili <b>kardio</b>. Pod <b>Više</b> su gotovi planovi, cross trening (WOD), novi plan i upis treninga koji si već odradio.'],
+  ['#nav', 'Prehrana, Tijelo i Napredak', '<b>Prehrana</b>: kalorije, proteini i skeniranje barkoda. <b>Tijelo</b>: mišići u bojama i koliko su se oporavili. <b>Napredak</b>: grafovi, rekordi, razine i povijest treninga.'],
+  ['#avcard, .chc', 'Avatar i dnevni izazov', 'Tvoj <b>avatar</b> raste s treninzima, hvali te i daje savjete (dodirni ga). <b>Dnevni izazov</b> je 10 minuta doma za dane bez teretane, uključuješ ga u Postavkama.'],
+  ['#pbtn', 'Profil i postavke', 'Ovdje su <b>Moj gym</b> (tvoja oprema i kile), <b>obavijesti</b>, <b>tim i partner</b>, <b>pozovi prijatelja</b> i <b>Pomoć i vodič</b>, gdje ovaj vodič možeš pokrenuti ponovno.']
+];
+function tourStart(force) {
+  if (document.querySelector('.tour')) return; if (S.tab !== 'train') { S.tab = 'train'; render(); }
+  closeModal(); window.scrollTo(0, 0); Usage.hit('tour'); let i = 0;
+  const ov = document.createElement('div'); ov.className = 'tour'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
+  const done = async () => { ov.remove(); window.removeEventListener('resize', draw); const p = prof(); if (p && !p.tourDone) { p.tourDone = Date.now(); await saveProf(p); } };
+  const draw = () => {
+    const st = TOUR[i]; let el = null; for (const sel of st[0].split(',')) { el = document.querySelector(sel.trim()); if (el && el.getClientRects().length && getComputedStyle(el).display !== 'none') break; el = null; }
+    if (!el) { if (i < TOUR.length - 1) { i++; return draw(); } return done(); }
+    const r0 = el.getBoundingClientRect(); if (r0.top < 60 || r0.bottom > innerHeight - 20) { if (getComputedStyle(el).position !== 'fixed' && !el.closest('#nav')) { window.scrollBy(0, r0.top - Math.max(80, (innerHeight - r0.height) / 3)); } }
+    const r = el.getBoundingClientRect(), pad = 6, br = Math.min(28, parseFloat(getComputedStyle(el).borderRadius) + pad || 18);
+    const last = i === TOUR.length - 1, dots = TOUR.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'pa' : ''}"></i>`).join('');
+    ov.innerHTML = `<div class="tour-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px;border-radius:${br}px"></div>
+      <div class="tour-tip"><div class="tour-d">${dots}<span>${i + 1} od ${TOUR.length}</span></div><h2>${st[1]}</h2><p>${st[2]}</p>
+      <div class="row" style="gap:10px;flex-wrap:nowrap">${last ? '' : '<button class="btn" id="tr_skip" style="flex:1">Preskoči</button>'}<button class="btn p" id="tr_next" style="flex:1">${last ? (myW().length ? 'Gotovo' : 'Kreni s prvim treningom') : 'Dalje'}</button></div></div>`;
+    const tip = ov.querySelector('.tour-tip'), th = tip.offsetHeight, below = r.bottom + pad + 16, above = r.top - pad - 16 - th;
+    const top = (innerHeight - below >= th + 12) && r.top < innerHeight / 2 ? below : above >= 12 ? above : Math.max(12, Math.min(innerHeight - th - 12, below));
+    tip.style.top = top + 'px'; tip.classList.add(top > r.top ? 'dn' : 'up'); tip.style.setProperty('--ax', Math.max(28, Math.min(innerWidth - 44, r.left + r.width / 2) - tip.getBoundingClientRect().left) + 'px');
+    const nx = ov.querySelector('#tr_next'); nx.focus(); nx.onclick = () => { if (last) return done(); i++; draw(); };
+    const sk = ov.querySelector('#tr_skip'); if (sk) sk.onclick = () => done();
+  };
+  window.addEventListener('resize', draw); setTimeout(draw, 60);
+}
+function tourMaybe() {
+  const p = prof(); if (!p || p.tourDone || !tourOn() || S.active || S.tab !== 'train' || document.querySelector('#mod .sheet, .tour, .avov')) return;
+  clearTimeout(S.tourT); S.tourT = setTimeout(() => { const q = prof(); if (q && !q.tourDone && S.tab === 'train' && !S.active && !document.querySelector('#mod .sheet, .tour, .avov')) tourStart(); }, 900);
+}
 function helpModal() {
-  modal('Pomoć i vodič', `<div>${mis('hp_eq', 'dumb', 'Sprave i vježbe', 'kako se namješta, mišići, česte greške')}${mis('hp_gl', 'book', 'Rječnik pojmova', 'serija, drop set, RPE, deload, AMRAP…')}${mis('hp_new', 'star', 'Što je novo', 'zadnje promjene u aplikaciji')}${mis('hp_tip', 'bolt', 'Savjeti', 'kratki popis korisnih funkcija')}${mis('hp_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mis('hp_inst', 'dl', 'Dodaj na početni zaslon', 'Spotter kao aplikacija na mobitelu')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a></div>
+  modal('Pomoć i vodič', `<div>${mis('hp_eq', 'dumb', 'Sprave i vježbe', 'kako se namješta, mišići, česte greške')}${mis('hp_gl', 'book', 'Rječnik pojmova', 'serija, drop set, RPE, deload, AMRAP…')}${mis('hp_new', 'star', 'Što je novo', 'zadnje promjene u aplikaciji')}${tourOn() ? mis('hp_tour', 'play', 'Prođi vodič ponovno', '5 koraka kroz aplikaciju') : ''}${mis('hp_tip', 'bolt', 'Savjeti', 'kratki popis korisnih funkcija')}${mis('hp_fb', 'msg', 'Prijedlozi i prijave grešaka')}${isStandalone() ? '' : mis('hp_inst', 'dl', 'Dodaj na početni zaslon', 'Spotter kao aplikacija na mobitelu')}<a class="mi" href="privatnost.html" target="_blank" style="text-decoration:none"><span class="ic">${ico('doc')}</span><span class="l">Pravila privatnosti</span><span class="mut">${ico('chev', 16)}</span></a></div>
   <button class="btn w" id="hp_bk" style="margin-top:12px">Natrag</button>`, b => {
     b.querySelector('#hp_eq').onclick = () => equipModal(); b.querySelector('#hp_gl').onclick = () => glossaryModal(); b.querySelector('#hp_fb').onclick = () => feedbackModal(); b.querySelector('#hp_bk').onclick = () => profileMenu();
     b.querySelector('#hp_new').onclick = () => modal('Što je novo', `<ul style="margin:0;padding-left:18px">${WHATS_NEW.slice(0, 25).map(([v, t]) => `<li class="sm" style="margin-bottom:8px">${esc(t)}</li>`).join('')}</ul><button class="btn w" id="wn_bk" style="margin-top:10px">Natrag</button>`, c => { c.querySelector('#wn_bk').onclick = () => helpModal(); });
     b.querySelector('#hp_tip').onclick = () => modal('Savjeti', `<div>${AV_APP.filter(t => !(t[4] && !t[4]())).map((t, i) => `<div class="mi" style="cursor:default;align-items:flex-start"><span class="l sm" style="white-space:normal">${esc(t[1])}</span>${t[3] ? `<button class="btn sm" data-tipgo="${i}">${esc(t[2])}</button>` : ''}</div>`).join('')}</div><button class="btn w" id="tp_bk" style="margin-top:10px">Natrag</button>`, c => { const L = AV_APP.filter(t => !(t[4] && !t[4]())); c.querySelectorAll('[data-tipgo]').forEach(x => x.onclick = () => { const t = L[+x.dataset.tipgo]; Usage.hit(t[0]); t[3](); }); c.querySelector('#tp_bk').onclick = () => helpModal(); });
     const pi = b.querySelector('#hp_inst'); if (pi) pi.onclick = () => installModal();
+    { const t = b.querySelector('#hp_tour'); if (t) t.onclick = () => { closeModal(); tourStart(true); }; }
   });
 }
 function profileMenu() {
@@ -4722,8 +4761,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20n';
+const WN_VER = '2026-12-20o';
 const WHATS_NEW = [
+  ['2026-12-20o', 'Novi početni zaslon s 8 glavnih mogućnosti i kratki vodič kroz aplikaciju u 5 koraka (Pomoć i vodič › Prođi vodič ponovno).'],
   ['2026-12-20n', 'Na kartici današnjeg treninga: Upiši odrađen (bez partnera umjesto tipke Zajedno, s partnerom kao poveznica ispod) za trening koji si odradio bez upisa'],
   ['2026-12-20m', 'Nove obavijesti (svaka se gasi posebno): podsjetnik na prvi trening, podsjetnik za prehranu u 20:30 i jedan podsjetnik nakon 7 dana bez treninga; novi korisnici odmah mogu uključiti obavijesti'],
   ['2026-12-20k', 'Planovi za praznike i posebne tjedne: kad ih partner složi, na početnoj te pita želiš li ih i ti (uz mogućnost automatskog preuzimanja); privremeni plan se ne označava nego sam vrijedi u svom tjednu'],

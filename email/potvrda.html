@@ -1,0 +1,28 @@
+<!-- Supabase › Authentication › Emails › Confirm signup. Naslov (Subject): Potvrdi svoju adresu za Spotter -->
+<!DOCTYPE html>
+<html lang="hr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Potvrdi e-mail adresu</title></head>
+<body style="margin:0;padding:0;background:#F8F3EC;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F8F3EC;">
+<tr><td align="center" style="padding:32px 14px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+    <tr><td align="center" style="padding-bottom:18px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;letter-spacing:3px;color:#10201E;">SPOTTER</td></tr>
+    <tr><td style="background:#ffffff;border-radius:22px;padding:30px 26px;font-family:Arial,Helvetica,sans-serif;color:#1E1B18;">
+      <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:#10201E;">Još samo jedan korak</h1>
+      <p style="margin:0 0 22px;font-size:16px;line-height:1.5;">Bok! Hvala što si se prijavio u Spotter. Potvrdi svoju e-mail adresu i možeš krenuti s prvim treningom.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:14px;background:#63CBBE;">
+        <a href="{{ .ConfirmationURL }}" style="display:block;padding:15px 18px;font-size:16px;font-weight:bold;color:#10201E;text-decoration:none;border-radius:14px;">Potvrdi e-mail adresu</a>
+      </td></tr></table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;"><tr><td style="background:#EAF7F5;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.5;color:#10201E;">
+        <b>Što te čeka u Spotteru</b><br>Prijedlog kile za svaku seriju · gotovi planovi · prehrana s barkodom · mišići u bojama · tim s prijateljima
+      </td></tr></table>
+      <p style="margin:22px 0 6px;font-size:13px;line-height:1.5;color:#6B635B;">Gumb ne radi? Kopiraj ovu poveznicu u preglednik:</p>
+      <p style="margin:0 0 18px;font-size:12px;line-height:1.4;word-break:break-all;"><a href="{{ .ConfirmationURL }}" style="color:#2E8F84;">{{ .ConfirmationURL }}</a></p>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#6B635B;">Nisi se ti prijavio? Slobodno zanemari ovu poruku, račun neće biti otvoren.</p>
+    </td></tr>
+    <tr><td align="center" style="padding-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6B635B;">Spotter · dnevnik treninga · <a href="https://spotter-gym.github.io" style="color:#6B635B;">spotter-gym.github.io</a></td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
