@@ -357,7 +357,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-20q';
+const APP_VERSION = '2026-12-21a';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -519,7 +519,7 @@ function editRoutine(r, folder) {
     const rows = R.items.map((it, i) => { const tm = isTime(it.ex);
       const wrows = it.warm ? `<div class="srow"><span class="sn w">W</span><span class="xs" style="flex:1">2 serije zagrijavanja, automatski prema radnoj težini</span><button class="btn sm" data-tg="warm" data-i="${i}">Ukloni</button></div>` : '';
       const srows = it.types.map((t, k) => `<div class="srow"><span class="sn ${t}">${t === 'f' ? 'F' : k + 1}</span>${typeBtn(t, i, k)}<span style="flex:1"></span>${it.types.length > 1 ? `<button class="btn sm" data-srm="${i}:${k}" aria-label="Ukloni seriju">×</button>` : ''}</div>`).join('');
-      return `<div class="ed"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">${it.g ? `<span class="ssl">${esc(it.g)}</span>` : ''}${esc(exName(it.ex))}${EX[it.ex] && EX[it.ex].en ? `<span class="exen">${esc(EX[it.ex].en)}</span>` : ''}</b><button class="btn sm" data-up="${i}" aria-label="Gore">↑</button><button class="btn sm" data-dn="${i}" aria-label="Dolje">↓</button><button class="btn sm" data-sw="${i}" aria-label="Zamijeni">⇄</button><button class="btn sm d" data-rm="${i}" aria-label="Ukloni">×</button></div>
+      return `<div class="ed"><div class="row" style="flex-wrap:nowrap"><button class="edth" data-exv="${i}" aria-label="Opis vježbe ${esc(exName(it.ex))}">${EX[it.ex] && EX[it.ex].img ? `<img src="img/${esc(it.ex)}_0.jpg" alt="" loading="lazy">` : ico('dumb', 20)}</button><b style="flex:1;cursor:pointer" data-exv="${i}">${it.g ? `<span class="ssl">${esc(it.g)}</span>` : ''}${esc(exName(it.ex))}${EX[it.ex] && EX[it.ex].en ? `<span class="exen">${esc(EX[it.ex].en)}</span>` : ''}</b><button class="btn sm" data-up="${i}" aria-label="Gore">↑</button><button class="btn sm" data-dn="${i}" aria-label="Dolje">↓</button><button class="btn sm" data-sw="${i}" aria-label="Zamijeni">⇄</button><button class="btn sm d" data-rm="${i}" aria-label="Ukloni">×</button></div>
       <div class="g" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div><label>${tm ? 'Sek od' : 'Pon. od'}</label><input data-k="rmin" data-i="${i}" inputmode="numeric" value="${esc(it.rmin)}"></div><div><label>do</label><input data-k="rmax" data-i="${i}" inputmode="numeric" value="${esc(it.rmax)}"></div><div><label>Odmor (s)</label><input data-k="rest" data-i="${i}" inputmode="numeric" value="${esc(it.rest)}"></div><div><label>Superset</label><select data-k="g" data-i="${i}">${['', 'A', 'B', 'C', 'D', 'E'].map(g => `<option ${it.g === g || (!it.g && !g) ? 'selected' : ''} value="${g}">${g || '–'}</option>`).join('')}</select></div></div>
       <div class="sets2">${wrows}${srows}</div>
       <div class="row" style="margin-top:8px"><button class="btn sm" data-sadd="${i}">+ Serija</button>${it.warm ? '' : `<button class="btn sm" data-tg="warm" data-i="${i}">+ Zagrijavanje</button>`}<button class="tg o ${it.opt ? 'on' : ''}" data-tg="opt" data-i="${i}">Neobavezno</button></div></div>`; }).join('');
@@ -537,6 +537,7 @@ function editRoutine(r, folder) {
       b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => { sync(); const i = +x.dataset.up; if (i > 0) [R.items[i - 1], R.items[i]] = [R.items[i], R.items[i - 1]]; draw(); });
       b.querySelectorAll('[data-dn]').forEach(x => x.onclick = () => { sync(); const i = +x.dataset.dn; if (i < R.items.length - 1) [R.items[i + 1], R.items[i]] = [R.items[i], R.items[i + 1]]; draw(); });
       b.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { sync(); R.items.splice(+x.dataset.rm, 1); draw(); });
+      b.querySelectorAll('[data-exv]').forEach(x => x.onclick = () => { sync(); const sh = document.querySelector('#mod .sheet'), sc = sh ? sh.scrollTop : 0; S.exBack = () => { draw(); const s2 = document.querySelector('#mod .sheet'); if (s2) s2.scrollTop = sc; }; exInfo(R.items[+x.dataset.exv].ex); });
       b.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => { sync(); const k = +x.dataset.sw; pickExercise(id => { R.items[k] = Object.assign({}, R.items[k], {ex: id}); draw(); }, draw, R.items[k].ex); });
       b.querySelectorAll('[data-tg]').forEach(x => x.onclick = () => { sync(); const it = R.items[+x.dataset.i]; it[x.dataset.tg] = !it[x.dataset.tg]; if (!it[x.dataset.tg]) delete it[x.dataset.tg]; draw(); });
       b.querySelectorAll('[data-st]').forEach(x => x.onclick = () => { sync(); const [i, k] = x.dataset.st.split(':').map(Number); const it = R.items[i]; it.types[k] = it.types[k] === 'n' ? 'f' : it.types[k] === 'f' ? 'd' : 'n'; draw(); });
@@ -1098,15 +1099,16 @@ function zoomImg(id, k) {
   ov.onclick = () => ov.remove(); draw();
 }
 function exInfo(id) {
-  const x = EX[id]; if (!x) return; const p = prof(); const note = (p.notes || {})[id] || '';
+  const x = EX[id]; if (!x) return; const xb = S.exBack || null; S.exBack = null; const p = prof(); const note = (p.notes || {})[id] || '';
   modal(x.n, `${x.en ? `<p class="sm mut" style="margin:-8px 0 10px">${esc(x.en)}</p>` : ''}${x.img ? `<div class="pics"><img src="img/${esc(id)}_0.jpg" alt="Početni položaj" data-zoom="0"><img src="img/${esc(id)}_1.jpg" alt="Završni položaj" data-zoom="1"></div><p class="xs mut">Lijevo početni, desno završni položaj. Dodirni sliku za povećanje.</p>` : ''}${x.cue ? `<p>${esc(x.cue)}</p>` : ''}
   <p class="sm mut">Glavni: ${esc(x.p.map(m => MUS[m]).join(', '))}${x.s.length ? ' · Pomoćni: ' + esc(x.s.map(m => MUS[m]).join(', ')) : ''}</p>
   ${x.eq !== 'time' && x.eq !== 'bw' ? `<div class="row" style="margin-bottom:10px"><span class="sm" style="flex:1">Jedinica za ovu vježbu</span><div class="seg" style="margin:0;width:180px">${['auto', 'kg', 'lb'].map(u => `<button data-un="${u}" class="${((p.exUnit || {})[id] || 'auto') === u ? 'on' : ''}">${u === 'auto' ? 'Auto' : u}</button>`).join('')}</div></div>` : ''}
-  <label class="sm mut" for="nt">Moja bilješka (npr. sjedalo na 4)</label><textarea class="in" id="nt" rows="3" maxlength="300">${esc(note)}</textarea><div style="height:8px"></div><button class="btn p w" id="ns">Spremi bilješku</button>${S.eqBack ? '<button class="btn w" id="exeqb" style="margin-top:8px">Natrag na spravu</button>' : ''}`, b => {
+  <label class="sm mut" for="nt">Moja bilješka (npr. sjedalo na 4)</label><textarea class="in" id="nt" rows="3" maxlength="300">${esc(note)}</textarea><div style="height:8px"></div><button class="btn p w" id="ns">Spremi bilješku</button>${S.eqBack ? '<button class="btn w" id="exeqb" style="margin-top:8px">Natrag na spravu</button>' : ''}${xb ? '<button class="btn w" id="exedb" style="margin-top:8px">Natrag na uređivanje</button>' : ''}`, b => {
+    if (xb) { const go = () => { S.exBack = null; xb(); }; b.querySelector('#exedb').onclick = go; $('#mx').onclick = go; }
     const eb = b.querySelector('#exeqb'); if (eb) { const [ei, eq] = S.eqBack; eb.onclick = () => { S.eqBack = null; eqDetail(ei, eq); }; } else S.eqBack = null;
     b.querySelectorAll('[data-zoom]').forEach(x => x.onclick = () => zoomImg(id, +x.dataset.zoom));
     b.querySelectorAll('[data-un]').forEach(x => x.onclick = async () => { p.exUnit = Object.assign({}, p.exUnit || {}); if (x.dataset.un === 'auto') delete p.exUnit[id]; else p.exUnit[id] = x.dataset.un; const {id: pid0, ...d} = p; await Store.put('profiles', pid0, d); toast('Jedinica: ' + unitOf(id)); exInfo(id); if (S.active && S.active.open) render(); });
-    b.querySelector('#ns').onclick = async () => { const v = b.querySelector('#nt').value.trim(); p.notes = Object.assign({}, p.notes || {}); if (v) p.notes[id] = v; else delete p.notes[id]; const {id: pid, ...d} = p; await Store.put('profiles', pid, d); closeModal(); toast('Bilješka spremljena'); render(); };
+    b.querySelector('#ns').onclick = async () => { const v = b.querySelector('#nt').value.trim(); p.notes = Object.assign({}, p.notes || {}); if (v) p.notes[id] = v; else delete p.notes[id]; const {id: pid, ...d} = p; await Store.put('profiles', pid, d); closeModal(); toast('Bilješka spremljena'); if (xb) xb(); render(); };
   });
 }
 
@@ -4098,11 +4100,13 @@ function equipModal(q) {
   });
   if (S.eqScroll) { const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = S.eqScroll; S.eqScroll = 0; }
 }
+function eqList(q) { const ql = (q || '').toLowerCase(), out = []; EQ_VIEW.forEach(([, grs]) => grs.forEach(([, ids]) => ids.forEach(i => { if ((!ql || eqName(i).toLowerCase().includes(ql) || eqExercises(i).some(e => (e.n + ' ' + (e.en || '')).toLowerCase().includes(ql))) && !out.includes(i)) out.push(i); }))); return out; }
 function eqDetail(id, q) {
+  const EL = eqList(q), ix = EL.indexOf(id), prv = ix > 0 ? EL[ix - 1] : null, nxt = ix >= 0 && ix < EL.length - 1 ? EL[ix + 1] : null;
   const info = EQ_INFO[id] || ['', ''], L = eqExercises(id), {t, mx} = eqMuscles(id), g = activeGym(), have = eqHave(id), pseudo = !!EQ_PSEUDO[id];
   const img = L.find(e => e.img); const fill = m => t[m] ? `color-mix(in srgb, var(--acc) ${Math.round(30 + 70 * t[m] / mx)}%, var(--card2))` : 'color-mix(in srgb, var(--ink) 9%, var(--card2))';
   const top = Object.keys(t).sort((a, b) => t[b] - t[a]); const prim = top.filter(m => t[m] >= mx * .5), sec = top.filter(m => t[m] < mx * .5).slice(0, 5);
-  modal(eqName(id), `${img ? `<div class="pics"><img src="img/${esc(img.id)}_0.jpg" alt="${esc(img.n)}"><img src="img/${esc(img.id)}_1.jpg" alt=""></div><p class="xs mut" style="margin:4px 0 8px">Na slici: ${esc(img.n)}</p>` : ''}
+  modal(eqName(id), `${ix >= 0 ? `<div class="eqnav"><button class="btn sm" id="eqprv" ${prv ? '' : 'disabled'} aria-label="Prethodna sprava">‹ Prethodna</button><span class="xs mut">${ix + 1} / ${EL.length}</span><button class="btn sm" id="eqnxt" ${nxt ? '' : 'disabled'} aria-label="Sljedeća sprava">Sljedeća ›</button></div>` : ''}${img ? `<div class="pics"><img src="img/${esc(img.id)}_0.jpg" alt="${esc(img.n)}"><img src="img/${esc(img.id)}_1.jpg" alt=""></div><p class="xs mut" style="margin:4px 0 8px">Na slici: ${esc(img.n)}</p>` : ''}
   ${info[0] ? `<p style="margin:6px 0">${esc(info[0])}</p>` : ''}${info[1] ? `<p class="sm" style="margin:6px 0 10px"><b>Česte greške:</b> ${esc(info[1])}</p>` : ''}
   ${pseudo ? `<button class="btn w" id="eqgym" style="margin:4px 0 12px">Upiši u Moj gym</button>` : g ? `<button class="btn w${have ? '' : ' p'}" id="eqhave" style="margin:4px 0 12px">${have ? ico('check', 16) + ' Imam u gymu „' + esc(g.name) + '”' : 'Imam ovo u svom gymu'}</button>` : `<button class="btn w" id="eqgym" style="margin:4px 0 12px">Dodaj svoj gym da označiš opremu</button>`}
   ${top.length ? `<div class="card"><b>Mišići</b><div class="row" style="flex-wrap:nowrap;gap:10px;align-items:center;margin-top:6px"><div class="bodies2" style="width:170px;flex:none">${figSvg('front', fill)}${figSvg('back', fill)}</div><div class="sm"><div><b>Najviše:</b> ${esc(prim.map(m => MUS[m]).join(', '))}</div>${sec.length ? `<div class="mut" style="margin-top:4px">Pomaže: ${esc(sec.map(m => MUS[m]).join(', '))}</div>` : ''}</div></div></div>` : ''}
@@ -4112,6 +4116,8 @@ function eqDetail(id, q) {
     const gy = b.querySelector('#eqgym'); if (gy) gy.onclick = () => gymsModal();
     b.querySelectorAll('[data-exi]').forEach(x => x.onclick = () => { const e = EX[x.dataset.exi]; if (e && e.eq === 'cardio') { toast('Kardio upisuješ preko + › Kardio'); return; } S.eqBack = [id, q]; exInfo(x.dataset.exi); });
     b.querySelector('#eqbk').onclick = () => equipModal(q);
+    const pv = b.querySelector('#eqprv'), nv = b.querySelector('#eqnxt'); const jump = to => { eqDetail(to, q); const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = 0; };
+    if (pv && prv) pv.onclick = () => jump(prv); if (nv && nxt) nv.onclick = () => jump(nxt);
   });
 }
 
@@ -4762,8 +4768,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-20q';
+const WN_VER = '2026-12-21a';
 const WHATS_NEW = [
+  ['2026-12-21a', 'Uredi trening: uz svaku vježbu sličica, dodir otvara opis vježbe. Sprave i vježbe: strelice Prethodna / Sljedeća za listanje sprava.'],
   ['2026-12-20q', 'Na prvom ekranu za nove korisnike može se odmah odabrati veličina slova.'],
   ['2026-12-20p', 'Kratki vodič kroz aplikaciju sad dobivaju svi korisnici (jednom); ponovno ga pokreneš u Pomoć i vodič.'],
   ['2026-12-20o', 'Novi početni zaslon s 8 glavnih mogućnosti i kratki vodič kroz aplikaciju u 5 koraka (Pomoć i vodič › Prođi vodič ponovno).'],
