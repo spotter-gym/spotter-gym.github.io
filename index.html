@@ -540,6 +540,34 @@ nav button[data-t=food].on{color:var(--c-food)}nav button[data-t=body].on{color:
 .txt-x .chx .chdk,.txt-v .chx .chdk{width:84px;height:68px}
 .txt-x .today.hsil .k,.txt-x .today.hsil .n,.txt-x .today.hsil>.sm{max-width:72%}
 .txt-x .hello h1{font-size:24px}
+/* ===== Premium dorada 23. 12.: ikone u krugovima, ujednačene fotografije, jasna hijerarhija ===== */
+.hic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;flex:none;color:var(--hc);background:color-mix(in srgb,var(--hc) 15%,var(--card));vertical-align:middle}
+.wre .hic{width:72px;height:72px;border-radius:22px;background:color-mix(in srgb,var(--hc) 22%,transparent)}
+.fht{display:flex!important;align-items:center;gap:10px;font-weight:900}
+.hello h1{font-weight:900;letter-spacing:-.2px}
+h2{letter-spacing:-.2px}
+.card{border-radius:20px}
+.btn{border-radius:14px}
+.note{display:flex;gap:6px;align-items:center;color:var(--mut);font-weight:700}
+/* fotografije vježbi: jedan ujednačen ton (crno-bijelo + boja naglaska), da izgledaju kao jedan set */
+.thumb img,.pics img,.anim2 img{filter:grayscale(1) contrast(1.06) brightness(1.04)!important;mix-blend-mode:normal!important}
+:root[data-theme=dark] .thumb img,:root[data-theme=dark] .pics img,:root[data-theme=dark] .anim2 img{filter:grayscale(1) contrast(1.05) brightness(.88)!important}
+.thumb::after,.anim2::after{content:"";position:absolute;inset:0;background:var(--acc);mix-blend-mode:color;opacity:.38;pointer-events:none;border-radius:inherit}
+.anim2 .anl,.mfig{z-index:2}
+.thumb:not(:has(img))::after{display:none}
+/* veće mini siluete i figure */
+.rsil{width:42px;height:42px;border-radius:12px;padding:4px}
+.ws{height:56px;max-width:68px}.ws .sil{height:36px}
+.mfig{padding:2px 3px;border-radius:7px}
+/* kraj treninga: postignuća istaknuta, ostalo mirno */
+.banner.fsp{background:linear-gradient(120deg,color-mix(in srgb,#f2b134 20%,var(--card)),var(--card));border:1px solid color-mix(in srgb,#f2b134 45%,transparent)}
+.fsum.fsp{background:linear-gradient(120deg,color-mix(in srgb,var(--c-ch) 16%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--c-ch) 35%,transparent)}
+.fmore{padding:0;overflow:hidden}.fmore>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:900;display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.fmore>summary::-webkit-details-marker{display:none}.fmore>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
+.fmore[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.fmore .fsec{padding:12px 16px;border-top:1px solid var(--line)}.fmore .fsec .fht{margin-bottom:6px}.fmore .fvol{padding:10px 16px 14px;margin:0;border-top:1px solid var(--line)}
+#wc1,#wcard{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.fhero{padding:4px 0 2px}.fhero b{font-size:24px}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
