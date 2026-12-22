@@ -282,7 +282,7 @@ function readBasics() {
 }
 function renderOnboard() {
   $('#nav').style.display = 'none';
-  const dots = `<div class="row" style="gap:6px;margin:0 0 14px">${[1, 2, 3, 4].map(i => `<span style="flex:1;height:4px;border-radius:2px;background:${i <= OB.step ? 'var(--acc)' : 'var(--line)'}"></span>`).join('')}</div>`;
+  const dots = `<div class="row" style="gap:6px;margin:0 0 14px">${[1, 2, 3, 4, 5].map(i => `<span style="flex:1;height:4px;border-radius:2px;background:${i <= OB.step ? 'var(--acc)' : 'var(--line)'}"></span>`).join('')}</div>`;
   const head = `<div class="wrap" style="padding-top:30px"><div style="margin-bottom:10px">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}</div>${dots}`;
   let body = '';
   if (OB.step === 0) { $('#app').innerHTML = `<div class="wrap wel"><div class="weltx" role="group" aria-label="Veličina slova"><span>Veličina slova</span>${[['n', 'Normalno', 15], ['v', 'Veće', 19], ['x', 'Najveće', 23]].map(([k, l, z]) => `<button data-obtxt="${k}" class="${ls.get('tl_txt', 'n') === k ? 'on' : ''}" aria-label="${l}" aria-pressed="${ls.get('tl_txt', 'n') === k}" style="font-size:${z}px">A</button>`).join('')}</div><div class="welh">${LOGO.replace('class="logo"', 'class="logo" style="width:64px;height:64px"')}<h1>Spotter</h1><p>Dnevnik treninga koji misli umjesto tebe.</p></div>
@@ -306,7 +306,16 @@ function renderOnboard() {
     body = `<h1 class="cond" style="font-size:36px;line-height:1;margin:0 0 8px">Početne težine</h1><p class="mut">Koliko otprilike dižeš na glavnim vježbama iz plana? Prema tome ti prvi trening predlaže težine. Ako ne znaš, ostavi prazno: prvi trening će to pokazati.</p>
     <div class="card">${lifts.map(it => `<label class="sm" for="st_${esc(it.ex)}" style="display:block;font-weight:600">${esc(exName(it.ex))}<span class="exen">${it.rmin}–${it.rmax} ponavljanja · kg${EX[it.ex].eq === 'db' ? ' po bučici' : ''}</span></label><input class="in" id="st_${esc(it.ex)}" data-st="${esc(it.ex)}" inputmode="decimal" placeholder="ne znam" value="${esc(OB.start[it.ex] || '')}"><div style="height:10px"></div>`).join('')}
     <button class="btn p w" id="obnext">Napravi moj plan</button><div style="height:8px"></div><button class="btn sm w" id="obback">Natrag</button></div>`; }
+  if (OB.step === 5) { const av = Object.assign(avState([], {av: {}}), {mood: 'slavi'});
+    body = `<div class="card obpr"><div style="display:flex;justify-content:center">${avSvg(av, 120)}</div><h1 class="cond" style="font-size:32px;line-height:1.1;margin:10px 0 6px;text-align:center">Tvoje obećanje</h1><p class="mut" style="text-align:center;margin:0 0 14px">Kad si nešto obećaš, lakše ostaneš dosljedan. Spotter te podsjeti i čuva tvoj niz.</p>
+    <div class="obpt">Treniram<b>${OB.days}× tjedno</b></div>
+    <button class="obhold" id="obhold" aria-label="Drži za obećanje"><span class="obfill"></span><span class="obtx">Drži za obećanje</span></button>
+    <button class="btn sm w" id="obnext" style="margin-top:10px;background:transparent;border:0;color:var(--mut)">Preskoči</button><button class="btn sm w" id="obback">Natrag</button></div>`; }
   $('#app').innerHTML = head + body + `<p class="xs mut" style="text-align:center"><a href="#" id="oblo" style="color:var(--mut)">Odjava</a></p></div>`;
+  { const h = document.getElementById('obhold'); if (h) { let t = null, t0 = 0; const fill = h.querySelector('.obfill');
+    const go = () => { clearTimeout(t); fill.style.transition = 'none'; fill.style.width = '0%'; }; 
+    h.addEventListener('pointerdown', ev => { ev.preventDefault(); t0 = Date.now(); fill.style.transition = 'width 1.2s linear'; fill.style.width = '100%'; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} t = setTimeout(() => { OB.promise = true; h.querySelector('.obtx').textContent = 'Obećano! 🤝'; if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {} setTimeout(() => document.getElementById('obnext').onclick(), 500); }, 1200); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => h.addEventListener(k, () => { if (!OB.promise) go(); })); h.addEventListener('contextmenu', ev => ev.preventDefault()); h.onclick = () => { if (!OB.promise) toast('Drži tipku dok se ne napuni'); }; } }
   const g = id => document.getElementById(id);
   document.querySelectorAll('[data-ob]').forEach(b => b.onclick = () => { readBasics(); const k = b.dataset.ob; OB[k] = k === 'days' ? Number(b.dataset.v) : b.dataset.v; renderOnboard(); });
   document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { const k = b.dataset.goal; const i = OB.goals.indexOf(k); if (i >= 0) OB.goals.splice(i, 1); else OB.goals.push(k); renderOnboard(); });
@@ -318,7 +327,7 @@ function renderOnboard() {
     if (OB.step === 1) { OB.name = g('obn').value.trim(); OB.ok = g('obok').checked; if (!OB.name) { toast('Upiši nadimak'); return; } if (!OB.ok) { toast('Za nastavak prihvati pravila privatnosti'); return; } OB.step = 2; return renderOnboard(); }
     if (OB.step === 2) { const er = readBasics(); if (er) { toast(er); return; } OB.step = 3; return renderOnboard(); }
     if (OB.step === 3) { if (!OB.exp || !OB.goals.length) { toast('Odaberi iskustvo i barem jedan cilj'); return; } OB.goal = OB.goals[0]; OB.step = 4; return renderOnboard(); }
-    readStart(); for (const k in OB.start) { const v = num(OB.start[k]); if (OB.start[k] && (v == null || v <= 0 || v > wMax(k))) { toast('Težina za ' + exName(k) + ' izgleda pogrešno (najviše ' + wMax(k) + ' kg)'); return; } }
+    if (OB.step === 4) { readStart(); for (const k in OB.start) { const v = num(OB.start[k]); if (OB.start[k] && (v == null || v <= 0 || v > wMax(k))) { toast('Težina za ' + exName(k) + ' izgleda pogrešno (najviše ' + wMax(k) + ' kg)'); return; } } OB.step = 5; return renderOnboard(); }
     g('obnext').disabled = true;
     try { await createProfile(OB.name); } catch (e) { console.error(e); toast('Nešto nije uspjelo, pokušaj ponovno'); g('obnext').disabled = false; }
   };
@@ -328,7 +337,7 @@ function basicsObj(o) { const b = {}; if (o.sex) b.sex = o.sex; if (o.birth) b.b
 async function createProfile(name) {
   const id = 'p_' + uid();
   const targets = {}; for (const k in OB.start) { const v = num(OB.start[k]); if (v > 0) targets[k] = {w: v, d: Date.now(), src: 'start'}; }
-  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, txt: ls.get('tl_txt', 'n'), goal: OB.goals[0], goals: OB.goals.slice(), days: OB.days, shareBasics: false, privacyOk: new Date().toISOString(), targets, planFolder: OB.days + ' day split'};
+  const p = {name, color: COLORS[0], created: Date.now(), order: 0, notes: {}, unit: 'kg', dbLb: false, statU: 'kg', exp: OB.exp, txt: ls.get('tl_txt', 'n'), goal: OB.goals[0], goals: OB.goals.slice(), days: OB.days, shareBasics: false, privacyOk: new Date().toISOString(), targets, planFolder: OB.days + ' day split', promise: OB.promise ? {days: OB.days, at: Date.now()} : null};
   await Store.put('profiles', id, p);
   S.profiles.push({id, ...p});
   S.basics = basicsObj(OB); await Store.put('private', id, S.basics);
