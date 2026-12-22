@@ -462,6 +462,46 @@ body.kbopen .timer{display:none!important}
 .obhold{position:relative;overflow:hidden;width:100%;min-height:58px;border-radius:999px;border:2px solid var(--acc);background:var(--card);color:var(--ink);font-weight:900;font-size:17px;user-select:none;-webkit-user-select:none;touch-action:none}.obfill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc)}.obtx{position:relative}
 .pcell.pop{animation:spop .35s ease-out}@media (prefers-reduced-motion:reduce){.pcell.pop,.schip.pop{animation:none}}
 .pprev{width:74px;flex:none;font-size:12px;color:var(--mut);text-align:center;font-weight:700;line-height:1.2}
+/* animacije 22. 12. */
+#fxc{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:500}
+.fxban{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));max-width:520px;margin:0 auto;z-index:480;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;overflow:hidden;cursor:pointer;transform:translateY(calc(-150% - env(safe-area-inset-top)));transition:transform .5s cubic-bezier(.2,.9,.25,1.15)}
+.fxban.in{transform:none}.fxban.out{transition:transform .3s ease-in}
+.fxban.gold{background:linear-gradient(120deg,#c98a12,#f6c445 45%,#e0a21e);color:#3a2500;box-shadow:0 12px 30px rgba(201,138,18,.4)}
+.fxban.rank{background:var(--card);color:var(--ink);border:2px solid var(--bc,#f2b134);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.fxban::after{content:"";position:absolute;top:0;bottom:0;width:35%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-18deg);pointer-events:none}
+.fxban.in::after{animation:fxsh 1s .45s ease-out}@keyframes fxsh{to{left:130%}}
+.fxban i{font-style:normal;font-size:30px;display:inline-block;flex:none}.fxban.gold.in i{animation:fxtr .7s .3s}.fxban.rank.in i{animation:fxspin .9s .25s cubic-bezier(.3,1.3,.5,1)}
+@keyframes fxtr{30%{transform:rotate(-18deg) scale(1.3)}60%{transform:rotate(12deg) scale(1.2)}}@keyframes fxspin{from{transform:rotateY(0) scale(.6)}to{transform:rotateY(720deg) scale(1)}}
+.fxban b{display:block;font-weight:900;font-size:17px;line-height:1.2}.fxban span{font-weight:800;font-size:13px;display:block}.fxban.rank b{color:var(--bc)}
+.fxban.rm{transition:opacity .2s;transform:none;opacity:0}.fxban.rm.in{opacity:1}.fxban.rm::after{display:none}
+.avov.crv{background:rgba(10,12,16,.88);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}.crv{perspective:900px;flex-direction:column}
+.crv-t{position:absolute;top:calc(60px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff}.crv-t span{font-size:13px;font-weight:900;letter-spacing:.4px;opacity:.75}.crv-t b{display:block;font:900 26px/1.15 Nunito,system-ui,sans-serif;margin-top:4px}
+.crv-d{position:relative;width:150px;height:210px}
+.crv-c{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1.15)}
+.crv-c .b,.crv-c .f{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
+.crv-c .b{background:linear-gradient(140deg,color-mix(in srgb,var(--acc) 85%,#fff),color-mix(in srgb,var(--acc) 70%,#000));box-shadow:0 10px 24px rgba(0,0,0,.4);color:#fff}.crv-c .b::before{content:"";position:absolute;inset:8px;border-radius:12px;border:2px dashed rgba(255,255,255,.55)}.crv-c .b span{font-weight:900;font-size:34px}
+.crv-c .f{background:var(--card);color:var(--ink);transform:rotateY(180deg);box-shadow:0 14px 40px rgba(0,0,0,.45);border:3px solid var(--acc)}
+.crv-c .f .e{font-size:50px;line-height:1;transform:scale(0)}.crv-c .f b{font-size:19px;font-weight:900;margin-top:10px;line-height:1.15}.crv-c .f small{color:var(--mut);font-weight:800;font-size:13px;margin-top:2px}
+.crv-c.pop .f .e{animation:fxep .6s cubic-bezier(.3,1.6,.5,1) forwards}@keyframes fxep{to{transform:scale(1)}}
+.crv-c .sh{position:absolute;inset:0;border-radius:18px;overflow:hidden;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}
+.crv-c .sh::after{content:"";position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-15deg)}.crv-c.pop .sh::after{animation:fxsh .9s .15s ease-out}
+.crv-h{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;opacity:0;font-weight:800;font-size:14px;transition:opacity .4s .6s}.crv.chok .crv-h{opacity:.7}
+.avov.rm .crv-c .f .e{transform:none}
+.fhero{display:flex;align-items:center;gap:12px;margin:0 0 10px}.fhero b{display:block;font-size:20px;font-weight:900;line-height:1.15}.fhero span{font-size:13px;font-weight:800;color:var(--mut)}
+.fok{width:48px;height:48px;flex:none}.fok circle{fill:var(--ok)}.fok path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.fgoal{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px}.fgoal svg{width:52px;height:52px;flex:none;transform:rotate(-90deg)}.fgoal circle{fill:none;stroke-width:7}.fgoal .bgc{stroke:var(--card2,var(--line))}
+.fgoal .fg{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:138.2;transition:stroke-dashoffset 1s cubic-bezier(.3,.9,.3,1),stroke .3s}.fgoal.full .fg{stroke:var(--ok)}
+.fgoal b{display:block;font-weight:900;font-size:15px}.fgoal span{font-size:13px;color:var(--mut);font-weight:800}.fgoal .fl{margin-left:auto;font-size:24px;display:inline-block}.fgoal.full .fl{animation:fxfl .7s cubic-bezier(.3,1.6,.5,1)}@keyframes fxfl{40%{transform:scale(1.6) rotate(-8deg)}}
+.sheet.fan:not(.fan-done) .fhero .fok circle{transform:scale(0);transform-origin:center;transform-box:fill-box}.sheet.fan .fhero.on .fok circle{animation:fxep .45s cubic-bezier(.3,1.6,.5,1) forwards}
+.sheet.fan:not(.fan-done) .fhero .fok path{stroke-dasharray:60;stroke-dashoffset:60}.sheet.fan .fhero.on .fok path{stroke-dasharray:60;transition:stroke-dashoffset .45s .3s ease-out;stroke-dashoffset:0}
+.sheet.fan:not(.fan-done) .fhero div{opacity:0;transform:translateY(8px)}.sheet.fan .fhero.on div{opacity:1;transform:none;transition:.4s .35s}
+.sheet.fan:not(.fan-done) .stats .stat:not(.on),.sheet.fan:not(.fan-done) .fgoal:not(.on){opacity:0;transform:translateY(12px)}.sheet.fan .stats .stat,.sheet.fan .fgoal{transition:opacity .4s,transform .4s}
+.sheet.fan:not(.fan-done) .fsp:not(.on){opacity:0;transform:scale(.6)}.sheet.fan .fsp.on{animation:fxbin .55s cubic-bezier(.3,1.7,.5,1)}@keyframes fxbin{from{opacity:0;transform:scale(.6)}}
+.tabin>*{animation:fxtab .34s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(min(var(--i,0),8) * 35ms)}@keyframes fxtab{from{opacity:0;transform:translate(var(--tx,0),8px)}}
+.wrov.auto .wrbar i.on{background:rgba(255,255,255,.3);position:relative;overflow:hidden}.wrov.auto .wrbar i.on::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;animation:fxwr 5s linear forwards}@keyframes fxwr{from{transform:scaleX(0)}}
+.bcm{position:relative}.bcm::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7),transparent 70%);background-size:250% 100%;background-position:150% 0;animation:fxmed 1.2s 1s ease-out;pointer-events:none;mix-blend-mode:overlay}@keyframes fxmed{from{background-position:150% 0}to{background-position:-60% 0}}
+.btn:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.fxban,.fxban i,.fxban::after,.crv-c,.tabin>*,.fsp,.fgoal .fg,.bcm::after,.wrov.auto .wrbar i.on::after{animation:none!important;transition:none!important}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
