@@ -1231,12 +1231,12 @@ function renderHist() {
   if (!ws.length) { $('#app').innerHTML = topBar(S.pid && Food.on() ? 'Napredak' : 'Povijest', S.pid && Food.on() ? 'prog' : null) + `<div class="wrap">${emptyCard('cal', 'Tvoja povijest počinje danas', 'Svaki trening koji završiš spremi se ovdje, zauvijek.', ['Kalendar zadnjih 16 tjedana i niz tjedana zaredom', 'Svaki trening sa serijama, težinama i rekordima', 'Mjesečni izvještaj i slika treninga za Instagram'])}</div>`; bindEmpty(); return; }
   $('#app').innerHTML = topBar(S.pid && Food.on() ? 'Napredak' : 'Povijest', S.pid && Food.on() ? 'prog' : null) + `<div class="wrap"><div class="card shc"><div class="shh"><span class="shi" aria-hidden="true">📸</span><div><b>Podijeli svoj napredak</b><div class="xs mut">Slika za Instagram story s brojkama i mišićima</div></div></div><div class="row" style="margin-top:10px"><button class="btn p" id="pcw" style="flex:1">Slika tjedna</button><button class="btn p" id="pcm" style="flex:1">Slika mjeseca</button></div></div><div class="stats"><div class="stat"><b>${ws.length}</b><span>treninga ukupno</span></div><div class="stat"><b>${month.length}</b><span>ovaj mjesec</span></div><div class="stat"><b>${weekStreak()}</b><span>tjedana zaredom</span></div></div>
   <div class="card"><b>Zadnjih 16 tjedana</b><div class="cal">${cells}</div><p class="xs mut" style="margin:6px 0 0">Svaki stupac je jedan tjedan, od ponedjeljka (gore) do nedjelje (dolje).</p></div>
-  <h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}<h2>Mjesečni izvještaj</h2>${monthReport()}</div>`;
+  <h2>Treninzi</h2>${list || '<div class="empty">Još nema spremljenih treninga. Kreni s prvim na kartici Trening.</div>'}<h2>Mjesečni izvještaj</h2><button class="card wrapc" id="wraph" style="margin-bottom:10px"><span class="wre" style="font-size:26px">🎁</span><span style="flex:1;text-align:left"><b>Pogledaj mjesec kao priču</b><span class="xs" style="display:block;opacity:.85">rekordi, napredak, omiljena vježba</span></span></button>${monthReport()}</div>`;
   document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { if (swGuard(b)) return; workoutDetail(S.workouts.find(w => w.id === b.dataset.w)); });
   document.querySelectorAll('[data-wx]').forEach(b => b.onclick = async () => { const w = S.workouts.find(x => x.id === b.dataset.wx); if (!w) return; S.workouts = S.workouts.filter(x => x.id !== w.id); await Store.del('workouts', w.id); render(); undoToast((w.cardio ? 'Kardio' : 'Trening') + ' obrisan', async () => { const {id, ...d} = w; S.workouts.push(w); S.workouts.sort((a, b) => b.start - a.start); await Store.put('workouts', id, d); render(); }); });
   swipeRows();
   bindMonth();
-  $('#pcw').onclick = () => periodCard('week', 0); $('#pcm').onclick = () => periodCard('month', S.repMonth);
+  $('#pcw').onclick = () => periodCard('week', 0); $('#pcm').onclick = () => periodCard('month', S.repMonth); { const wh = $('#wraph'); if (wh) wh.onclick = () => wrapModal(S.repMonth || 0); }
 }
 function workoutDetail(w) {
   const d = new Date(w.start);
@@ -2553,7 +2553,7 @@ function renderTrain() {
   document.querySelectorAll('[data-duo]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.duo); pickPartner(pp => startWorkout(r, {partner: pp})); });
   document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickModal(S.routines.find(x => x.id === b.dataset.quick)));
   document.querySelectorAll('[data-bfill]').forEach(b => b.onclick = () => backfillModal(b.dataset.bfill));
-  teamBind(); bindFood(); bindHome(); { const gg = $('#gaingo'); if (gg) gg.onclick = () => { S.tab = 'prog'; render(); window.scrollTo(0, 0); }; }
+  teamBind(); bindFood(); bindHome(); { const wg = $('#wrapgo'); if (wg) wg.onclick = () => wrapModal(1); } { const gg = $('#gaingo'); if (gg) gg.onclick = () => { S.tab = 'prog'; render(); window.scrollTo(0, 0); }; }
   document.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { const st = ls.get('tl_fold', {}) || {}; const k = b.dataset.fold; st[k] = !foldOpen(k, st); ls.set('tl_fold', st); render(); });
   bindCoach(); bindCh();
   const pk = $('#pickplan'); if (pk) pk.onclick = planPicker;
@@ -2586,7 +2586,7 @@ function planPicker() {
 }
 /* početna: najviše jedna dodatna kartica, po važnosti (dogovor 18. 12.) */
 function homeExtra() {
-  const cands = [() => chCard(), () => coachParts()[0] || '', () => weekReportCard(), () => introCard() ? '' : chIntroCard()];
+  const cands = [() => wrapCard(), () => chCard(), () => coachParts()[0] || '', () => weekReportCard(), () => introCard() ? '' : chIntroCard()];
   for (const f of cands) { const h = f(); if (h) return h; }
   return '';
 }
@@ -3534,6 +3534,40 @@ function bindPlanMode() {
   document.querySelectorAll('[data-pmno]').forEach(x => x.onclick = async () => { p.planMode[x.dataset.pmno].ack = true; await saveProf(p); render(); });
 }
 /* ---------- tjedni izvještaj (nedjelja: ovaj tjedan, ponedjeljak: prošli) ---------- */
+/* mjesečni izvještaj u stilu „Wrapped”: kartice koje se listaju dodirom */
+function wrapData(back) {
+  const [a, b] = periodRange('month', back), P = periodRange('month', back + 1); const A = periodStats(a, b), B = periodStats(P[0], P[1]);
+  if (A.n < 2) return null;
+  const sets = {}; A.ws.forEach(w => (w.entries || []).forEach(e => { if (!e.cardio) sets[e.ex] = (sets[e.ex] || 0) + (e.sets || []).filter(working).length; }));
+  const fav = Object.entries(sets).sort((x, y) => y[1] - x[1])[0];
+  const prs = []; A.ws.forEach(w => (w.entries || []).forEach(e => (e.sets || []).forEach(s => { if (s.pr) prs.push({ex: e.ex, s, t: w.start}); })));
+  const topPr = prs.sort((x, y) => e1(y.s.w, y.s.r) - e1(x.s.w, x.s.r))[0];
+  const days = new Set(A.ws.map(w => w.date || dstr(new Date(w.start)))).size;
+  const mus = Object.keys(A.f).filter(k => A.f[k] > 0).sort((x, y) => A.f[y] - A.f[x]).slice(0, 3).map(k => MUS[k]);
+  const dowC = [0, 0, 0, 0, 0, 0, 0]; A.ws.forEach(w => dowC[new Date(w.start).getDay()]++); const fdow = dowC.indexOf(Math.max(...dowC));
+  return {a, A, B, fav, topPr, nPr: prs.length, gain: A.gains[0], days, mus, fdow, name: MONN[a.getMonth()]};
+}
+function wrapModal(back) {
+  back = back || 0; const D = wrapData(back); if (!D) { toast('Za izvještaj trebaju barem 2 treninga u mjesecu'); return; }
+  Usage.hit('wrap'); const p = prof() || {}; const pc = (x, y) => y ? Math.round((x - y) / y * 100) : null; const dv = pc(D.A.vol, D.B.vol), dn = D.A.n - D.B.n;
+  const C = [
+    ['🗓️', D.name.toUpperCase(), `<b class="wrb">${D.A.n}</b><span>${D.A.n === 1 ? 'trening' : 'treninga'}</span><p>${D.days} ${D.days === 1 ? 'dan' : 'dana'} u teretani · ${fmt(Math.round(D.A.mins / 60 * 10) / 10)} h treninga · ${D.A.sets} radnih serija</p>`],
+    ['🏋️', 'UKUPNO DIGNUTO', `<b class="wrb">${skR(D.A.vol)}</b><p>${dv != null ? (dv >= 0 ? '▲ ' + dv + ' % više nego prošli mjesec' : '▼ ' + Math.abs(dv) + ' % manje nego prošli mjesec') : 'Prvi mjesec u Spotteru. Odličan početak!'}</p>${funFor(D.A.vol, D.a.getTime()) ? `<p class="wrs">${esc(funFor(D.A.vol, D.a.getTime()))}</p>` : ''}`],
+    D.topPr ? ['🏆', 'NAJJAČI TRENUTAK', `<p class="wrs">${esc(exName(D.topPr.ex))}</p><b class="wrb">${esc(prTxt(D.topPr.ex, D.topPr.s.w, D.topPr.s.r))}</b><p>${D.nPr > 1 ? 'i još ' + (D.nPr - 1) + ' ' + (D.nPr - 1 === 1 ? 'rekord' : 'rekorda') + ' ovaj mjesec' : 'novi osobni rekord'}</p>`] : null,
+    D.gain ? ['📈', 'NAJVEĆI NAPREDAK', `<p class="wrs">${esc(exName(D.gain[0]))}</p><b class="wrb">+${Math.round(D.gain[1])} %</b><p>procijenjeni maksimum u odnosu na prije</p>`] : null,
+    D.fav ? ['❤️', 'OMILJENA VJEŽBA', `<p class="wrs">${esc(exName(D.fav[0]))}</p><b class="wrb">${D.fav[1]}</b><span>serija</span><p>Najviše rada: ${esc(D.mus.join(', '))}</p>`] : null,
+    ['📅', 'TVOJ DAN', `<b class="wrb" style="font-size:44px">${esc(DAYF[D.fdow])}</b><p>${dn > 0 ? dn + ' ' + (dn === 1 ? 'trening više' : 'treninga više') + ' nego prošli mjesec 💪' : dn < 0 ? 'Prošli mjesec je bio jači za ' + Math.abs(dn) + '. Idući je tvoj!' : 'Isto kao prošli mjesec. Stabilno!'}</p>`],
+    ['✨', 'BRAVO, ' + esc((p.name || '').toUpperCase()), `<p class="wrs">${D.A.n >= 12 ? 'Mjesec za pamćenje.' : D.A.n >= 8 ? 'Odličan ritam, samo tako.' : 'Svaki trening se broji.'}</p><button class="btn w wrshare" id="wrsh">📸 Slika mjeseca za dijeljenje</button><button class="btn w" id="wrend" style="margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Zatvori</button>`]
+  ].filter(Boolean);
+  let i = 0; const ov = document.createElement('div'); ov.className = 'wrov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Mjesečni izvještaj'); document.body.appendChild(ov);
+  const close = () => { ov.remove(); }; const draw = () => { const c = C[i];
+    ov.innerHTML = `<div class="wrbar">${C.map((_, k) => `<i class="${k < i ? 'pa' : k === i ? 'on' : ''}"></i>`).join('')}</div><button class="wrx" aria-label="Zatvori">✕</button><div class="wrc" style="--h:${(i * 47) % 360}deg"><div class="wre">${c[0]}</div><div class="wrk">${c[1]}</div><div class="wrt">${c[2]}</div></div><div class="wrnav"><button class="wrp" aria-label="Prethodna"></button><button class="wrn" aria-label="Sljedeća"></button></div><p class="wrh">Dodirni desno za dalje</p>`;
+    ov.querySelector('.wrx').onclick = close; ov.querySelector('.wrp').onclick = () => { if (i > 0) { i--; draw(); } }; ov.querySelector('.wrn').onclick = () => { if (i < C.length - 1) { i++; draw(); } };
+    const sh = ov.querySelector('#wrsh'); if (sh) sh.onclick = () => { close(); periodCard('month', back); }; const en = ov.querySelector('#wrend'); if (en) en.onclick = close; };
+  draw(); const p2 = prof(); if (p2 && back >= 1) { const k = dstr(D.a); if (p2.wrapSeen !== k) { p2.wrapSeen = k; saveProf(p2); } }
+}
+function wrapCard() { const d = new Date(); if (d.getDate() > 7) return ''; const p = prof(); if (!p) return ''; const D = wrapData(1); if (!D || p.wrapSeen === dstr(D.a)) return '';
+  return `<button class="card wrapc" id="wrapgo"><span class="wre" style="font-size:30px">🎁</span><span style="flex:1;text-align:left"><b>Tvoj ${esc(D.name.toLowerCase())} u Spotteru</b><span class="xs" style="display:block;opacity:.85">${D.A.n} treninga · rekordi · napredak. Pogledaj!</span></span><span>${ico('chev', 16)}</span></button>`; }
 function weekReportCard() {
   const p = prof(); if (!p) return ''; const d = new Date().getDay(); if (d !== 0 && d !== 1) return '';
   const off = d === 0 ? 0 : -1; const ws0 = weekStart(new Date()); ws0.setDate(ws0.getDate() + 7 * off); const a = ws0.getTime(), b = a + 7 * 864e5; const key = dstr(ws0);
@@ -4241,7 +4275,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
+if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {

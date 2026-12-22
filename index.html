@@ -452,6 +452,12 @@ body.kbopen .timer{display:none!important}
 .anim2{position:relative;overflow:hidden}.anim2 img{display:block;width:100%;height:100%;object-fit:cover}.anim2 img+img{position:absolute;inset:0;animation:fr2 1.8s steps(1,end) infinite}
 .anim2.big{border-radius:16px;aspect-ratio:3/2;margin:0 0 4px;cursor:zoom-in;background:var(--card2)}.anim2 .anl{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
 @keyframes fr2{0%{opacity:0}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.anim2 img+img{animation:none;opacity:0}}
+.wrov{position:fixed;inset:0;z-index:420;background:#0c0d0f;color:#fff;display:flex;flex-direction:column}.wrbar{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 12px 0}.wrbar i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}.wrbar i.pa,.wrbar i.on{background:#fff}
+.wrx{position:absolute;right:10px;top:calc(18px + env(safe-area-inset-top));background:none;border:0;color:#fff;font-size:22px;z-index:3;width:44px;height:44px}
+.wrc{flex:1;margin:14px;border-radius:28px;background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 85%,#000),hsl(var(--h) 55% 22%));display:flex;flex-direction:column;justify-content:center;padding:28px 24px;position:relative;z-index:2;pointer-events:none}.wrc button{pointer-events:auto}
+.wre{font-size:54px;line-height:1}.wrk{font-weight:900;letter-spacing:1.5px;margin:18px 0 10px;opacity:.9}.wrt p{margin:10px 0 0;font-size:16px;line-height:1.45;opacity:.95}.wrb{display:block;font:900 68px/1 Nunito,system-ui,sans-serif;margin:6px 0}.wrt span{font-weight:800;font-size:18px}.wrs{font-weight:800;font-size:20px!important}.wrshare{margin-top:22px;background:#fff;color:#111;border-color:#fff}
+.wrnav{position:absolute;inset:0;display:flex;z-index:1}.wrnav button{flex:1;background:none;border:0}.wrnav .wrn{flex:2}.wrh{text-align:center;font-size:12px;opacity:.6;margin:0 0 calc(10px + env(safe-area-inset-bottom))}
+.wrapc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:linear-gradient(120deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#6b4bff));color:var(--on)}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
