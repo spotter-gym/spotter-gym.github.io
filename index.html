@@ -490,6 +490,56 @@ body.kbopen .timer{display:none!important}
 .bcm{position:relative}.bcm::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7),transparent 70%);background-size:250% 100%;background-position:150% 0;animation:fxmed 1.2s 1s ease-out;pointer-events:none;mix-blend-mode:overlay}@keyframes fxmed{from{background-position:150% 0}to{background-position:-60% 0}}
 .btn:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.fxban,.fxban i,.fxban::after,.crv-c,.tabin>*,.fsp,.fgoal .fg,.bcm::after,.wrov.auto .wrbar i.on::after{animation:none!important;transition:none!important}}
+/* ===== Novi izgled 23. 12. (A svijetlo, B tamno): boje po područjima, dubina, siluete mišića ===== */
+:root{--bg:#f4f6f8;--card:#ffffff;--card2:#eef1f5;--ink:#1f2430;--mut:#5a6170;--line:#e6e9ef;
+--c-food:#2f9a5b;--c-body:#e0604b;--c-prog:#3f6fe0;--c-team:#c98a12;--c-ch:#7b5ce0;--c-hist:#3f6fe0;
+--accd:color-mix(in srgb,var(--acc) 62%,#0b2a33);--accd2:color-mix(in srgb,var(--acc) 45%,#0b2a40)}
+:root[data-theme=dark]{--bg:#0e1116;--card:#181c24;--card2:#20252e;--ink:#eef1f6;--mut:#9aa3b2;--line:#262c36;
+--c-food:#5fd48f;--c-body:#ff8a75;--c-prog:#7ea2ff;--c-team:#ffc24d;--c-ch:#a78bfa;--c-hist:#7ea2ff;
+--accd:color-mix(in srgb,var(--acc) 55%,#0b2a33);--accd2:color-mix(in srgb,var(--acc) 30%,#1e2a6e)}
+.card,.ex,.stat,.wl,.strip,.chc,.ed{box-shadow:0 1px 2px rgba(31,36,48,.05),0 6px 18px -10px rgba(31,36,48,.16)}
+:root[data-theme=dark] .card,:root[data-theme=dark] .ex,:root[data-theme=dark] .stat,:root[data-theme=dark] .wl,:root[data-theme=dark] .strip,:root[data-theme=dark] .chc,:root[data-theme=dark] .ed{box-shadow:none;border-color:rgba(255,255,255,.06)}
+/* donja traka: svaka kartica u svojoj boji */
+nav button[data-t=food].on{color:var(--c-food)}nav button[data-t=body].on{color:var(--c-body)}nav button[data-t=prog].on,nav button[data-t=hist].on{color:var(--c-prog)}
+:root[data-theme=dark] nav{background:rgba(14,17,22,.94)}
+/* izazov i tim: svoje boje */
+.chc,.chv{--acc:var(--c-ch);--acct:color-mix(in srgb,var(--c-ch) 80%,var(--ink));--accs:color-mix(in srgb,var(--c-ch) 14%,var(--card));--glow:color-mix(in srgb,var(--c-ch) 45%,transparent)}
+.tcard{--acct:color-mix(in srgb,var(--c-team) 85%,var(--ink));--accs:color-mix(in srgb,var(--c-team) 16%,var(--card))}
+/* kartica današnjeg treninga: prijelaz boja + silueta mišića dana */
+.today{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accd),var(--accd2));color:#fff;box-shadow:0 12px 28px -14px var(--glow)}
+:root[data-theme=dark] .today{background:linear-gradient(140deg,var(--accd) 0%,color-mix(in srgb,var(--acc) 40%,#10304a) 55%,#2a3a8e 100%);box-shadow:0 14px 40px -16px var(--glow)}
+.today>*:not(.sil){position:relative}
+.today .btn.p{background:#fff;color:var(--accd);border-color:#fff}
+.today .sil.big{position:absolute;right:-12px;top:-10px;width:56%;height:230px;pointer-events:none;--sb:rgba(255,255,255,.12);--sm:rgba(255,255,255,.26);--sh:rgba(255,255,255,.52);--sl:rgba(0,0,0,.08)}
+.today .sil svg{display:block}
+.today.hsil .k,.today.hsil .n,.today.hsil>.sm{max-width:64%}
+:root[data-theme=dark] .today .sil.big svg{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 70%,transparent))}
+.today.tired .sil.big{--sh:rgba(255,190,120,.7)}
+.ttired{display:inline-block;margin-top:8px;background:rgba(255,190,120,.22);border:1px solid rgba(255,200,140,.5);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.today::after{content:"";position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-16deg);pointer-events:none;opacity:0}
+.today.go::after{opacity:1;animation:fxsh .45s ease-out forwards}.today.go .sil.big{transition:transform .4s,opacity .4s;transform:scale(1.08);--sh:rgba(255,255,255,.8)}
+/* mini siluete: tjedna traka i planovi */
+.sil.mini{display:block;--sb:color-mix(in srgb,var(--ink) 9%,var(--card2));--sm:color-mix(in srgb,var(--acc) 35%,var(--card2));--sh:var(--acc);--sl:transparent}
+.strip{flex-wrap:wrap}
+.wsil{flex-basis:100%;display:flex;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--line)}
+.ws{flex:1;max-width:64px;height:46px;border-radius:12px;border:1.5px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px}
+.ws.on{border:0;background:var(--accs)}.ws .sil{width:100%;height:28px}.ws i{font-style:normal;font-size:10px;font-weight:800;color:var(--mut);line-height:1}
+.rsil{width:34px;height:34px;flex:none;border-radius:10px;background:var(--accs);padding:3px;margin-right:2px}.rsil .sil{width:100%;height:100%}
+/* mala figura uz vježbu (na slici vježbe) */
+.thumb{position:relative}
+.mfig{position:absolute;right:2px;bottom:2px;background:var(--card);border-radius:6px;padding:2px 3px;line-height:0;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.thumb:not(:has(img)) .mfig{position:static;background:none;box-shadow:none}
+/* kraj treninga: mišići danas */
+.fmus{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px}.fmus .ff{display:flex;gap:2px;flex:none}.fmus b{display:block;font-weight:900}.fmus span{font-size:13px;color:var(--mut);font-weight:800}
+@media (prefers-reduced-motion:reduce){.today::after{display:none}.today.go .sil.big{transform:none}}
+.toast.bot{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 140px))}.toast.bot.on{transform:translate(-50%,0)}
+.toast.pr{background:var(--accd);color:#fff}
+:root:not([data-theme=dark]) .btn.d{color:#b3232b}
+.exbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 2px}.exbig b{font-size:30px;font-weight:900;color:var(--acct)}.exbig span{font-size:13px;font-weight:800}
+.txt-x .strip .s1,.txt-v .strip .s1{flex-basis:100%}.txt-x .strip>span{white-space:nowrap}
+.txt-x .chx .chdk,.txt-v .chx .chdk{width:84px;height:68px}
+.txt-x .today.hsil .k,.txt-x .today.hsil .n,.txt-x .today.hsil>.sm{max-width:72%}
+.txt-x .hello h1{font-size:24px}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
