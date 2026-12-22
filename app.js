@@ -209,10 +209,12 @@ function fracSets(ws) { const t = {}; Object.keys(MUS).forEach(m => t[m] = 0); w
 function weekStart(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
 function recovery() {
   const now = Date.now(), r = {}; Object.keys(MUS).forEach(m => r[m] = 100);
-  myW().filter(w => now - (w.end || w.start) < 8 * 864e5).forEach(w => {
-    const f = fracSets([w]); const hrs = (now - (w.end || w.start)) / 36e5;
-    for (const m in f) if (f[m] > 0) { const T = Math.min(96, 24 + 6 * f[m]); r[m] = Math.min(r[m], Math.min(100, Math.round(hrs / T * 100))); }
+  /* umor ovisi o broju serija (1 serija ≈ 20 %, 3 ≈ 50 %, 6 ≈ 75 %, 10+ ≈ 95 %), pada linearno kroz 24–96 h, a umor iz više treninga se zbraja (dogovor 22. 12.) */
+  const fat = {}; myW().filter(w => now - (w.end || w.start) < 8 * 864e5 && now >= (w.start || 0)).forEach(w => {
+    const f = fracSets([w]); const hrs = Math.max(0, (now - (w.end || w.start)) / 36e5);
+    for (const m in f) if (f[m] > 0) { const F0 = 100 * (1 - Math.exp(-f[m] / 4)), T = Math.min(96, 24 + 6 * f[m]); fat[m] = (fat[m] || 0) + F0 * Math.max(0, 1 - hrs / T); }
   });
+  for (const m in fat) r[m] = Math.max(0, Math.round(100 - Math.min(100, fat[m])));
   return r;
 }
 
@@ -384,7 +386,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-22c';
+const APP_VERSION = '2026-12-22d';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1058,7 +1060,7 @@ async function finishWorkout() {
   if (!entries.length && !entries2.length) { confirmBox('Nema gotovih serija', 'Označi serije kvačicom kad ih odradiš. Želiš li odbaciti ovaj trening?', 'Odbaci', discardActive, true); return; }
   if (A.backfill) entries.forEach(e => { if (!calibrated(e.ex, A.profile)) return; let bb = bestBW(e.ex, A.id); e.sets.filter(working).forEach(s => { if ((isTime(e.ex) || !(s.w > 0)) && bb > 0 && s.r > bb) { s.pr = true; bb = s.r; } }); if (isTime(e.ex)) return; let b = bestOf(e.ex, A.id).e1; e.sets.filter(working).forEach(s => { const c = e1(s.w, s.r); if (b > 0 && c > b + .01) { s.pr = true; b = c; } }); });
   const end = A.editing ? A.end : (A.autoEnd || Date.now());
-  const w = {profile: A.profile, routine: A.routine, name: A.name, date: dstr(new Date(A.start)), start: A.start, end, entries}; if (A.partner) w.partnerWith = A.partner; if (A.challenge) w.challenge = true; if (A.deload) w.deload = true; if (A.wu && WU.every(([k]) => A.wu[k])) w.warmup = true; if (A.autoEnd && !A.editing) w.auto = true;
+  const w = {profile: A.profile, routine: A.routine, name: A.name, date: dstr(new Date(A.start)), start: A.start, end, entries}; if (!A.editing && !A.backfill && (A.routine || A.quick) && !A.challenge) { const pn = A.entries.filter(e => !e.cardio).reduce((n, e) => n + (e.sets || []).filter(s => s.t !== 'w' && s.t !== 'd').length, 0); if (pn) w.plan = pn; } if (A.partner) w.partnerWith = A.partner; if (A.challenge) w.challenge = true; if (A.deload) w.deload = true; if (A.wu && WU.every(([k]) => A.wu[k])) w.warmup = true; if (A.autoEnd && !A.editing) w.auto = true;
   const before = xpTotals(myW().filter(x => x.id !== A.id)); const badgesBefore = earnedBadges(S.pid);
   if (entries.length) { const i = S.workouts.findIndex(x => x.id === A.id); if (i >= 0) S.workouts[i] = {id: A.id, ...w}; else S.workouts.push({id: A.id, ...w}); await Store.put('workouts', A.id, w); }
   let w2ref = null;
@@ -4286,7 +4288,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
+if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
@@ -4916,9 +4918,18 @@ const Team = {
 const TEAM_PR_DAYS = 21;
 const tmEx = id => EX[id] ? EX[id].n : 'Vlastita vježba';
 function tmRange(kind, off) { const n = new Date(); if (kind === 'm') { const a = new Date(n.getFullYear(), n.getMonth() + (off || 0), 1); return [a.getTime(), new Date(a.getFullYear(), a.getMonth() + 1, 1).getTime()]; } const a = weekStart(n); a.setDate(a.getDate() + 7 * (off || 0)); const b = new Date(a); b.setDate(b.getDate() + 7); return [a.getTime(), b.getTime()]; }
+/* bodovanje tima; od 28. 12. 2026. dodatno: napredak prema sebi, cijeli trening, tjedni cilj (stari rezultati ostaju po starom) */
+const TEAM_V2 = new Date(2026, 11, 28).getTime();
+function tmBeat(ws, w) {
+  let n = 0; (w.entries || []).forEach(e => { if (e.cardio || isTime(e.ex)) return; const cur = (e.sets || []).filter(s => working(s) && s.t !== 'd'); if (!cur.length) return;
+    let prev = null, pt = -Infinity; ws.forEach(x => { if (x.start < w.start && x.start > pt && !x.test && !x.deload) { const pe = (x.entries || []).find(y => y.ex === e.ex && (y.sets || []).some(working)); if (pe) { prev = pe; pt = x.start; } } });
+    if (!prev) return; const ps = prev.sets.filter(s => working(s) && s.t !== 'd');
+    cur.forEach((s, k) => { const q = ps[k]; if (!q) return; const sw = num(s.w) || 0, qw = num(q.w) || 0, sr = num(s.r) || 0, qr = num(q.r) || 0; if (sw > qw + 1e-6 && sr > 0 || (Math.abs(sw - qw) < 1e-6 && sr > qr)) n++; }); });
+  return n;
+}
 function tmScore(m, from, to) {
   const ws = m.workouts || []; const first = ws.reduce((a, w) => Math.min(a, w.start || Infinity), Infinity);
-  const o = {pts: 0, tr: 0, sets: 0, ch: 0, pr: 0, prPts: 0, setPts: 0};
+  const o = {pts: 0, tr: 0, sets: 0, ch: 0, pr: 0, prPts: 0, setPts: 0, beat: 0, beatPts: 0, full: 0, fullPts: 0, goalW: 0, goalPts: 0};
   const trDays = new Set(), chDays = new Set();
   ws.filter(w => w.start >= from && w.start < to).sort((a, b) => a.start - b.start).forEach(w => {
     const d = w.date || dstr(new Date(w.start));
@@ -4927,8 +4938,11 @@ function tmScore(m, from, to) {
     if (!ns && !w.wod) return;
     trDays.add(d); o.tr++; o.sets += ns; o.setPts += Math.min(30, ns);
     if (w.start >= first + TEAM_PR_DAYS * 864e5) (w.entries || []).forEach(e => (e.sets || []).forEach(s => { if (s.pr && working(s)) { o.pr++; } }));
+    if (w.start >= TEAM_V2) { const b = Math.min(5, tmBeat(ws, w)); o.beat += b; o.beatPts += 2 * b;
+      if (w.plan > 0 && (w.entries || []).reduce((n, e) => n + (e.sets || []).filter(s => working(s) && s.t !== 'd').length, 0) >= w.plan) { o.full++; o.fullPts += 5; } }
   });
-  o.ch = chDays.size; o.prPts = 5 * o.pr; o.pts = 10 * trDays.size + o.setPts + 5 * o.ch + o.prPts; o.trDays = trDays.size; return o;
+  { const goal = Math.min(7, Math.max(1, +m.days || 3)); const d0 = weekStart(new Date(Math.max(from, TEAM_V2))); for (let t = d0.getTime(); t < to; t += 7 * 864e5) { if (t < TEAM_V2 || t < from - 6 * 864e5) continue; const e2 = t + 7 * 864e5; const days = new Set(ws.filter(w => w.start >= t && w.start < e2 && w.start >= from && w.start < to && !w.challenge && ((w.entries || []).some(e => (e.sets || []).some(working)) || cardioMin(w) || w.wod)).map(w => w.date || dstr(new Date(w.start)))).size; if (days >= goal) { o.goalW++; o.goalPts += 10; } } }
+  o.ch = chDays.size; o.prPts = 5 * o.pr; o.pts = 10 * trDays.size + o.setPts + 5 * o.ch + o.prPts + o.beatPts + o.fullPts + o.goalPts; o.trDays = trDays.size; return o;
 }
 function tmBoard(kind, off) { const [a, b] = tmRange(kind, off); return (Team.data || []).map(m => Object.assign({m}, tmScore(m, a, b))).sort((x, y) => y.pts - x.pts || y.tr - x.tr); }
 const tmAv = (m, s) => `<span class="tav" style="width:${s || 40}px;height:${s || 40}px;background:${esc(m.c)};color:${onCol(m.c)}">${okPhoto(m.photo) ? `<img src="${m.photo}" alt="">` : esc((m.name || '?')[0].toUpperCase())}</span>`;
@@ -5012,7 +5026,7 @@ function teamModal(kind) {
 }
 function teamPointsModal() {
   const r = (a, b, c) => `<div class="mrow" style="align-items:center;gap:12px"><span style="flex:1"><b>${a}</b><div class="xs mut">${c}</div></span><b style="color:var(--acct);font-size:18px">${b}</b></div>`;
-  modal('Bodovi', `<p class="sm mut" style="margin-top:0">Isto za sve. Tjedni poredak svaki ponedjeljak kreće od nule, mjesečni prvog u mjesecu.</p>${r('Odrađen trening', '+10', 'Najviše jedan trening dnevno')}${r('Radna serija', '+1', 'Najviše 30 po treningu; zagrijavanje se ne broji')}${r('Dan dnevnog izazova', '+5', 'Ako ga imaš uključenog')}${r('Novi rekord', '+5', 'Tek nakon prva 3 tjedna treniranja, da prvi upisani rezultati ne donose bodove')}
+  modal('Bodovi', `<p class="sm mut" style="margin-top:0">Isto za sve. Tjedni poredak svaki ponedjeljak kreće od nule, mjesečni prvog u mjesecu.</p>${r('Odrađen trening', '+10', 'Najviše jedan trening dnevno')}${r('Radna serija', '+1', 'Najviše 30 po treningu; zagrijavanje se ne broji')}${r('Dan dnevnog izazova', '+5', 'Ako ga imaš uključenog')}${r('Novi rekord', '+5', 'Tek nakon prva 3 tjedna treniranja, da prvi upisani rezultati ne donose bodove')}<div class="sec">Novo od 28. 12.</div>${r('Bolje nego prošli put', '+2', 'Za svaku seriju u kojoj nadmašiš sebe od prošlog puta: veća kila ili ponavljanje više na istoj kili. Najviše +10 po treningu. Uspoređuješ se sa sobom, ne s drugima.')}${r('Cijeli trening', '+5', 'Kad odradiš sve planirane serije treninga')}${r('Tjedni cilj', '+10', 'Kad ispuniš svoj broj dana treninga u tjednu')}
   <div class="card" style="margin-top:12px"><b>Nagrade</b><div class="sm" style="margin-top:4px">Pobjednik tjedna dobije značku tjedna, a na kraju mjeseca dijele se značke mjeseca.</div></div><div class="card" style="background:var(--accs)"><div class="sm" style="color:var(--acct);font-weight:700">Bodovi ne ovise o težinama, pa se početnik i iskusni mogu ravnopravno natjecati.</div></div><button class="btn w" id="tmbk">Natrag</button>`, b => b.querySelector('#tmbk').onclick = () => teamModal());
 }
 function teamMemberModal(uid) {
@@ -5025,7 +5039,7 @@ function teamMemberModal(uid) {
   const MAV = avState((m.workouts || []), m); modal(m.name, `<div class="row" style="flex-wrap:nowrap;gap:12px;margin:-4px 0 12px"><button class="avb" id="tmavt" aria-label="Avatar: dodirni">${avSvg(MAV, 84)}</button><div class="xs mut" style="font-weight:700">Razina ${MAV.lvl} · ${lvlTier(MAV.lvl)}<br>${m.uid === Team.st.team.owner ? 'Vlasnik tima · ' : ''}${plural(ws.filter(x => !x.challenge).length, 'trening', 'treninga', 'treninga')} ukupno</div></div>
   <div class="card row" style="justify-content:space-around;text-align:center"><div><div style="font-size:22px;font-weight:900">${w ? w.pts : 0}</div><div class="xs mut" style="font-weight:800">bodova tjedan</div></div><div><div style="font-size:22px;font-weight:900">${W.indexOf(w) + 1}.</div><div class="xs mut" style="font-weight:800">u timu</div></div><div><div style="font-size:22px;font-weight:900">${mo ? mo.pts : 0}</div><div class="xs mut" style="font-weight:800">bodova mjesec</div></div></div>
   ${tmBadgeCard(m)}
-  ${w ? `<div class="card"><b>Ovaj tjedan</b>${[[plural(w.trDays, 'dan treninga', 'dana treninga', 'dana treninga'), 10 * w.trDays], [plural(w.sets, 'radna serija', 'radne serije', 'radnih serija'), w.setPts], [plural(w.pr, 'novi rekord', 'nova rekorda', 'novih rekorda'), w.prPts], [plural(w.ch, 'dan izazova', 'dana izazova', 'dana izazova'), 5 * w.ch]].map(([a, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>${a}</span><b>+${b}</b></div>`).join('')}</div>` : ''}
+  ${w ? `<div class="card"><b>Ovaj tjedan</b>${[[plural(w.trDays, 'dan treninga', 'dana treninga', 'dana treninga'), 10 * w.trDays], [plural(w.sets, 'radna serija', 'radne serije', 'radnih serija'), w.setPts], [plural(w.pr, 'novi rekord', 'nova rekorda', 'novih rekorda'), w.prPts], [plural(w.ch, 'dan izazova', 'dana izazova', 'dana izazova'), 5 * w.ch], [plural(w.beat, 'serija bolja nego prošli put', 'serije bolje nego prošli put', 'serija boljih nego prošli put'), w.beatPts], [plural(w.full, 'cijeli trening', 'cijela treninga', 'cijelih treninga'), w.fullPts], ['tjedni cilj ispunjen', w.goalPts]].filter(([, b], k) => k < 4 || b > 0).map(([a, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>${a}</span><b>+${b}</b></div>`).join('')}</div>` : ''}
   ${prs.length ? `<div class="card"><b>Najbolje serije</b>${prs.map(([ex, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px;flex-wrap:nowrap;gap:10px"><span>${esc(tmEx(ex))}</span><b style="white-space:nowrap">${esc(prTxt(ex, b.s.w, b.s.r, S.pid))}</b></div>`).join('')}</div>` : ''}
   <div class="card"><b>Treninzi</b>${wl.length ? wl.map((x, i) => `<details class="twk"${i === 0 ? ' open' : ''}><summary><b>${esc(x.name || 'Trening')}</b><span class="xs mut">${relDay(x.start)}${x.end ? ' · ' + Math.round((x.end - x.start) / 60000) + ' min' : ''} · ${plural((x.entries || []).reduce((n, en) => n + (en.sets || []).filter(working).length, 0), 'serija', 'serije', 'serija')}</span></summary>${(x.entries || []).map(en => `<div class="row sm" style="justify-content:space-between;gap:10px;flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><span>${esc(tmEx(en.ex))}</span><span class="mut" style="text-align:right;font-weight:700">${(en.sets || []).filter(working).map(s => esc(isTime(en.ex) ? (s.r || 0) + ' s' : (s.w > 0 ? String(s.w).replace('.', ',') + '×' : '') + (s.r || 0)) + (s.pr ? ' <b class="prb">PR</b>' : '')).join(' · ')}</span></div>`).join('')}${rxBar(m.uid, x.start)}<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-cpw="${i}" style="flex:1">▶ Probaj ovaj trening</button><button class="btn sm" data-cps="${i}" style="flex:1">Spremi u moje</button></div></details>`).join('') : '<p class="sm mut">Još nema treninga.</p>'}
   <p class="xs mut" style="margin:8px 0 0">Tim vidi treninge, rekorde i bodove. Vaga i osnovni podaci ostaju privatni.</p></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal();
@@ -5116,8 +5130,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-22c';
+const WN_VER = '2026-12-22d';
 const WHATS_NEW = [
+  ['2026-12-22d', 'Rangovi po vježbama, reakcije u timu i novo bodovanje od 28. 12., mjesečni izvještaj kao priča, vježbe u pokretu, bilješka uz vježbu u svakom treningu, stupac Prošli put u Tablici, odmor kao traka, Nedavno pri biranju vježbe, probaj trening člana tima, obećanje pri registraciji, točniji oporavak mišića.'],
   ['2026-12-22c', 'Novi kraj treninga: Bolje nego prošli put, Plan za idući put, sljedeći trening i podsjetnik u jednom prozoru; bljesak „+2,5 kg od prošlog puta” već u seriji; kartica Tvoj napredak na početnoj; manji avatar (veliki u Postavke › Avatar); ispravci: preskočene vježbe više ne nude brisanje iz plana (i Poništi), samo zagrijavanje se ne sprema kao trening, prvo zagrijavanje bez povijesti je 1 lagana serija.'],
   ['2026-12-22b', 'Lakši početak: nova početna dok nemaš prvi trening (Kako želiš krenuti?), Kreni trening nudi tvoje planove, gotove planove ili prazan trening, Osnovne vježbe na vrhu popisa, kratki savjeti kad prvi put otvoriš trening, uređivanje treninga, Prehranu, Tijelo, Napredak, WOD i Moj gym (Pomoć › Savjeti za prvi put).'],
   ['2026-12-22a', 'Trening: dodir na odrađenu seriju otvara ispravak (serija ostaje odrađena); dugi pritisak na seriju u Fokusu: vrsta ili brisanje; ⇄ mijenja redoslijed vježbi u supersetu; + Serija i Sprava zauzeta u boji; traka odmora se skriva dok tipkaš. Slike za dijeljenje: uz Sažetak i Detalji sa svim vježbama i serijama (trening, tjedan, mjesec). WOD: ponavljanja koja rastu svaki krug (+početno ili ×2) s ukupnim zbrojem. Postavke › Izgled, tekst i jezik: nazivi vježbi na hrvatskom, hrvatskom i engleskom ili engleskom.'],
@@ -5219,7 +5234,16 @@ const WHATS_NEW = [
   ['2026-12-17d', 'Pravila privatnosti su dopunjena: anonimno brojimo koje se funkcije koriste, bez tvog imena i treninga']
 ];
 /* „Što je novo” iskače samo za recap (RECAP), male promjene idu tiho u Pomoć › Što je novo */
-const RECAP = {id: '', title: '', items: []};
+const RECAP = {id: 'r2026-12-22', title: 'Što je novo u Spotteru 🎉', items: [
+  'Novi kraj treninga: vidiš što si napravio bolje nego prošli put, plan za idući put (kile za svaku vježbu) i koji ti je sljedeći trening.',
+  'Već u seriji: „+2,5 kg od prošlog puta 🔥” kad nadmašiš sebe, a na početnoj kartica Tvoj napredak.',
+  'Rangovi po vježbama, od Bronce do Dijamanta, prema tvojoj tjelesnoj težini, uz cilj do sljedećeg ranga (Napredak i u treningu).',
+  'Tim: reakcije 🔥 👏 💪 😮 na treninge prijatelja. Od 28. 12. bodovi i za napredak prema sebi, cijeli trening i ispunjen tjedni cilj.',
+  'Mjesečni izvještaj kao priča: rekordi, napredak, omiljena vježba.',
+  'Vježbe se pokazuju u pokretu, a bilješku uz vježbu (npr. „sjedalo na 4”) vidiš u svakom treningu.',
+  'Tablica sa stupcem Prošli put, odmor kao traka na dnu, Nedavno na vrhu popisa vježbi.',
+  'Točniji oporavak mišića: jedna serija više ne znači da je mišić potpuno umoran.'
+]};
 function whatsNewCheck() {
   ls.set('tl_seen_ver', WN_VER);
   if (!S.pid || !RECAP.id || ls.get('tl_recap', null) === RECAP.id) return; ls.set('tl_recap', RECAP.id);
