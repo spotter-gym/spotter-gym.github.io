@@ -737,7 +737,7 @@ function pairCard(ga) {
   const turn = whos.filter(left).sort((p, q) => wdn(p) - wdn(q) || (p === 'a' ? -1 : 1))[0] || null;
   const rows = []; for (let j = 0; j < rowsN; j++) {
     const s0 = SETS(e, 'a')[j] || SETS(e, whos[whos.length - 1])[j]; const lab = s0.t === 'w' ? 'W' : s0.t === 'f' ? 'F' : String(++wi);
-    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r, kg: s.kg} : Object.assign({}, v, {kg: s.kg}), w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
+    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${S.justDone === k ? ' pop' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r, kg: s.kg} : Object.assign({}, v, {kg: s.kg}), w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
   }
   const names = whos.length > 1 ? `<div class="prow hd"><span class="pl"></span>${whos.map(w => { const p = prof(PIDW(w)) || {}; return `<span class="pn${w === turn ? ' turn' : ''}" style="--pc:${esc(p.color || 'var(--acc)')}"><i style="background:${esc(p.color || 'var(--acc)')}"></i>${esc(p.name || '')}${w === turn ? '<em>na redu</em>' : ''}</span>`; }).join('')}</div>` : '';
   let go = ''; if (turn) { const tj = SETS(e, turn).findIndex(o => !o.done); const tp = prof(PIDW(turn)) || {}; const so = SETS(e, turn)[tj]; const n = so.t === 'w' ? 'zagrijavanje' : 'serija ' + SETS(e, turn).slice(0, tj + 1).filter(z => z.t !== 'w').length; const tc = tp.color || 'var(--acc)';
@@ -959,7 +959,7 @@ function checkSet(key, ov) {
   { const er = limErr(e.ex, s.w, s.r, pid); if (er) { toast(er); const el = document.querySelector(`[data-w="${key}"]`); if (el && num(s.w) > wMax(e.ex)) el.classList.add('bad'); return; } }
   if (num(s.w) > 0 && s.t !== 'w' && !(ov && ov.okBig)) { const okK = e.ex + '|' + pid; A.okW = A.okW || {}; const bw0 = bestOf(e.ex, A.id, pid).w; const lim = Math.max(bw0 * 1.5, A.okW[okK] || 0);
     if (bw0 > 0 && num(s.w) > lim + 1e-6) { const w0 = s.w, r0 = s.r; confirmBox(wt(e.ex, w0, pid) + '?', 'Tvoj najbolji na ovoj vježbi je ' + wt(e.ex, bw0, pid) + '. Je li težina točno upisana?', 'Da, točno', () => { A.okW[okK] = w0; checkSet(key, {w: w0, r: r0, okBig: 1}); }); return; } }
-  s.done = true; s.at = Date.now(); S.justDone = key;
+  s.done = true; s.at = Date.now(); S.justDone = key; if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) {}
   { const nx = ss.find((o, k) => k > j && !o.done); if (nx && nx.t === 'd' && !num(nx.w) && num(s.w)) nx.w = dropW(e.ex, s.w, pid); }
   if (!A.editing && working(s) && (isTime(e.ex) || !(num(s.w) > 0))) {
     const b = bestBW(e.ex, A.id, pid); const cur = num(s.r) || 0;
