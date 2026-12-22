@@ -734,7 +734,7 @@ function pairCard(ga) {
   let go = ''; if (turn) { const tj = SETS(e, turn).findIndex(o => !o.done); const tp = prof(PIDW(turn)) || {}; const so = SETS(e, turn)[tj]; const n = so.t === 'w' ? 'zagrijavanje' : 'serija ' + SETS(e, turn).slice(0, tj + 1).filter(z => z.t !== 'w').length; const tc = tp.color || 'var(--acc)';
     go = `<div style="padding:4px 12px 0"><button class="btn w fgo" data-pcgo="${turn}.${sel}.${tj}" style="background:${esc(tc)};border-color:${esc(tc)};color:${onCol(tc)}">✓ ${whos.length > 1 ? esc(tp.name || '') + ': ' : ''}${n}${so.t === 'w' ? ' gotovo' : ' gotova'}</button></div>`; }
   return `<div class="ex pcard" id="ex${ga}">${tabs}<div class="h">${x.img ? `<button class="thumb" data-info="${sel}" aria-label="Kako se izvodi"><img src="img/${esc(e.ex)}_1.jpg" alt=""></button>` : `<button class="thumb" data-info="${sel}" aria-label="Info"></button>`}<button class="tog" data-tog="${ga}"><span class="nm">${esc(x.n)}</span>${x.en ? `<span class="exen">${esc(x.en)}</span>` : ''}<span class="xs mut" style="display:block;margin-top:3px">${range ? 'Cilj ' + esc((it.sets || '') + ' × ' + range) : ''}</span><span style="display:block;margin-top:3px">${tags}</span></button><button class="btn sm" data-menu="${sel}" aria-label="Opcije">⋯</button></div>
-  <div class="pgrid">${names}${rows.join('')}</div>${go}
+  ${(prof().notes || {})[e.ex] ? `<div class="note" style="margin:0 12px 6px">📝 ${esc(prof().notes[e.ex])}</div>` : ''}<div class="pgrid">${names}${rows.join('')}</div>${go}
   <div class="ft"><span class="xs mut" style="flex:1">Dodir = odrađeno · dodir na ✓ = ispravi</span>${e.sets.some(s => s.done) || (e.sets2 || []).some(s => s.done) ? '' : `<button class="btn sm busyb" data-busy="${sel}">Zauzeto</button>`}<button class="btn sm addb" data-add="${sel}">+ Serija</button></div></div>`;
 }
 function bindPairCell(el) {
@@ -875,7 +875,8 @@ function renderActive() {
     if (TV) { const [ga] = grpOf(i); return ga === i ? pairCard(i) : ''; }
     return head + `
     <div class="info"><span class="xs" style="font-weight:800;color:var(--acct)">VJEŽBA ${i + 1} OD ${A.entries.length}</span><br>${range ? `Cilj: <b>${esc((it.sets || '') + (it.max ? '–' + it.max : '') + ' × ' + range)}</b>` : ''}${pl ? ` · Prošli put: ${esc(pl)}` : ''}${sg ? `<div class="sugbox">Prijedlog: <b>${esc(sg.txt)}</b></div>` : ''}</div>
-    ${note ? `<div class="note">${esc(note)}</div>` : ''}
+    ${(() => { if (A.partner || A.editing || !hasRank(e.ex)) return ''; const bv = Math.max(bestRankVal(e.ex, null, A.profile), ...e.sets.filter(o => o.done && working(o)).map(o => rankVal(e.ex, o))); const R = exRank(e.ex, bv, A.profile, num((it.rmin)) || 8); return R ? `<button class="rkp" data-tip="${esc(R.next ? 'Do ' + R.next + ': ' + R.nextTxt + ' (prema tvojoj tjelesnoj težini)' : 'Najviši rang. Svaka čast!')}" style="--rc:${R.col}">${R.ico} ${esc(R.name)}${R.next ? ' · do ' + esc(R.next) + ': ' + esc(R.nextTxt) : ''}</button>` : ''; })()}
+    ${note ? `<div class="note">📝 ${esc(note)}</div>` : ''}
     ${A.editing || A.partner ? setTable(e, i, 'a') + (A.partner && e.sets2 ? setTable(e, i, 'b') : '') : focusBlock(e, i)}
     <div class="ft"><button class="btn sm addb" data-add="${i}">+ Serija</button><button class="btn sm" data-rmset="${i}">− Serija</button>${it.warm || x.eq === 'bb' ? `<button class="btn sm" data-warm="${i}">Zagrijavanje</button>` : ''}${x.eq === 'bb' ? `<button class="btn sm" data-plate="${i}">Pločice</button>` : ''}${e.sets.some(s => s.done) ? '' : `<button class="btn sm busyb" data-busy="${i}">Sprava zauzeta</button>`}</div></div>`;
   }).join('');
@@ -961,6 +962,8 @@ function checkSet(key, ov) {
     if (b.e1 > 0 && cur > b.e1 + .01 && cur > sessionBest && calibrated(e.ex, pid) && cur >= calibFloor(e.ex, pid, false) - .01) { s.pr = true; toast((A.partner ? pname(pid) + ': novi rekord! ' : 'Novi rekord! ') + exName(e.ex) + ', procijenjeni max ' + sk(cur, pid), true); }
   }
   if (!A.editing && !s.pr && working(s) && !isTime(e.ex)) { A.beat = A.beat || {}; const bk = e.ex + '|' + pid; if (!A.beat[bk]) { const pe = (histFor(e.ex, A.id, true, pid)[0] || {}).e; const bt = beatTxt(e.ex, ss.filter((o, k) => o.done && working(o)), pe, pid); if (bt) { A.beat[bk] = 1; setTimeout(() => toast((A.partner ? pname(pid) + ': ' : '') + bt + ' od prošlog puta 🔥 ' + exName(e.ex), true), 50); } } }
+  if (!A.editing && working(s) && hasRank(e.ex) && lastBw(pid)) { const v = rankVal(e.ex, s), prev = Math.max(bestRankVal(e.ex, A.id, pid), ...ss.filter((o, k) => k !== j && o.done && working(o)).map(o => rankVal(e.ex, o))); const R1 = exRank(e.ex, v, pid), R0 = exRank(e.ex, prev, pid);
+    if (R1 && R1.k >= 0 && (!R0 || R1.k > R0.k) && prev > 0) { A.rkUp = A.rkUp || []; A.rkUp.push({ex: e.ex, k: R1.k, pid}); setTimeout(() => { toast(R1.ico + ' Novi rang: ' + R1.name + ' · ' + exName(e.ex) + (A.partner ? ' (' + pname(pid) + ')' : ''), true); if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (e2) {} }, 900); } }
   let nextOpen = -1;
   if (!A.editing && grpDone(i)) { setGrpOpen(i, false); nextOpen = openNextFrom(i); }
   saveDraft(); render();
@@ -1014,9 +1017,10 @@ function addWarmup(i) {
 
 function entryMenu(i) {
   const A = S.active; const e = A.entries[i];
-  modal(exName(e.ex), `<div class="menu"><button id="m0">Sprava zauzeta: brza zamjena</button><button id="m1">Kako se izvodi i bilješka</button><button id="m2">Zamijeni vježbu</button><button id="m3">Pomakni gore</button><button id="m4">Pomakni dolje</button><button id="m5" style="color:var(--bad)">Ukloni iz treninga</button></div>`, b => {
+  modal(exName(e.ex), `<div class="menu"><button id="m0">Sprava zauzeta: brza zamjena</button><button id="m6">📝 Bilješka za ovu vježbu</button><button id="m1">Kako se izvodi</button><button id="m2">Zamijeni vježbu</button><button id="m3">Pomakni gore</button><button id="m4">Pomakni dolje</button><button id="m5" style="color:var(--bad)">Ukloni iz treninga</button></div>`, b => {
     b.querySelector('#m0').onclick = () => busyModal(i);
     b.querySelector('#m1').onclick = () => exInfo(e.ex);
+    b.querySelector('#m6').onclick = () => { const p = prof(); const cur = (p.notes || {})[e.ex] || ''; modal('Bilješka · ' + exName(e.ex), `<p class="sm mut" style="margin-top:-4px">Pokazuje se uvijek kad radiš ovu vježbu, u svakom treningu.</p><textarea class="in" id="nt2" rows="3" maxlength="300" placeholder="npr. sjedalo na 4, hvat malo širi">${esc(cur)}</textarea><button class="btn p w" id="nts2" style="margin-top:10px">Spremi</button>`, c => { const t = c.querySelector('#nt2'); setTimeout(() => t.focus(), 100); c.querySelector('#nts2').onclick = async () => { const v = t.value.trim(); p.notes = Object.assign({}, p.notes || {}); if (v) p.notes[e.ex] = v; else delete p.notes[e.ex]; await saveProf(p); closeModal(); render(); toast(v ? 'Bilješka spremljena' : 'Bilješka obrisana'); }; }); };
     b.querySelector('#m2').onclick = () => pickExercise(id => { const n = mkEntry(e.item ? Object.assign({}, e.item, {ex: id}) : null, id); n.open = e.open; A.entries[i] = n; saveDraft(); render(); }, null, e.ex);
     b.querySelector('#m3').onclick = () => { if (i > 0) [A.entries[i - 1], A.entries[i]] = [A.entries[i], A.entries[i - 1]]; closeModal(); saveDraft(); render(); };
     b.querySelector('#m4').onclick = () => { if (i < A.entries.length - 1) [A.entries[i + 1], A.entries[i]] = [A.entries[i], A.entries[i + 1]]; closeModal(); saveDraft(); render(); };
@@ -1078,6 +1082,7 @@ async function finishWorkout() {
   ${nexts.length ? `<div class="card fsum"><b>🎯 Plan za idući put</b><div class="xs mut" style="margin:2px 0 4px">Spotter ti ovo predloži u seriji, samo prati.</div>${nexts.slice(0, 8).map(([ex, sg]) => `<div class="fsr2"><span>${esc(exName(ex))}</span><b${sg.up ? ' style="color:var(--acc)"' : ''}>${sg.up ? '↑ ' : ''}${num(sg.w) > 0 ? esc(wt(ex, sg.w, A.profile)) + ' × ' : ''}${esc(String(sg.r))}${isTime(ex) ? ' s' : ''}</b></div>`).join('')}${nexts.length > 8 ? `<div class="xs mut">+ još ${nexts.length - 8}</div>` : ''}</div>` : ''}
   ${nextR ? `<div class="card fsum"><b>📅 ${esc(nextR.k)}</b><div class="sm" style="margin:2px 0 ${pushBtn ? '10px' : '0'}">${esc(nextR.r.name)}${nextR.r.sub ? ' · <span class="mut">' + esc(nextR.r.sub) + '</span>' : ''}</div>${pushBtn ? '<button class="btn sm w" id="finpush">🔔 Podsjeti me na trening</button>' : ''}</div>` : ''}
   ${newBs.length ? `<div class="card fsum"><b>🎖 Nove značke</b><div class="finb">${newBs.map(b0 => b0.secret ? `<div>${medal('gift', 56, 'one', 1)}<span>Tajna značka</span></div>` : `<div>${bMedal(b0, 56)}<span>${esc(b0.d[1])}</span></div>`).join('')}</div></div>` : ''}
+  ${(A.rkUp || []).length ? `<div class="banner"><b>Novi rang!</b>${(() => { const best = {}; A.rkUp.forEach(r => { const k = r.ex + r.pid; if (!best[k] || r.k > best[k].k) best[k] = r; }); return Object.values(best).map(r => `<div class="row" style="margin-top:6px;flex-wrap:nowrap"><span style="flex:1">${A.partner ? esc(pname(r.pid)) + ': ' : ''}${esc(exName(r.ex))}</span><b style="color:${RANKS[r.k][1]}">${RANKS[r.k][2]} ${RANKS[r.k][0]}</b></div>`).join(''); })()}</div>` : ''}
   ${ups ? `<div class="banner"><b>Nova razina!</b><div class="lvups">${ups}</div></div>` : ''}
   <div class="row" style="margin:4px 0 10px">${entries.length ? `<button class="btn p" id="wc1" style="flex:1">${A.challenge ? 'Slika za kuma: tvoj red' : '📸 Slika treninga'}</button>` : ''}${w2ref ? `<button class="btn" id="wc2" style="flex:1">Slika: ${esc(pname(A.partner))}</button>` : ''}</div>
   <p class="sm mut">Ukupni volumen: <b>${skR(vol)}</b>${cardioMin(w) ? ' · kardio <b>' + cardioMin(w) + ' min</b>' : ''}${kcalOn() && wKcal(w) ? ' · <b>' + fmtK(wKcal(w)) + '</b>' : ''}${A.partner ? ` · Trening za ${esc(pname(A.partner))} je spremljen u njegov profil.` : ''}</p>
@@ -1360,8 +1365,9 @@ function renderProg() {
   if (S.progMode === 'cardio') { $('#app').innerHTML = topBar('Napredak', 'prog') + `<div class="wrap">${modeSeg}${cardioProg()}</div>`; bindPm(); bindCardioProg(); return; }
   if (S.progMode === 'cmp') { $('#app').innerHTML = topBar('Napredak', 'prog') + `<div class="wrap">${modeSeg}${compareCard()}</div>`; bindPm(); return; }
   if (!ws.length && !S.progAll && !S.progQ) { $('#app').innerHTML = topBar('Napredak', 'prog') + `<div class="wrap">${modeSeg}${emptyCard('trend', 'Ovdje se vidi koliko jačaš', 'Nakon prvih treninga Spotter crta tvoj napredak za svaku vježbu.', ['Graf procijenjenog maksimuma i rekordi po vježbi', 'Spotter skor 0–100 i usporedba s prosjekom', 'Usporedba s partnerom'])}<button class="btn w" data-pa="1" style="margin-top:4px">Pogledaj sve vježbe</button></div>`; bindPm(); bindEmpty(); document.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { S.progAll = true; render(); }); return; }
-  $('#app').innerHTML = topBar('Napredak', 'prog') + `<div class="wrap">${modeSeg}${scoreCard() || strengthCard()}<input class="in" id="pq2" placeholder="Traži vježbu" value="${esc(S.progQ)}"><div class="seg" style="margin-top:10px"><button data-pa="0" class="${!S.progAll ? 'on' : ''}">Moje vježbe</button><button data-pa="1" class="${S.progAll ? 'on' : ''}">Sve vježbe</button></div>${list || '<div class="empty">Ovdje će se pojaviti vježbe nakon prvog treninga.</div>'}</div>`;
+  $('#app').innerHTML = topBar('Napredak', 'prog') + `<div class="wrap">${modeSeg}${scoreCard()}${strengthCard()}<input class="in" id="pq2" placeholder="Traži vježbu" value="${esc(S.progQ)}"><div class="seg" style="margin-top:10px"><button data-pa="0" class="${!S.progAll ? 'on' : ''}">Moje vježbe</button><button data-pa="1" class="${S.progAll ? 'on' : ''}">Sve vježbe</button></div>${list || '<div class="empty">Ovdje će se pojaviti vježbe nakon prvog treninga.</div>'}</div>`;
   bindPm();
+  { const rb = $('#rkbw'); if (rb) rb.onclick = () => { S.tab = 'body'; render(); setTimeout(() => { const m = $('#bwman'); if (m) m.click(); }, 300); }; }
   const inp = $('#pq2'); inp.oninput = () => { S.progQ = inp.value; const p = inp.selectionStart; render(); const n = $('#pq2'); n.focus(); n.setSelectionRange(p, p); };
   document.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { S.progAll = b.dataset.pa === '1'; render(); });
   document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => exDetail(b.dataset.x));
@@ -1950,11 +1956,12 @@ function levelFor(id, E, bw) {
   return {k, name: k < 0 ? 'Ispod početnika' : TIERS[k], next: next ? next - E : 0, nextName: TIERS[k + 1] || '', pct: next ? Math.max(0, Math.min(100, (E - lo) / (next - lo) * 100)) : 100, th};
 }
 function strengthCard() {
-  const bw = lastBw(); const ids = Object.keys(STD).filter(id => bestOf(id).e1 > 0);
+  const ids = [...new Set(Object.keys(STD).concat(Object.keys(STD2), Object.keys(STD_REPS)))].filter(id => bestRankVal(id) > 0);
   if (!ids.length) return '';
-  if (!bw) return `<div class="card"><b>Razina snage</b><p class="sm mut" style="margin:4px 0 0">Upiši tjelesnu težinu na kartici Tijelo pa ćeš ovdje vidjeti razinu snage za glavne vježbe.</p></div>`;
-  return `<div class="card"><b>Razina snage</b><p class="xs mut" style="margin:2px 0 8px">Procijenjeni max u odnosu na tvoju težinu (${fmt(bw)} kg), prema standardima StrengthLevel za muškarce. Okvirna usporedba.</p>
-  ${ids.map(id => { const E = bestOf(id).e1; const L = levelFor(id, E, bw); return `<div class="mrow" style="flex-wrap:wrap"><span class="n" style="width:auto;flex:1">${esc(exName(id))}</span><span class="lvl" style="background:${['var(--mut)', '#8a8f98', 'var(--ss)', 'var(--ok)', 'var(--acc)', '#b44dff'][L.k + 1]}">${L.name}</span><span class="bar" style="flex-basis:100%;margin-top:6px"><i style="width:${L.pct}%"></i></span><span class="xs mut" style="flex-basis:100%;margin-top:3px">${L.next > 0 ? 'Još ' + fmt(Math.ceil(L.next)) + ' kg procijenjenog maxa do razine ' + L.nextName : 'Najviša razina'}</span></div>`; }).join('')}</div>`;
+  if (!lastBw()) return `<div class="card"><b>🏅 Rangovi po vježbama</b><p class="sm mut" style="margin:4px 0 10px">Upiši tjelesnu težinu pa ćeš za glavne vježbe dobiti rang od Bronce do Dijamanta i koliko ti fali do sljedećeg.</p><button class="btn sm w" id="rkbw">Upiši težinu</button></div>`;
+  const L = ids.map(id => { const lw = histFor(id, null, true)[0]; const r = lw ? (lw.e.sets || []).filter(working).map(x => num(x.r) || 0).sort((a, b) => b - a)[0] : 8; return [id, exRank(id, bestRankVal(id), S.pid, r)]; }).filter(x => x[1]).sort((a, b) => b[1].k - a[1].k || b[1].pct - a[1].pct);
+  return `<div class="card"><b>🏅 Rangovi po vježbama</b><p class="xs mut" style="margin:2px 0 8px">Prema tvojoj tjelesnoj težini (${fmt(lastBw())} kg)${(S.basics && S.basics.sex) === 'f' ? ' i standardima za žene' : ''}. Bronca · Srebro · Zlato · Platina · Dijamant.</p>
+  ${L.map(([id, R]) => `<div class="rkrow"><div class="row" style="flex-wrap:nowrap;gap:8px"><span style="flex:1;min-width:0" class="sm"><b>${esc(exName(id))}</b></span><span class="rkp" style="--rc:${R.col};margin:0">${R.ico} ${esc(R.name)}</span></div><span class="bar" style="display:block;margin-top:6px"><i style="width:${R.pct}%;background:${R.col}"></i></span><span class="xs mut">${R.next ? 'Do ' + esc(R.next) + ': ' + esc(R.nextTxt) : 'Najviši rang 💎'}</span></div>`).join('')}</div>`;
 }
 
 /* ---------- share card ---------- */
@@ -3575,6 +3582,18 @@ function exScore(id, val, sex, bw) {
   let k = 0; th.forEach((v, i) => { if (val >= v) k = i; });
   if (k >= 4) return 100; return 20 * (k + 1) + 20 * (val - th[k]) / (th[k + 1] - th[k]);
 }
+/* rang po vježbi (Bronca → Dijamant) prema standardima za tjelesnu težinu i spol */
+const RANKS = [['Bronca', '#c47a3b', '🥉', 'Bronce'], ['Srebro', '#8d97a3', '🥈', 'Srebra'], ['Zlato', '#d9a400', '🥇', 'Zlata'], ['Platina', '#3fb8ad', '💠', 'Platine'], ['Dijamant', '#7b6cff', '💎', 'Dijamanta']];
+const hasRank = id => !!(STD[id] || STD2[id] || STD_REPS[id]);
+function exRank(id, val, pid, repsHint) {
+  const sex = (S.basics && S.basics.sex) || 'm', bw = lastBw(pid); const th = stdFor(id, sex, bw); if (!th || !(val > 0)) return null;
+  let k = -1; th.forEach((v, i) => { if (val >= v - 1e-6) k = i; });
+  const R = k >= 0 ? RANKS[k] : ['Bez ranga', 'var(--mut)', '⚪'], nx = th[k + 1];
+  let nextTxt = ''; if (nx) { if (STD_REPS[id]) nextTxt = Math.ceil(nx) + ' pon.'; else { const r = Math.max(1, Math.min(15, repsHint || 8)), st = inc(id, pid) || 2.5; const w = Math.ceil(nx / (1 + r / 30) / st - 1e-6) * st; nextTxt = wt(id, w, pid) + ' × ' + r; } }
+  const lo = k >= 0 ? th[k] : 0; return {k, name: R[0], col: R[1], ico: R[2], next: nx ? RANKS[k + 1][3] : '', nextTxt, pct: nx ? Math.max(0, Math.min(100, (val - lo) / (nx - lo) * 100)) : 100};
+}
+const rankVal = (id, s) => STD_REPS[id] ? (!(num(s.w) > 0) ? num(s.r) || 0 : 0) : e1(s.w, s.r);
+function bestRankVal(id, excludeId, pid) { let b = 0; myW(pid).forEach(w => { if (w.id === excludeId) return; (w.entries || []).forEach(e => { if (e.ex === id) (e.sets || []).filter(working).forEach(s => { const v = rankVal(id, s); if (v > b) b = v; }); }); }); return b; }
 function bestIn(id, from, to, pid) {
   let b = 0; myW(pid).filter(w => w.start >= from && w.start < to).forEach(w => (w.entries || []).forEach(e => { if (e.ex !== id) return; (e.sets || []).filter(working).forEach(s => { const v = STD_REPS[id] ? (!(s.w > 0) ? s.r || 0 : 0) : e1(s.w, s.r); if (v > b) b = v; }); }));
   return b;
@@ -3606,7 +3625,7 @@ function scoreCard() {
   ${radarSvg(S0.cats)}
   ${weak && S0.have > 1 ? `<div class="sm" style="margin-top:4px"><b>Najslabija karika: ${esc(weak.name)}</b> (${Math.round(weak.score)}). ${esc(weak.tip)}</div>` : ''}${miss.length ? `<div class="xs mut" style="margin-top:6px">Bez podataka: ${esc(miss.map(c => c.name).join(', '))}. Odradi vježbu iz te skupine pa ulazi u skor.</div>` : ''}
   ${line.length > 2 ? `<div class="xs mut" style="font-weight:800;margin-top:10px">ZADNJIH 12 TJEDANA</div><svg viewBox="0 0 300 80" width="100%" height="80" aria-hidden="true"><polyline points="${line.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${line.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--acc)"/>`).join('')}</svg>` : ''}
-  ${(() => { const sc = strengthCard(); return sc ? `<details class="twk" style="margin-top:8px"><summary><b>Razina po vježbama</b></summary>${sc.replace('<div class="card">', '<div>').replace(/<b>Razina snage<\/b>/, '')}</details>` : ''; })()}
+
   <details class="twk" style="margin-top:8px"><summary><b>Kako se računa i odakle su podaci</b></summary><p class="xs mut" style="margin:6px 0 0">Za svaku od 6 skupina (noge, stražnja loža, prsa, ramena, vučenje, ruke) uzima se tvoja najbolja vježba: procijenjeni maksimum iz najbolje serije u zadnjih ${SC_WEEKS} tjedana. Taj broj uspoređuje se s razinama za tvoju tjelesnu težinu (${fmt(bw)} kg) i spol${S.basics && S.basics.sex ? '' : ' (nije upisan, računa se kao muško)'}: početnik 20, novak 40, srednji 60, napredni 80, elitni 100. Skor je prosjek skupina; ako nemaš podataka za neku skupinu, ona se ne računa.</p><p class="xs mut" style="margin:6px 0 0">Razine su prema javnim standardima stranice Strength Level (strengthlevel.com), sastavljenima iz više od 190 milijuna dizanja koja su upisali njihovi korisnici. Za žene su dio razina procijenjen iz omjera muških i ženskih standarda. Ovo je okvirna usporedba, ne točna ocjena; nakon duže pauze skor polako pada jer gleda zadnjih ${SC_WEEKS} tjedana.</p></details></div>`;
 }
 
