@@ -1236,7 +1236,7 @@ function renderHist() {
 function workoutDetail(w) {
   const d = new Date(w.start);
   modal(w.name, `<p class="sm mut">${d.toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})} · ${Math.round(((w.end || w.start) - w.start) / 60000)} min${kcalOn() && wKcal(w) ? ' · ' + fmtK(wKcal(w)) : ''}</p>
-  <button class="btn p w" id="wcard" style="margin-bottom:12px">📸 Slika treninga za dijeljenje</button>
+  <button class="btn p w" id="wcard" style="margin-bottom:12px">📸 Slika treninga za dijeljenje</button>${Cloud.user && rxFor(Cloud.user.id, w.start).length ? `<div class="card"><b>Reakcije tima</b>${rxBar(Cloud.user.id, w.start)}</div>` : ''}
   ${wodBox(w)}${(w.wod ? [] : w.entries).map(e => `<div class="card"><b>${esc(exName(e.ex))}</b><div class="sm" style="margin-top:4px">${e.cardio ? esc(cardioLine(e)) : ''}${e.sets.map(s => `<span style="display:inline-block;margin:2px 8px 2px 0;${s.t === 'w' ? 'color:var(--mut)' : s.t === 'f' ? 'color:var(--fail);font-weight:700' : ''}">${s.t === 'w' ? 'W ' : s.t === 'f' ? 'F ' : ''}${isTime(e.ex) ? tTxt(s) : (s.w ? fmt(s.w) + ' kg × ' : '') + s.r}${s.pr ? ' <b style="color:var(--acct)">PR</b>' : ''}</span>`).join('')}</div></div>`).join('')}
   <div class="row"><button class="btn" id="wed" style="flex:1">Uredi</button>${Cloud.isMine('workouts', w.id, w) ? '<button class="btn d" id="wdl" style="flex:1">Obriši</button>' : ''}</div>`, b => {
     b.querySelector('#wcard').onclick = () => workoutCard(w);
@@ -4841,6 +4841,7 @@ const Team = {
   async refresh(full) {
     if (!Cloud.user || S.offline || !navigator.onLine) return;
     try { this.st = await this.rpc('team_state'); this.data = this.st && this.st.team ? await this.rpc('team_data') : null; this.at = Date.now();
+      try { this.rx = this.data ? (await this.rpc('team_reacts')) || [] : []; } catch (e2) { this.rx = this.rx || []; }
       if (this.data) { const used = new Set(); this.data.forEach(m => { let c = m.color; if (!c || used.has(c)) c = TM_COLS.find(x => !used.has(x)) || '#a3a3a3'; used.add(c); m.c = c; }); }
     } catch (e) { console.error(e); }
     if (S.tab === 'train' && !(S.active && S.active.open) && !document.querySelector('#mod .sheet')) render();
@@ -4869,6 +4870,26 @@ function tmBoard(kind, off) { const [a, b] = tmRange(kind, off); return (Team.da
 const tmAv = (m, s) => `<span class="tav" style="width:${s || 40}px;height:${s || 40}px;background:${esc(m.c)};color:${onCol(m.c)}">${okPhoto(m.photo) ? `<img src="${m.photo}" alt="">` : esc((m.name || '?')[0].toUpperCase())}</span>`;
 const plural = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 function tmStats(o) { return [plural(o.tr, 'trening', 'treninga', 'treninga'), plural(o.sets, 'serija', 'serije', 'serija'), o.ch ? plural(o.ch, 'izazov', 'izazova', 'izazova') : '', o.pr ? plural(o.pr, 'rekord', 'rekorda', 'rekorda') : ''].filter(Boolean).join(' · '); }
+/* reakcije na treninge u timu (🔥 👏 💪 😮), bez pisanih komentara (Manuel 22. 12.) */
+const RX_E = ['🔥', '👏', '💪', '😮'];
+const rxFor = (o, ws) => (Team.rx || []).filter(r => r.owner === o && +r.wstart === +ws);
+function rxBar(o, ws) {
+  const L = rxFor(o, ws), me = Cloud.user && Cloud.user.id, mine = L.find(r => r.from === me), own = o === me;
+  const cnt = e => L.filter(r => r.emoji === e).length, who = e => L.filter(r => r.emoji === e).map(r => r.name || 'Netko').join(', ');
+  const btns = own ? RX_E.filter(cnt).map(e => `<span class="rxb on" title="${esc(who(e))}">${e} ${cnt(e)}</span>`).join('') : RX_E.map(e => `<button class="rxb${mine && mine.emoji === e ? ' on' : ''}" data-rx="${esc(o)}|${ws}|${e}" aria-pressed="${!!(mine && mine.emoji === e)}" aria-label="Reakcija ${e}" title="${esc(who(e))}">${e}${cnt(e) ? ' ' + cnt(e) : ''}</button>`).join('');
+  const com = '';
+  const names = own && L.length ? `<span class="xs mut" style="font-weight:700">${esc([...new Set(L.map(r => r.name || 'Netko'))].join(', '))}</span>` : '';
+  return btns || com ? `<div class="rxw"><div class="rxr">${btns}${names}</div>${com}</div>` : '';
+}
+function bindRx(b, again) {
+  const me = Cloud.user.id;
+  const send = async (o, ws, emoji, txt) => { const L = Team.rx || []; const i = L.findIndex(r => r.owner === o && +r.wstart === +ws && r.from === me); const old = i >= 0 ? L[i] : null;
+    const nx = {owner: o, wstart: +ws, from: me, name: (prof() || {}).name, emoji, txt: txt !== undefined ? txt : old ? old.txt : null, at: Date.now()};
+    if (!nx.emoji && !nx.txt) { if (i >= 0) L.splice(i, 1); } else if (i >= 0) L[i] = nx; else L.unshift(nx); Team.rx = L; again();
+    try { await Team.rpc('team_react', {p_owner: o, p_wstart: +ws, p_emoji: nx.emoji || null, p_txt: nx.txt || null}); Usage.hit('team_react'); } catch (e) { toast('Reakcija nije poslana, provjeri signal'); } };
+  b.querySelectorAll('[data-rx]').forEach(x => x.onclick = ev => { ev.stopPropagation(); const [o, ws, e] = x.dataset.rx.split('|'); const mine = rxFor(o, ws).find(r => r.from === me); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) {} send(o, ws, mine && mine.emoji === e ? null : e); });
+}
+const rxNew = () => { const me = Cloud.user && Cloud.user.id, seen = ls.get('tl_rx_seen', 0) || 0; return (Team.rx || []).filter(r => r.owner === me && r.from !== me && r.emoji && r.at > seen); };
 function teamCard() {
   const T = Team.st; if (!T) return '';
   const inv = (T.invites || []).map(x => `<div class="card"><b>${esc(x.from || 'Netko')} te poziva u tim „${esc(x.name)}”</b><div class="sm mut" style="margin:4px 0 10px">Natječete se u bodovima za treninge, serije, izazove i rekorde. Tim vidi tvoje treninge i rekorde, ali ne vagu ni osnovne podatke.</div><div class="row"><button class="btn p" style="flex:1" data-tacc="${esc(x.team)}">Pridruži se</button><button class="btn" data-tno="${esc(x.team)}">Ne sad</button></div></div>`).join('');
@@ -4877,7 +4898,7 @@ function teamCard() {
   const lead = B.length > 1 ? (me === 0 ? (B[0].pts > B[1].pts ? 'Vodiš za ' + plural(B[0].pts - B[1].pts, 'bod', 'boda', 'bodova') : 'Izjednačeno na vrhu') : me > 0 ? 'Do ' + (me) + '. mjesta fali ti ' + plural(B[me - 1].pts - B[me].pts + 1, 'bod', 'boda', 'bodova') : '') : 'Pozovi nekoga da se natječete';
   return inv + `<button class="card tcard" id="tmopen"><div class="row" style="flex-wrap:nowrap"><b style="flex:1;text-align:left">${esc(T.team.name)} · ovaj tjedan</b><span class="mut">${ico('chev', 16)}</span></div>
   ${B.slice(0, 3).map((x, i) => `<div class="trow0">${tmAv(x.m, 32)}<b style="flex:1;text-align:left">${i + 1}. ${esc(x.m.name)}${x.m.uid === Cloud.user.id ? ' (ti)' : ''}</b><b class="tpts">${x.pts}</b></div>`).join('')}
-  <div class="xs mut" style="text-align:left;font-weight:700">${esc(lead)}${lead ? ' · ' : ''}${left ? 'još ' + plural(left, 'dan', 'dana', 'dana') : 'zadnji dan'}</div></button>`;
+  <div class="xs mut" style="text-align:left;font-weight:700">${esc(lead)}${lead ? ' · ' : ''}${left ? 'još ' + plural(left, 'dan', 'dana', 'dana') : 'zadnji dan'}</div>${(() => { const N = rxNew(); if (!N.length) return ''; const nm = [...new Set(N.map(r => r.name || 'Netko'))]; return `<div class="rxnew">${esc(N[0].emoji || '💬')} <b>${esc(nm[0])}</b>${nm.length > 1 ? ' i još ' + (nm.length - 1) : ''} reagira na tvoj trening</div>`; })()}</button>`;
 }
 function teamChip() { const T = Team.st; if (!T || !T.team || !Team.data) return ''; const B = tmBoard('w'); const i = B.findIndex(x => x.m.uid === Cloud.user.id); return `<button class="tchip" id="tmchip" aria-label="Tim ${esc(T.team.name)}: ${i + 1}. mjesto">${ico('trophy', 18)}<b>${i + 1}.</b></button>`; }
 function teamBind() {
@@ -4902,10 +4923,10 @@ function teamModal(kind) {
     const ev = []; (Team.data || []).forEach(m => { const first = (m.workouts || []).reduce((q, w) => Math.min(q, w.start || Infinity), Infinity); (m.workouts || []).filter(w => w.start > Date.now() - 14 * 864e5).forEach(w => {
       if (w.challenge) { ev.push({t: w.start, m, txt: 'odradio dnevni izazov', p: 5}); return; }
       const ns = (w.entries || []).reduce((n, en) => n + (en.sets || []).filter(working).length, 0); if (!ns) return;
-      ev.push({t: w.start, m, txt: 'odradio ' + (w.name || 'trening') + ' (' + plural(ns, 'serija', 'serije', 'serija') + ')', p: 10 + Math.min(30, ns)});
+      ev.push({t: w.start, m, w, txt: 'odradio ' + (w.name || 'trening') + ' (' + plural(ns, 'serija', 'serije', 'serija') + ')', p: 10 + Math.min(30, ns)});
       (w.entries || []).forEach(en => { const s = (en.sets || []).filter(z => z.pr && working(z)).sort((p1, p2) => e1(p2.w, p2.r) - e1(p1.w, p1.r))[0]; if (s) ev.push({t: w.start + 1, m, txt: 'novi rekord: ' + tmEx(en.ex) + ' ' + prTxt(en.ex, s.w, s.r, S.pid), p: w.start >= first + TEAM_PR_DAYS * 864e5 ? 5 : 0}); }); }); });
     ev.sort((p1, p2) => p2.t - p1.t);
-    if (ev.length) extra += `<div class="card"><b>Nedavno u timu</b>${ev.slice(0, 6).map(x => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start">${tmAv(x.m, 30)}<div style="flex:1" class="sm"><b>${esc(x.m.name)}</b> · ${esc(x.txt)}<div class="xs mut" style="font-weight:700">${relDay(x.t)}${x.p ? ' · +' + x.p : ''}</div></div></div>`).join('')}</div>`;
+    if (ev.length) extra += `<div class="card"><b>Nedavno u timu</b>${ev.slice(0, 8).map(x => `<div class="row" style="flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start">${tmAv(x.m, 30)}<div style="flex:1;min-width:0" class="sm"><b>${esc(x.m.name)}</b> · ${esc(x.txt)}<div class="xs mut" style="font-weight:700">${relDay(x.t)}${x.p ? ' · +' + x.p : ''}</div>${x.w ? rxBar(x.m.uid, x.w.start) : ''}</div></div>`).join('')}</div>`;
   } else {
     const wks = []; { const d = weekStart(ad); while (d.getTime() < e) { const s = d.getTime(); d.setDate(d.getDate() + 7); wks.push([Math.max(s, a), Math.min(d.getTime(), e)]); } }
     const vals = wks.map(([s, t]) => (Team.data || []).map(m => tmScore(m, s, t).pts)); const mx = Math.max(1, ...vals.flat());
@@ -4917,6 +4938,7 @@ function teamModal(kind) {
   modal(T.team.name, `<p class="xs mut" style="margin:-6px 0 10px;font-weight:700">Tim · ${plural((Team.st.members || []).filter(m => m.status === 'member').length, 'član', 'člana', 'članova')} (najviše 10)</p>${seg}<div class="card"><div class="row" style="flex-wrap:nowrap;margin-bottom:6px">${head}</div>${rows}<p class="xs mut" style="margin:6px 0 0">Dodir na člana otvara njegove brojke i treninge.</p></div>${extra}
   ${T.team.can_invite ? '<button class="btn p w" id="tminv">+ Pozovi u tim</button>' : ''}<div class="row" style="margin-top:10px"><button class="btn sm" id="tmpts" style="flex:1">Bodovanje</button><button class="btn sm" id="tmset" style="flex:1">${Team.isOwner() ? 'Postavke tima' : 'Članovi'}</button></div>`, b => {
     b.querySelectorAll('[data-tk]').forEach(x => x.onclick = () => teamModal(x.dataset.tk));
+    bindRx(b, () => { const sh = document.querySelector('#mod .sheet'), sc = sh ? sh.scrollTop : 0; teamModal(kind); const s2 = document.querySelector('#mod .sheet'); if (s2) s2.scrollTop = sc; }); if (rxNew().length) { ls.set('tl_rx_seen', Date.now()); }
     b.querySelectorAll('[data-tm]').forEach(x => x.onclick = () => teamMemberModal(x.dataset.tm));
     const iv = b.querySelector('#tminv'); if (iv) iv.onclick = () => teamInviteModal();
     b.querySelector('#tmpts').onclick = () => teamPointsModal();
@@ -4941,8 +4963,8 @@ function teamMemberModal(uid) {
   ${tmBadgeCard(m)}
   ${w ? `<div class="card"><b>Ovaj tjedan</b>${[[plural(w.trDays, 'dan treninga', 'dana treninga', 'dana treninga'), 10 * w.trDays], [plural(w.sets, 'radna serija', 'radne serije', 'radnih serija'), w.setPts], [plural(w.pr, 'novi rekord', 'nova rekorda', 'novih rekorda'), w.prPts], [plural(w.ch, 'dan izazova', 'dana izazova', 'dana izazova'), 5 * w.ch]].map(([a, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px"><span>${a}</span><b>+${b}</b></div>`).join('')}</div>` : ''}
   ${prs.length ? `<div class="card"><b>Najbolje serije</b>${prs.map(([ex, b]) => `<div class="row sm" style="justify-content:space-between;margin-top:6px;flex-wrap:nowrap;gap:10px"><span>${esc(tmEx(ex))}</span><b style="white-space:nowrap">${esc(prTxt(ex, b.s.w, b.s.r, S.pid))}</b></div>`).join('')}</div>` : ''}
-  <div class="card"><b>Treninzi</b>${wl.length ? wl.map((x, i) => `<details class="twk"${i === 0 ? ' open' : ''}><summary><b>${esc(x.name || 'Trening')}</b><span class="xs mut">${relDay(x.start)}${x.end ? ' · ' + Math.round((x.end - x.start) / 60000) + ' min' : ''} · ${plural((x.entries || []).reduce((n, en) => n + (en.sets || []).filter(working).length, 0), 'serija', 'serije', 'serija')}</span></summary>${(x.entries || []).map(en => `<div class="row sm" style="justify-content:space-between;gap:10px;flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><span>${esc(tmEx(en.ex))}</span><span class="mut" style="text-align:right;font-weight:700">${(en.sets || []).filter(working).map(s => esc(isTime(en.ex) ? (s.r || 0) + ' s' : (s.w > 0 ? String(s.w).replace('.', ',') + '×' : '') + (s.r || 0)) + (s.pr ? ' <b class="prb">PR</b>' : '')).join(' · ')}</span></div>`).join('')}</details>`).join('') : '<p class="sm mut">Još nema treninga.</p>'}
-  <p class="xs mut" style="margin:8px 0 0">Tim vidi treninge, rekorde i bodove. Vaga i osnovni podaci ostaju privatni.</p></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal(); const te = b.querySelector('#tmavt'); AvAnim.bind(te, MAV, 84); te.onclick = () => AvAnim.tap(te); });
+  <div class="card"><b>Treninzi</b>${wl.length ? wl.map((x, i) => `<details class="twk"${i === 0 ? ' open' : ''}><summary><b>${esc(x.name || 'Trening')}</b><span class="xs mut">${relDay(x.start)}${x.end ? ' · ' + Math.round((x.end - x.start) / 60000) + ' min' : ''} · ${plural((x.entries || []).reduce((n, en) => n + (en.sets || []).filter(working).length, 0), 'serija', 'serije', 'serija')}</span></summary>${(x.entries || []).map(en => `<div class="row sm" style="justify-content:space-between;gap:10px;flex-wrap:nowrap;border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><span>${esc(tmEx(en.ex))}</span><span class="mut" style="text-align:right;font-weight:700">${(en.sets || []).filter(working).map(s => esc(isTime(en.ex) ? (s.r || 0) + ' s' : (s.w > 0 ? String(s.w).replace('.', ',') + '×' : '') + (s.r || 0)) + (s.pr ? ' <b class="prb">PR</b>' : '')).join(' · ')}</span></div>`).join('')}${rxBar(m.uid, x.start)}</details>`).join('') : '<p class="sm mut">Još nema treninga.</p>'}
+  <p class="xs mut" style="margin:8px 0 0">Tim vidi treninge, rekorde i bodove. Vaga i osnovni podaci ostaju privatni.</p></div><button class="btn w" id="tmbk">Natrag</button>`, b => { b.querySelector('#tmbk').onclick = () => teamModal(); bindRx(b, () => { const sh = document.querySelector('#mod .sheet'), sc = sh ? sh.scrollTop : 0; teamMemberModal(uid); const s2 = document.querySelector('#mod .sheet'); if (s2) s2.scrollTop = sc; }); const te = b.querySelector('#tmavt'); AvAnim.bind(te, MAV, 84); te.onclick = () => AvAnim.tap(te); });
 }
 async function teamShareLink() {
   try { const c = await Team.rpc('team_link'); const url = APP_URL + '?t=' + c; const txt = 'Pridruži mi se u timu „' + Team.st.team.name + '” u Spotteru: ' + url + ' (ako zatraži, pozivni kod je ' + c + ')';
