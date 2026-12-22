@@ -394,20 +394,8 @@ html,body,*{touch-action:manipulation}
 #avcard.avaway{animation:avaway .18s ease-in forwards}@keyframes avaway{to{opacity:0;transform:translateY(-24px) scale(.9)}}
 .avov{position:fixed;inset:0;z-index:300;background:rgba(10,12,16,.74);display:flex;align-items:center;justify-content:center;animation:avovin .2s ease-out;overflow:hidden}
 .avov.out{animation:avovout .22s ease-in forwards}@keyframes avovin{from{opacity:0}}@keyframes avovout{to{opacity:0}}
-.avst{position:relative;width:300px;height:420px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:20px}
-.avfig{position:relative;z-index:1}.avfig .avb{background:none;border:0;padding:0;pointer-events:none}.avfig .avin{animation:avin .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes avin{from{transform:translateY(120%)}}
-.avtx{color:#fff;text-align:center;margin-top:12px;opacity:0;animation:avtx .3s ease-out .35s forwards}.avtx b{display:block;font:900 30px/1.1 Nunito,system-ui,sans-serif}.avtx span{font-size:16px;opacity:.85}.avtx.big b{font-size:36px}@keyframes avtx{to{opacity:1}}
-.chfly{position:absolute;top:40px;left:50%;transform:translateX(-50%) scale(1.4);z-index:2;animation:chfly 1.2s ease-in-out .15s both}
-@keyframes chfly{0%{transform:translateX(-50%) scale(1.4)}15%{transform:translateX(-60%) scale(1.4) rotate(-6deg)}30%{transform:translateX(-40%) scale(1.4) rotate(6deg)}45%{transform:translateX(-58%) scale(1.4) rotate(-4deg)}60%{transform:translateX(-45%) scale(1.4)}100%{transform:translateX(-50%) translateY(-20px) scale(1.6) rotate(360deg)}}
-.chres{position:absolute;top:30px;left:50%;transform:translateX(-50%) scale(1.8) rotateY(90deg);z-index:3;opacity:0}
-.avov.flip .chfly{opacity:0;transition:opacity .1s}.avov.flip .chres{opacity:1;animation:chflip .45s cubic-bezier(.2,1.3,.4,1) forwards}@keyframes chflip{from{transform:translateX(-50%) scale(1.4) rotateY(90deg)}to{transform:translateX(-50%) scale(1.8) rotateY(0)}}
-.avov .avtx{animation-delay:.2s}.avst:has(.chres) .avtx{animation-delay:1.35s}
-.avcf{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none}.avcf i{position:absolute;top:-20px;width:9px;height:14px;border-radius:3px;animation:avcf 2.4s cubic-bezier(.3,.6,.5,1) forwards;transform:rotate(var(--r))}.avcf.avsn i{background:#fff;border-radius:50%;opacity:.9}
-@keyframes avcf{to{transform:translateY(105vh) rotate(calc(var(--r) + 540deg))}}
-.avov.rm *{animation-duration:.01s!important;animation-delay:0s!important}.avov.rm .avcf{display:none}
+.avov.rm *{animation-duration:.01s!important;animation-delay:0s!important}
 
-.avst.cel{justify-content:center}.avemo{font-size:96px;line-height:1;animation:avemo .6s cubic-bezier(.2,1.5,.4,1) both,avbob 1s ease-in-out .6s infinite alternate}@keyframes avemo{from{transform:scale(0) rotate(-30deg)}}@keyframes avbob{to{transform:translateY(-14px) rotate(6deg)}}
-.avst:has(.chres){justify-content:flex-end;height:340px}
 .fded{cursor:default;gap:10px}.fdx{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:var(--fail);color:#fff;font:900 20px/1 Nunito,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 0 2px;cursor:pointer;min-height:0}
 .fdml{margin:0 0 10px;display:flex}.fdml button{flex:1;padding-left:2px;padding-right:2px;font-size:13px}
 .fsc{padding:14px 12px}.fsr{display:flex;align-items:center;justify-content:space-between}.fsv{width:72px;text-align:center}.fsv b{display:block;font:800 20px/1.1 Nunito,system-ui,sans-serif}.fsv span{font-size:12px;color:var(--mut)}

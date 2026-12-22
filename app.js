@@ -229,7 +229,8 @@ const ErrLog = {n: 0, seen: new Set(),
     if (typeof Cloud === 'undefined' || !Cloud.sb || !Cloud.user || localStorage.getItem('__cfg')) return;
     const scr = S && S.active && S.active.open ? 'trening' : (S && S.tab) || ''; const ua = (navigator.userAgent.match(/(iPhone|iPad|Android [0-9.]+|Windows|Mac OS X [0-9_]+)/) || [''])[0] + ' · ' + (navigator.userAgent.match(/(CriOS|FxiOS|Edg|Chrome|Firefox|Safari)\/[0-9]+/) || [''])[0] + (matchMedia('(display-mode: standalone)').matches ? ' · PWA' : '');
     Cloud.sb.rpc('log_error', {p: {msg, src: String(src || '').split('/').pop(), line: line || '', stack: String(stack || '').slice(0, 1500), ver: APP_VERSION, scr, ua}}).then(() => {}, () => {});
-  } catch (e) {} }};
+  } catch (e) {} },
+  soft(e, where) { try { this.send('[' + where + '] ' + (e && e.message ? e.message : String(e)), 'app.js', where, e && e.stack); } catch (x) {} }};
 window.addEventListener('error', ev => ErrLog.send(ev.message, ev.filename, ev.lineno, ev.error && ev.error.stack));
 window.addEventListener('unhandledrejection', ev => { const r = ev.reason; ErrLog.send(r && r.message ? r.message : String(r), r && r.stack ? (r.stack.match(/\/([a-z]+\.js)/) || [, 'app.js'])[1] : '', '', r && r.stack); });
 const Usage = {
@@ -1092,7 +1093,7 @@ async function finishWorkout() {
     if (!A.challenge && !A.cardio && A.profile === S.pid && w.start >= gwk) { const gN = myW(A.profile).filter(x => x.start >= gwk && !x.challenge).length, gG = weekGoal(gwk, A.profile);
       if (gN > 0 && gG > 0) { const st = gymHist().streak; const sub = gN > gG ? 'Cilj već ispunjen. Ovo je bonus 💪' : gN === gG ? 'Cilj ispunjen!' + (st > 0 ? ' Niz: ' + plural(st, 'tjedan', 'tjedna', 'tjedana') + ' zaredom' : '') : 'Još ' + plural(gG - gN, 'trening', 'treninga', 'treninga') + ' do cilja';
         fGoal = `<div class="card fgoal" data-a="${Math.min(1, (gN - 1) / gG)}" data-b="${Math.min(1, gN / gG)}" data-full="${gN === gG ? 1 : 0}"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="bgc" cx="28" cy="28" r="22"/><circle class="fg" cx="28" cy="28" r="22"/></svg><div><b>Tjedni cilj ${Math.min(gN, gG)}/${gG}${gN >= gG ? ' ✓' : ''}</b><span>${esc(sub)}</span></div><span class="fl">🔥</span></div>`; } } }
-  try { await Promise.race([badgeCheck(true), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  try { await Promise.race([badgeCheck(true), new Promise(r => setTimeout(r, 1500))]); } catch (e) { ErrLog.soft(e, 'badgeCheck'); }
   const newBs = (S.bQueue || []).splice(0); S.finFlow = false;
   const beats = A.challenge ? [] : entries.filter(e => !e.cardio).map(e => [e.ex, beatTxt(e.ex, e.sets.filter(working), prevOf[e.ex], A.profile)]).filter(x => x[1]);
   const nexts = A.challenge ? [] : entries.filter(e => !e.cardio && e.sets.some(working)).map(e => { const it = (A.entries.find(x => x.ex === e.ex) || {}).item || {}; const sg = suggest(e.ex, it, A.profile); return sg ? [e.ex, sg] : null; }).filter(Boolean);
@@ -2215,7 +2216,7 @@ async function workoutCard(w) {
   y += 74;
   if (top.length) { g.fillStyle = '#9a9ca3'; g.font = F(500, 38, 'b'); const pre = 'Najviše rada: '; g.fillText(pre, L, y); g.fillStyle = '#f1efe9'; g.font = F(700, 38, 'b'); g.fillText(top.join(', '), L + g.measureText(pre).width, y); }
   const blob = await new Promise(res => c.toBlob(res, 'image/png')); const dt = w.date || dstr(new Date(w.start));
-  let det = null; try { det = await workoutDetailImg(w); } catch (e) {}
+  let det = null; try { det = await workoutDetailImg(w); } catch (e) { ErrLog.soft(e, 'workoutDetailImg'); }
   showImages([{blob, label: 'Sažetak', filename: 'trening-' + dt + '.png'}].concat(det ? [{blob: det, label: 'Detalji', filename: 'trening-detalji-' + dt + '.png'}] : []), 'Slika treninga', 'Format za Instagram story. Gore biraš Sažetak ili Detalji (sve vježbe i serije). Na iPhoneu dugo pritisni sliku pa odaberi Spremi ili Podijeli.');
 }
 /* ---------- slika tjednog / mjesečnog sažetka (#10) ---------- */
@@ -2268,7 +2269,7 @@ async function periodCard(kind, back) {
   if (A.gains.length) { g.fillStyle = '#8b96a3'; g.font = F(500, 36, 'b'); g.fillText('Najveći napredak', L, y); A.gains.slice(0, 3).forEach(([id, gn]) => { y += 54; g.fillStyle = '#e8edf2'; g.font = F(600, 38, 'b'); let n = exName(id); while (g.measureText(n).width > W - 2 * L - 200 && n.length > 8) n = n.slice(0, -2); if (n !== exName(id)) n += '…'; g.fillText(n, L, y); g.fillStyle = AC; g.font = F(600, 38, 'm'); g.textAlign = 'right'; g.fillText('+' + Math.round(gn) + ' %', W - L, y); g.textAlign = 'left'; }); y += 70; }
   if (top.length && y < H - 30) { g.fillStyle = '#8b96a3'; g.font = F(500, 36, 'b'); const pre = 'Najviše rada: '; g.fillText(pre, L, y); g.fillStyle = '#e8edf2'; g.font = F(700, 36, 'b'); g.fillText(top.join(', '), L + g.measureText(pre).width, y); }
   const blob = await new Promise(res => c.toBlob(res, 'image/png')); const fn = 'spotter-' + (kind === 'week' ? 'tjedan-' : 'mjesec-') + dstr(a);
-  let det = null; try { det = await periodDetail(kind, a, b, A); } catch (e) {}
+  let det = null; try { det = await periodDetail(kind, a, b, A); } catch (e) { ErrLog.soft(e, 'periodDetail'); }
   showImages([{blob, label: 'Sažetak', filename: fn + '.png'}].concat(det ? [{blob: det, label: 'Detalji', filename: fn + '-detalji.png'}] : []), kind === 'week' ? 'Slika tjedna' : 'Slika mjeseca', 'Format za Instagram story. Gore biraš Sažetak ili Detalji. Na iPhoneu dugo pritisni sliku pa odaberi Spremi ili Podijeli.');
 }
 /* ---------- avatar na cijelom zaslonu: otkrivanje izazova i kraj treninga ---------- */
@@ -2294,11 +2295,6 @@ function avStage(build) {
     ov.onclick = end; build(ov, end);
   });
 }
-function avStageFig(ov, size) {
-  return null; /* Manuel 19. 12.: zasad bez avatara */
-  const p = prof(); if (!p || (p.av && p.av.hide)) return null;
-  const st = avState(myW(), p); const el = document.createElement('div'); el.className = 'avb avin'; el.innerHTML = avSvg(st, size); ov.querySelector('.avfig').appendChild(el); AvAnim.bind(el, st, size); return el;
-}
 function chReveal(letter, theme) {
   return avStage((ov, end) => {
     const rm = animRed(), nm = (CH_FOCUS.find(f => f[0] === theme) || CH_FOCUS[0])[1], em = chEmo(theme, letter);
@@ -2314,14 +2310,6 @@ function chReveal(letter, theme) {
     at(1660, () => { cs.forEach((c, i) => { if (i !== pick) { c.style.transition = 'transform .5s, opacity .4s'; c.style.opacity = '0'; c.style.transform += ' translateY(60px)'; } }); P.style.transform = 'translateY(-10px) scale(1.15)'; });
     at(2110, () => { P.style.transition = 'transform .75s cubic-bezier(.3,1.35,.4,1)'; flip(); });
     at(4600, end);
-  });
-}
-function finishCelebrate(o) {
-  return avStage((ov, end) => {
-    const xm = AV_XM(), n = 26, bits = Array.from({length: n}, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;animation-delay:${(i % 7) * .07}s;--r:${(i * 47) % 360}deg;${xm ? `width:${6 + i % 4 * 2}px;height:${6 + i % 4 * 2}px` : `background:${['var(--acc)', '#ffb020', '#ff5a7a', '#4cc38a'][i % 4]}`}"></i>`).join('');
-    ov.innerHTML = `<div class="avcf${xm ? ' avsn' : ''}">${bits}</div><div class="avst cel"><div class="avemo">${o.emo || '🎉'}</div><div class="avtx big"><b>${esc(o.title)}</b><span>${esc(o.line)}</span></div></div>`;
-    const el = avStageFig(ov, 170); if (el) setTimeout(() => AvAnim.play(el, o.pr ? 'flex' : 'cheer'), 200);
-    setTimeout(end, AV_RM() ? 1500 : 2800);
   });
 }
 /* ---------- dnevni izazov (uto/čet/sub, doma) ---------- */
@@ -2395,8 +2383,6 @@ function chCardOld() {
   return `<div class="chc"><div class="cht">Dnevni izazov · ${CH_DAYS[dow]}</div><b>Izvučen je trening ${esc(drawn)}</b><p>${esc(chItems(dow, drawn).map(i => exName(i.ex)).join(' · '))}</p>${sk}<button class="btn chb" id="chstart">Započni izazov</button></div>`;
 }
 /* privremeno: nova kartica izazova i animacije samo za testere (Manuel), dok ne potvrdi */
-const BETA_UIDS = ['910fe0cf-6abf-432e-8308-c2585e813054'];
-const chBeta = () => true; /* 19. 12. 23:38 Manuel: nova kartica i animacije svima */
 function chCard() { return chCardNew(); }
 function chCardNew() {
   if (!chOn() || !isChDay()) return '';
@@ -2421,8 +2407,8 @@ function chStart() {
 function bindCh() {
   const g = $('#chgo'); if (g) g.onclick = async () => {
     const p = prof(); const v = chDraw(); if (!v) return; const dow = new Date().getDay();
-    p.ch = {d: dstr(new Date()), v}; await saveProf(p); if (chBeta()) { render(); await chReveal(v, chTheme(dow)); }
-    modal(chBeta() ? 'Tvoj izazov · ' + ((CH_FOCUS.find(f => f[0] === chTheme(dow)) || CH_FOCUS[0])[1]) : 'Tvoj izazov: trening ' + v, `<p class="sm mut" style="margin-top:0">${chRounds()} ${chRounds() === 1 ? 'krug' : 'kruga'}: sve 4 vježbe jedna za drugom, pa 40 s odmora. Sve serije 2–3 ponavljanja prije otkaza.</p>${chItems(dow, v).map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.rmin === it.rmax ? it.rmin : it.rmin + '–' + it.rmax}${isTime(it.ex) ? ' s' : ''}</span></div>`).join('')}<div style="height:12px"></div><button class="btn p w" id="chgo2">Započni sad</button><p class="xs mut" style="text-align:center">Možeš i kasnije danas, izazov ostaje isti.</p>`, b => { b.querySelector('#chgo2').onclick = () => { closeModal(); chStart(); }; });
+    p.ch = {d: dstr(new Date()), v}; await saveProf(p); render(); await chReveal(v, chTheme(dow));
+    modal('Tvoj izazov · ' + ((CH_FOCUS.find(f => f[0] === chTheme(dow)) || CH_FOCUS[0])[1]), `<p class="sm mut" style="margin-top:0">${chRounds()} ${chRounds() === 1 ? 'krug' : 'kruga'}: sve 4 vježbe jedna za drugom, pa 40 s odmora. Sve serije 2–3 ponavljanja prije otkaza.</p>${chItems(dow, v).map(it => `<div class="mrow"><span class="n" style="flex:1;width:auto">${esc(exName(it.ex))}</span><span class="v" style="width:auto">${it.rmin === it.rmax ? it.rmin : it.rmin + '–' + it.rmax}${isTime(it.ex) ? ' s' : ''}</span></div>`).join('')}<div style="height:12px"></div><button class="btn p w" id="chgo2">Započni sad</button><p class="xs mut" style="text-align:center">Možeš i kasnije danas, izazov ostaje isti.</p>`, b => { b.querySelector('#chgo2').onclick = () => { closeModal(); chStart(); }; });
     render();
   };
   const s = $('#chstart'); if (s) s.onclick = chStart;
@@ -3739,10 +3725,10 @@ const Push = {
       const it = (r.items || []).find(i => EX[i.ex] && !isCardio(i.ex)); const top = it && this.lastTop(it.ex); if (top) hints[d] = 'Prošli put ' + exName(it.ex).toLowerCase() + ' ' + wt(it.ex, top.w) + ' × ' + top.r + '. Danas malo više?'; }); } catch (e) {}
     if (!days.length) { const cnt = {}; const lim = Date.now() - 42 * 864e5; myW().filter(w => w.start > lim && !w.challenge).forEach(w => { const d = new Date(w.start).getDay(); cnt[d] = (cnt[d] || 0) + 1; }); days = Object.keys(cnt).filter(d => cnt[d] >= 2).map(Number); }
     if (!days.length) days = [1, 3, 5];
-    let level = 0, streak = 0, goal = 3; try { level = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5); streak = gymHist().streak; goal = weekGoal(weekStart(new Date())); } catch (e) {}
-    let chDays = [], chMin = 10; try { if (chOn()) { const c = chCfg(); chDays = c.days; chMin = c.min; } } catch (e) {}
+    let level = 0, streak = 0, goal = 3; try { level = lvlFrom(Object.values(xpTotals(myW())).reduce((a, b) => a + b, 0) / 5); streak = gymHist().streak; goal = weekGoal(weekStart(new Date())); } catch (e) { ErrLog.soft(e, 'pushPrefs'); }
+    let chDays = [], chMin = 10; try { if (chOn()) { const c = chCfg(); chDays = c.days; chMin = c.min; } } catch (e) { ErrLog.soft(e, 'pushPrefs'); }
     const at = this.autoTime();
-    let nW = 0, lastW = null, hasPlan = false, foodUsed = false, created = null; try { const ws = myW().filter(w => !w.challenge); nW = ws.length; lastW = ws.length ? (ws[0].date || dstr(new Date(Math.max(...ws.map(w => w.start))))) : null; if (ws.length) lastW = dstr(new Date(Math.max(...ws.map(w => w.start)))); hasPlan = !!((prof() || {}).planFolder) || planR().length > 0; foodUsed = Food.on() && (Object.values(Food.days || {}).some(d => (d.items || []).length) || (Food.mine || []).length > 0); created = (prof() || {}).created || null; } catch (e) {}
+    let nW = 0, lastW = null, hasPlan = false, foodUsed = false, created = null; try { const ws = myW().filter(w => !w.challenge); nW = ws.length; lastW = ws.length ? (ws[0].date || dstr(new Date(Math.max(...ws.map(w => w.start))))) : null; if (ws.length) lastW = dstr(new Date(Math.max(...ws.map(w => w.start)))); hasPlan = !!((prof() || {}).planFolder) || planR().length > 0; foodUsed = Food.on() && (Object.values(Food.days || {}).some(d => (d.items || []).length) || (Food.mine || []).length > 0); created = (prof() || {}).created || null; } catch (e) { ErrLog.soft(e, 'pushPrefs'); }
     return {on: true, k: Object.assign({first: true, remind: true, food: true, back: true, streak: true, chal: true, team: true, week: true}, s.k || {}), nW, lastW, hasPlan, foodUsed, created, timeMode: s.timeMode || 'auto', time: s.time || at.t, autoTime: at.t, days: [...new Set(days)], plan, hints, goal, streak, level, chDays, chMin};
   },
   async enable() {
@@ -4160,10 +4146,10 @@ function avPraise() {
   else if (cur.length >= 2 && cur.length > lastSame.length) out.push('Ovaj tjedan si vrijedniji nego prošli: ' + cur.length + ' treninga do sada. Samo tako!');
   const vc = vol(cur), vl = vol(last); if (vc > 0 && vl > 0 && vc > vl) out.push('Ovaj tjedan si već dignuo više nego cijeli prošli tjedan (' + skR(vc) + '). Zvijer!');
   const prs = cur.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + e.sets.filter(s => s.pr).length, 0), 0); if (prs >= 2) out.push(prs + ' rekorda ovaj tjedan! Netko je jači nego ikad.');
-  try { const a = new Date(Date.now() - 30 * 864e5), st = periodStats(a, new Date(Date.now() + 864e5)); if (st.gains.length && st.gains[0][1] >= 5) out.push(exName(st.gains[0][0]) + ': +' + Math.round(st.gains[0][1]) + ' % u zadnjih mjesec dana. Vidi se rad!'); } catch (e) {}
+  try { const a = new Date(Date.now() - 30 * 864e5), st = periodStats(a, new Date(Date.now() + 864e5)); if (st.gains.length && st.gains[0][1] >= 5) out.push(exName(st.gains[0][0]) + ': +' + Math.round(st.gains[0][1]) + ' % u zadnjih mjesec dana. Vidi se rad!'); } catch (e) { ErrLog.soft(e, 'avPraise'); }
   try { if (Team.data && Team.st && Team.st.team && Cloud.user) { const nm = Team.st.team.name || 'timu';
     const P1 = tmBoard('w', -1); if (P1[0] && P1[0].pts && P1[0].m.uid === Cloud.user.id && (!P1[1] || P1[0].pts > P1[1].pts)) out.push('Prošli tjedan si bio prvi u timu „' + nm + '”! 🥇 Svaka čast.');
-    const P0 = tmBoard('w', 0); if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) { const dw = new Date().getDay(); out.push(dw === 0 ? 'Tjedan je pri kraju, a ti si prvi u timu „' + nm + '”! 🥇 Pobjednik se proglašava sutra ujutro.' : dw === 6 ? 'Vodiš u timu „' + nm + '”. Još samo vikend do pobjede!' : 'Trenutno vodiš u timu „' + nm + '”. Drži ritam do kraja tjedna!'); } if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) out.push('Trenutno vodiš u timu „' + nm + '”. Drži ritam do nedjelje!'); } } catch (e) {}
+    const P0 = tmBoard('w', 0); if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) { const dw = new Date().getDay(); out.push(dw === 0 ? 'Tjedan je pri kraju, a ti si prvi u timu „' + nm + '”! 🥇 Pobjednik se proglašava sutra ujutro.' : dw === 6 ? 'Vodiš u timu „' + nm + '”. Još samo vikend do pobjede!' : 'Trenutno vodiš u timu „' + nm + '”. Drži ritam do kraja tjedna!'); } if (P0[0] && P0[0].pts && P0[0].m.uid === Cloud.user.id && P0[1] && P0[0].pts > P0[1].pts) out.push('Trenutno vodiš u timu „' + nm + '”. Drži ritam do nedjelje!'); } } catch (e) { ErrLog.soft(e, 'avPraise'); }
   return out;
 }
 /* dodir avatara: sljedeća poruka (mješavina poruka i savjeta o aplikaciji), avatar se više ne povećava */
@@ -4366,7 +4352,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {ban: o => FxBan.show(o), chr: (l, t) => chReveal(l, t), fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
+if (localStorage.getItem('__cfg')) window.__avDbg = {ban: o => FxBan.show(o), chr: (l, t) => chReveal(l, t), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
@@ -5390,7 +5376,7 @@ function applyOutbox() {
   Object.values(Outbox.all()).forEach(it => {
     if (A[it.col]) { const arr = S[A[it.col]]; const i = arr.findIndex(x => x.id === it.id); if (it.data === null) { if (i >= 0) arr.splice(i, 1); } else if (i >= 0) arr[i] = {id: it.id, ...it.data}; else arr.push({id: it.id, ...it.data}); }
     else if (it.col === 'private' && it.id === S.pid && it.data) S.basics = it.data;
-    else if (it.col === 'drafts') { if (it.data === null) delete S.drafts[it.id]; else try { S.drafts[it.id] = JSON.parse(it.data.draft); } catch (e) {} }
+    else if (it.col === 'drafts') { if (it.data === null) delete S.drafts[it.id]; else try { S.drafts[it.id] = JSON.parse(it.data.draft); } catch (e) { ErrLog.soft(e, 'draftParse'); } }
   });
 }
 function loadSnap(snap) {
@@ -5410,7 +5396,7 @@ async function load() {
   const [p, r, c, w, d, bw, pv] = await Promise.all(['profiles', 'routines', 'exercises', 'workouts', 'drafts', 'bodyweight', 'private'].map(x => Store.list(x)));
   S.profiles = p; S.routines = r; S.custom = c; S.workouts = w;
   S.bw = bw.filter(x => Cloud.isMine('bodyweight', x.id, x));
-  d.forEach(x => { try { S.drafts[x.id] = JSON.parse(x.draft); } catch (e) {} });
+  d.forEach(x => { try { S.drafts[x.id] = JSON.parse(x.draft); } catch (e) { ErrLog.soft(e, 'draftParse'); } });
   const mine = p.find(x => Cloud.owners['profiles/' + x.id] === Cloud.user.id);
   S.pid = mine ? mine.id : null; S.me = Cloud.user.id;
   const strip = o => { if (!o) return null; const {id, ...rest} = o; return rest; };
@@ -5450,7 +5436,7 @@ async function boot() {
   Cloud.sb.rpc('invite_count').then(({data}) => { if (typeof data === 'number') { S.invN = data; ls.set('tl_invN', data); } }, () => {});
   if (S.invBy) setTimeout(() => toast('Dobrodošao u Spotter! Pozvao te ' + S.invBy), 800);
   Cloud.sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
-  setInterval(() => { try { autoFinishCheck(); } catch (e) {} }, 60000);
+  setInterval(() => { try { autoFinishCheck(); } catch (e) { ErrLog.soft(e, 'autoFinish'); } }, 60000);
   setInterval(() => { if (S.active && S.active.open && !S.active.editing) { const t = document.querySelector('.wohd .tt span'); if (t) t.textContent = Math.floor((Date.now() - S.active.start) / 60000) + ' min · ' + S.active.entries.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) + ' serija gotovo'; } }, 30000);
 }
 boot();
