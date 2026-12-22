@@ -73,7 +73,10 @@ const local = false;
 /* ---------- state ---------- */
 const S = {isAdmin: false, basics: null, me: null, profiles: [], routines: [], custom: [], workouts: [], bw: [], drafts: {}, progMode: 'mine', repMonth: 0, pid: null, tab: 'train', active: null, bodyMode: 'vol', progQ: '', progAll: false};
 let EX = {};
-const rebuildEx = () => { EX = {}; LIB.forEach(e => EX[e.id] = e); S.custom.forEach(e => EX[e.id] = e); };
+/* nazivi vježbi: 'hr' samo hrvatski, 'hren' hrvatski + engleski ispod (zadano), 'en' samo engleski */
+const exLang = () => ls.get('tl_exlang', 'hren');
+const langEx = (e, L) => L === 'hr' ? Object.assign({}, e, {en: '', _en: e.en}) : L === 'en' && e.en ? Object.assign({}, e, {n: e.en, en: '', _hr: e.n, _en: e.en}) : e;
+const rebuildEx = () => { EX = {}; const L = exLang(); LIB.forEach(e => EX[e.id] = langEx(e, L)); S.custom.forEach(e => EX[e.id] = e); };
 const exName = id => EX[id] ? EX[id].n : 'Obrisana vježba';
 const prof = (pid = S.pid) => S.profiles.find(p => p.id === pid);
 const myW = (pid = S.pid) => S.workouts.filter(w => w.profile === pid).sort((a, b) => (b.start || 0) - (a.start || 0));
@@ -229,7 +232,7 @@ function topBar(title, gear) {
 }
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; document.querySelectorAll('[data-beta]').forEach(x => x.onclick = () => feedbackModal()); const bg = $('#betago'), bo = $('#betaok'); const bs = async () => { const p = prof(); p.betaSeen = true; await saveProf(p); }; if (bg) bg.onclick = async () => { await bs(); feedbackModal(); }; if (bo) bo.onclick = async () => { await bs(); render(); }; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
 function render() {
-  { const p = prof(); if (p && p.txt && p.txt !== ls.get('tl_txt', 'n')) applyText(p.txt); const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); document.documentElement.style.setProperty('--acct', accText(c)); }
+  { const p = prof(); if (p && p.txt && p.txt !== ls.get('tl_txt', 'n')) applyText(p.txt); if (p && p.exLang && p.exLang !== exLang()) { ls.set('tl_exlang', p.exLang); rebuildEx(); } const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); document.documentElement.style.setProperty('--acct', accText(c)); }
   const fOn = S.pid && Food.on(); if (S.tab === 'food' && !fOn) S.tab = 'train';
   { const hb = $('#nav button[data-t=hist]'), fb = $('#nav button[data-t=food]'); if (hb) hb.style.display = fOn ? 'none' : ''; if (fb) fb.style.display = fOn ? '' : 'none'; }
   document.querySelectorAll('#nav button[data-t]').forEach(b => b.classList.toggle('on', (b.dataset.t === S.tab || (fOn && S.tab === 'hist' && b.dataset.t === 'prog')) && !(S.active && S.active.open)));
@@ -560,7 +563,7 @@ function pickExercise(onPick, onBack, like) {
   const draw = () => {
     const qq = norm(q);
     const score = e => !L ? 0 : (e.p[0] === L.p[0] ? 4 : e.p.some(x => L.p.includes(x)) ? 2 : 0) + e.s.filter(x => L.p.includes(x) || L.s.includes(x)).length * .5 + (e.eq === L.eq ? .5 : 0);
-    const list = Object.values(EX).filter(e => e.id !== like && (!m || e.p.includes(m) || (!L && e.s.includes(m))) && (!eq || e.eq === eq) && (!canOnly || !pp0.onlyGym || gymHas(e.id)) && (!qq || norm(e.n).includes(qq) || norm(e.en || '').includes(qq) || e.p.concat(e.s).some(x => norm(MUS[x]).includes(qq)) || norm(EQ[e.eq] || '').includes(qq))).sort((a, b) => score(b) - score(a) || a.n.localeCompare(b.n));
+    const list = Object.values(EX).filter(e => e.id !== like && (!m || e.p.includes(m) || (!L && e.s.includes(m))) && (!eq || e.eq === eq) && (!canOnly || !pp0.onlyGym || gymHas(e.id)) && (!qq || norm(e.n).includes(qq) || norm(e.en || '').includes(qq) || norm(e._hr || '').includes(qq) || norm(e._en || '').includes(qq) || e.p.concat(e.s).some(x => norm(MUS[x]).includes(qq)) || norm(EQ[e.eq] || '').includes(qq))).sort((a, b) => score(b) - score(a) || a.n.localeCompare(b.n));
     const html = `${L ? `<p class="sm mut" style="margin-top:0">Vježbe za ${esc(L.p.map(x => MUS[x]).join(', '))}, najsličnije prve. Odaberi drugu mišićnu skupinu ili "Sve" za ostale.</p>` : ''}<input class="in" id="pq" placeholder="Traži vježbu ili mišić" value="${esc(q)}"><div style="height:8px"></div>
     <div class="mchips"><button data-m="" class="${!m ? 'on' : ''}">Svi mišići</button>${Object.entries(MUS).map(([k, v]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     ${canOnly ? `<div class="row" style="flex-wrap:nowrap;padding:2px 2px 8px"><span style="flex:1" class="sm"><b>Samo moj gym</b><span class="exen">vježbe za koje ${esc(gG.name)} ima opremu</span></span><button class="tgl${pp0.onlyGym ? ' on' : ''}" id="ponly" aria-pressed="${!!pp0.onlyGym}" aria-label="Samo moj gym"></button></div>` : ''}<div class="mchips"><button data-eq="" class="${!eq ? 'on' : ''}">Sva oprema</button>${Object.entries(EQ).map(([k, v]) => `<button data-eq="${k}" class="${eq === k ? 'on' : ''}">${v}</button>`).join('')}</div>
@@ -2746,9 +2749,13 @@ function lookModal() {
   <div class="sec">Veličina teksta</div><div class="seg" style="margin:0 0 8px">${[['n', 'Normalno'], ['v', 'Veće'], ['x', 'Najveće']].map(([k, l]) => `<button data-txt="${k}" class="${(p.txt || ls.get('tl_txt', 'n')) === k ? 'on' : ''}" style="font-size:${k === 'n' ? 14 : k === 'v' ? 16 : 18}px">${l}</button>`).join('')}</div>
   <p class="xs mut" style="margin:0 0 12px">Povećava tekst i tipke u cijeloj aplikaciji.</p>
   <div class="sec">Boja</div><div class="swa">${COLORS.map((c, i) => `<button data-col="${c}" class="${p.color === c ? 'on' : ''}" aria-label="${COLN[i]}"><i style="background:${c}">${p.color === c ? '✓' : ''}</i>${COLN[i]}</button>`).join('')}</div>
-  <div class="sec">Jezik</div><div class="seg" style="margin:0"><button class="on" id="lhr">Hrvatski</button><button id="len">English</button></div>
+  <div class="sec">Jezik aplikacije</div><div class="seg" style="margin:0"><button class="on" id="lhr" aria-pressed="true">Hrvatski</button><button id="len" aria-disabled="true" style="opacity:.5">English · uskoro</button></div>
+  <p class="xs mut" style="margin:6px 0 12px">Zasad je aplikacija samo na hrvatskom.</p>
+  <div class="sec">Nazivi vježbi</div><div class="seg vseg" style="margin:0" role="group" aria-label="Nazivi vježbi">${[['hr', 'Hrvatski'], ['hren', 'Hrvatski i engleski'], ['en', 'Engleski']].map(([k, l]) => `<button data-exl="${k}" class="${exLang() === k ? 'on' : ''}" aria-pressed="${exLang() === k}">${l}</button>`).join('')}</div>
+  <p class="xs mut" style="margin:6px 0 0">${{hr: 'Npr. „Potisak s ravne klupe (šipka)”.', hren: 'Npr. „Potisak s ravne klupe (šipka)”, a ispod sitnije „Bench Press (Barbell)”.', en: 'Npr. „Bench Press (Barbell)”.'}[exLang()]} Tražilica uvijek prepoznaje oba jezika.</p>
   <button class="btn w" id="lk_back" style="margin-top:16px">Natrag na postavke</button>`, b => {
     b.querySelector('#len').onclick = () => toast('English is coming soon. Za sada je sve na hrvatskom.');
+    b.querySelectorAll('[data-exl]').forEach(x => x.onclick = async () => { const L = x.dataset.exl; ls.set('tl_exlang', L); rebuildEx(); p.exLang = L; await saveProf(p); Usage.hit('exlang_' + L); render(); lookModal(); });
     b.querySelectorAll('[data-col]').forEach(x => x.onclick = async () => { p.color = x.dataset.col; await saveProf(p); render(); lookModal(); });
     b.querySelectorAll('[data-txt]').forEach(x => x.onclick = async () => { p.txt = x.dataset.txt; applyText(p.txt); await saveProf(p); render(); lookModal(); });
     b.querySelectorAll('[data-thm]').forEach(x => x.onclick = async () => { p.theme = x.dataset.thm; applyTheme(p.theme); await saveProf(p); render(); lookModal(); });
@@ -4106,7 +4113,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
+if (localStorage.getItem('__cfg')) window.__avDbg = {fin: o => finishCelebrate(o), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
@@ -4202,7 +4209,7 @@ function eqHave(id) { const g = activeGym(); return g ? (g.eq || []).includes(id
 function equipModal(q) {
   Usage.hit('equip');
   q = q || ''; const g = activeGym(); const ql = q.toLowerCase();
-  const match = id => !ql || eqName(id).toLowerCase().includes(ql) || eqExercises(id).some(e => (e.n + ' ' + (e.en || '')).toLowerCase().includes(ql));
+  const match = id => !ql || eqName(id).toLowerCase().includes(ql) || eqExercises(id).some(e => (e.n + ' ' + (e.en || '') + ' ' + (e._hr || '') + ' ' + (e._en || '')).toLowerCase().includes(ql));
   const row = id => { const have = g && (g.eq || []).includes(id), n = eqExercises(id).length; return `<button class="mi" data-eqi="${id}"><span class="ic"${have ? ' style="background:var(--acc);color:var(--on)"' : ''}>${have ? ico('check') : ico('dumb')}</span><span class="l">${esc(eqName(id))}<span class="exen">${n ? plural(n, 'vježba', 'vježbe', 'vježbi') : 'oprema'}${have ? ' · imam u gymu' : ''}</span></span><span class="mut">${ico('chev', 16)}</span></button>`; };
   const html = EQ_VIEW.map(([top, grs]) => { const G = grs.map(([gn, ids]) => { const L = ids.filter(match); return L.length ? `<div class="sec">${gn}</div><div class="sgrp">${L.map(row).join('')}</div>` : ''; }).join(''); return G ? `<h2 style="margin:16px 0 0">${top}</h2>${G}` : ''; }).join('');
   modal('Sprave i vježbe', `<p class="sm mut" style="margin:-4px 0 10px">Što je koja sprava, kako se namjesti, koje mišiće radi i koje vježbe na njoj možeš raditi.${g ? ' Kvačica znači da je imaš u gymu „' + esc(g.name) + '”.' : ''}</p>
@@ -4213,7 +4220,7 @@ function equipModal(q) {
   });
   if (S.eqScroll) { const sh = document.querySelector('#mod .sheet'); if (sh) sh.scrollTop = S.eqScroll; S.eqScroll = 0; }
 }
-function eqList(q) { const ql = (q || '').toLowerCase(), out = []; EQ_VIEW.forEach(([, grs]) => grs.forEach(([, ids]) => ids.forEach(i => { if ((!ql || eqName(i).toLowerCase().includes(ql) || eqExercises(i).some(e => (e.n + ' ' + (e.en || '')).toLowerCase().includes(ql))) && !out.includes(i)) out.push(i); }))); return out; }
+function eqList(q) { const ql = (q || '').toLowerCase(), out = []; EQ_VIEW.forEach(([, grs]) => grs.forEach(([, ids]) => ids.forEach(i => { if ((!ql || eqName(i).toLowerCase().includes(ql) || eqExercises(i).some(e => (e.n + ' ' + (e.en || '') + ' ' + (e._hr || '') + ' ' + (e._en || '')).toLowerCase().includes(ql))) && !out.includes(i)) out.push(i); }))); return out; }
 function eqDetail(id, q) {
   const EL = eqList(q), ix = EL.indexOf(id), prv = ix > 0 ? EL[ix - 1] : null, nxt = ix >= 0 && ix < EL.length - 1 ? EL[ix + 1] : null;
   const info = EQ_INFO[id] || ['', ''], L = eqExercises(id), {t, mx} = eqMuscles(id), g = activeGym(), have = eqHave(id), pseudo = !!EQ_PSEUDO[id];
@@ -4883,7 +4890,7 @@ function installCard() {
 /* ---------- što je novo (#25) ---------- */
 const WN_VER = '2026-12-22a';
 const WHATS_NEW = [
-  ['2026-12-22a', 'Trening: dodir na odrađenu seriju otvara ispravak (serija ostaje odrađena); dugi pritisak na seriju u Fokusu: vrsta ili brisanje; ⇄ mijenja redoslijed vježbi u supersetu; + Serija i Sprava zauzeta u boji; traka odmora se skriva dok tipkaš. Slike za dijeljenje: uz Sažetak i Detalji sa svim vježbama i serijama (trening, tjedan, mjesec). WOD: ponavljanja koja rastu svaki krug (+početno ili ×2) s ukupnim zbrojem.'],
+  ['2026-12-22a', 'Trening: dodir na odrađenu seriju otvara ispravak (serija ostaje odrađena); dugi pritisak na seriju u Fokusu: vrsta ili brisanje; ⇄ mijenja redoslijed vježbi u supersetu; + Serija i Sprava zauzeta u boji; traka odmora se skriva dok tipkaš. Slike za dijeljenje: uz Sažetak i Detalji sa svim vježbama i serijama (trening, tjedan, mjesec). WOD: ponavljanja koja rastu svaki krug (+početno ili ×2) s ukupnim zbrojem. Postavke › Izgled, tekst i jezik: nazivi vježbi na hrvatskom, hrvatskom i engleskom ili engleskom.'],
   ['2026-12-21a', 'Uredi trening: uz svaku vježbu sličica, dodir otvara opis vježbe. Sprave i vježbe: strelice Prethodna / Sljedeća za listanje sprava.'],
   ['2026-12-20q', 'Na prvom ekranu za nove korisnike može se odmah odabrati veličina slova.'],
   ['2026-12-20p', 'Kratki vodič kroz aplikaciju sad dobivaju svi korisnici (jednom); ponovno ga pokreneš u Pomoć i vodič.'],
