@@ -449,6 +449,9 @@ body.kbopen .timer{display:none!important}
 .rxnew{margin-top:8px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--warm) 16%,var(--card));font-size:13px;text-align:left}
 .rkp{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--rc);background:color-mix(in srgb,var(--rc) 12%,var(--card));color:var(--ink);font-size:12px;font-weight:800;line-height:1.3;text-align:left}
 .rkrow{padding:8px 0;border-top:1px solid var(--line)}.rkrow:first-of-type{border-top:0}.rkrow .bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden}.rkrow .bar i{display:block;height:100%;border-radius:6px}
+.anim2{position:relative;overflow:hidden}.anim2 img{display:block;width:100%;height:100%;object-fit:cover}.anim2 img+img{position:absolute;inset:0;animation:fr2 1.8s steps(1,end) infinite}
+.anim2.big{border-radius:16px;aspect-ratio:3/2;margin:0 0 4px;cursor:zoom-in;background:var(--card2)}.anim2 .anl{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
+@keyframes fr2{0%{opacity:0}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.anim2 img+img{animation:none;opacity:0}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
