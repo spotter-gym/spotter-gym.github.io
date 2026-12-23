@@ -261,6 +261,7 @@ function topBar(title, gear) {
 function bindTop() { const b = $('#pbtn'); if (b) b.onclick = profileMenu; document.querySelectorAll('[data-beta]').forEach(x => x.onclick = () => feedbackModal()); const bg = $('#betago'), bo = $('#betaok'); const bs = async () => { const p = prof(); p.betaSeen = true; await saveProf(p); }; if (bg) bg.onclick = async () => { await bs(); feedbackModal(); }; if (bo) bo.onclick = async () => { await bs(); render(); }; const g = $('#tgear'); if (g) g.onclick = () => (S.fromGear = true, {train: () => settingsModal('Trening'), food: () => foodSetModal(), prog: () => cardioSetModal()})[g.dataset.g](); }
 function render() {
   document.body.dataset.area = S.active && S.active.open ? 'train' : S.tab === 'hist' ? 'prog' : S.tab || 'train';
+  { const p = prof(); if (!document.getElementById('bgfx') || (p && p.bgs && p.bgs !== document.documentElement.dataset.bg)) applyBg(p && p.bgs); }
   { const p = prof(); if (p && p.txt && p.txt !== ls.get('tl_txt', 'n')) applyText(p.txt); if (p && p.exLang && p.exLang !== exLang()) { ls.set('tl_exlang', p.exLang); rebuildEx(); } const c = p && p.color ? p.color : COLORS[0]; document.documentElement.style.setProperty('--acc', c); document.documentElement.style.setProperty('--on', onCol(c)); applyTheme(p && p.theme); document.documentElement.style.setProperty('--acct', accText(c)); }
   const fOn = S.pid && Food.on(); if (S.tab === 'food' && !fOn) S.tab = 'train';
   { const hb = $('#nav button[data-t=hist]'), fb = $('#nav button[data-t=food]'); if (hb) hb.style.display = fOn ? 'none' : ''; if (fb) fb.style.display = fOn ? '' : 'none'; }
@@ -408,7 +409,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23g';
+const APP_VERSION = '2026-12-23h';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2598,6 +2599,9 @@ function applyTheme(t) {
   const d = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
   document.documentElement.dataset.theme = d; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d === 'dark' ? '#15171c' : '#fbf4ec';
 }
+/* pozadina iza kartica: Meke mrlje (zadano), Sjaj odozgo ili Crna; boja prati područje (--acc) */
+const BG_OPT = [['mrlje', 'Meke mrlje'], ['sjaj', 'Sjaj odozgo'], ['crna', 'Čista']];
+function applyBg(v) { const p = typeof prof === 'function' ? prof() : null; v = v || (p && p.bgs) || ls.get('tl_bg', 'mrlje'); if (!BG_OPT.some(o => o[0] === v)) v = 'mrlje'; ls.set('tl_bg', v); document.documentElement.dataset.bg = v; if (document.body && !document.getElementById('bgfx')) { const d = document.createElement('div'); d.id = 'bgfx'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); } }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { const p = prof(); if ((p && p.theme || ls.get('tl_theme', 'light')) === 'auto') applyTheme('auto'); }); } catch (e) {}
 const okPhoto = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 function avatar(p, cls, id, badge) {
@@ -3106,9 +3110,11 @@ function lookModal() {
   <p class="xs mut" style="margin:6px 0 12px">Zasad je aplikacija samo na hrvatskom.</p>
   <div class="sec">Nazivi vježbi</div><div class="seg vseg" style="margin:0" role="group" aria-label="Nazivi vježbi">${[['hr', 'Hrvatski'], ['hren', 'Hrvatski i engleski'], ['en', 'Engleski']].map(([k, l]) => `<button data-exl="${k}" class="${exLang() === k ? 'on' : ''}" aria-pressed="${exLang() === k}">${l}</button>`).join('')}</div>
   <p class="xs mut" style="margin:6px 0 0">${{hr: 'Npr. „Potisak s ravne klupe (šipka)”.', hren: 'Npr. „Potisak s ravne klupe (šipka)”, a ispod sitnije „Bench Press (Barbell)”.', en: 'Npr. „Bench Press (Barbell)”.'}[exLang()]} Tražilica uvijek prepoznaje oba jezika.</p>
+  <div class="sec">Pozadina</div><div class="seg" style="margin:0">${BG_OPT.map(([k, l]) => `<button data-bgs="${k}" class="${(document.documentElement.dataset.bg || 'mrlje') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="sec">Animacije</div><div class="seg" style="margin:0">${[['full', 'Pune'], ['red', 'Smanjene']].map(([k, l]) => `<button data-anim="${k}" class="${(p.anim || 'full') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   <p class="xs mut" style="margin:6px 0 0">${AV_RM() ? 'Na mobitelu je uključeno smanjeno kretanje, pa su animacije smanjene.' : 'Smanjene: bez konfeta, iskrica i miješanja karata. Sve se samo mirno pojavi.'}</p>
   <button class="btn w" id="lk_back" style="margin-top:16px">Natrag na postavke</button>`, b => {
+    b.querySelectorAll('[data-bgs]').forEach(x => x.onclick = async () => { p.bgs = x.dataset.bgs; applyBg(p.bgs); await saveProf(p); Usage.hit('bg_' + p.bgs); lookModal(); });
     b.querySelectorAll('[data-anim]').forEach(x => x.onclick = async () => { p.anim = x.dataset.anim; await saveProf(p); Usage.hit('anim_' + p.anim); lookModal(); });
     b.querySelector('#len').onclick = () => toast('English is coming soon. Za sada je sve na hrvatskom.');
     b.querySelectorAll('[data-exl]').forEach(x => x.onclick = async () => { const L = x.dataset.exl; ls.set('tl_exlang', L); rebuildEx(); p.exLang = L; await saveProf(p); Usage.hit('exlang_' + L); render(); lookModal(); });
@@ -5419,8 +5425,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23g';
+const WN_VER = '2026-12-23h';
 const WHATS_NEW = [
+  ['2026-12-23h', 'Nova pozadina: meke mrlje u boji kartice na kojoj si, gornja traka i izbornik malo prozirni. U Postavkama › Izgled › Pozadina možeš odabrati i Sjaj odozgo ili Čistu.'],
   ['2026-12-23g', 'Premašen cilj se sad vidi: krug ide u drugi krug preko prvoga, uz oznaku „+1 iznad cilja” (na početnoj i na kraju treninga).'],
   ['2026-12-23f', 'Vježbe s vlastitom težinom: zgibovi, propadanja, sklekovi i slično sad računaju tvoju težinu s vage u dignute kile i napredak. Zgib s trakom: biraš traku (jaka, srednja, lagana, bez), lakša traka = napredak. Potpomognuti zgib: upisuješ pomoć sprave u kg, manje pomoći = napredak.'],
   ['2026-12-23e', 'Triceps na sajli u tri verzije: ravna šipka, V / kosa šipka i uže (špage), svaka sa svojim kilama i rekordima.'],
