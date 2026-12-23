@@ -352,6 +352,7 @@ function render() {
   { const hb = $('#nav button[data-t=hist]'), fb = $('#nav button[data-t=food]'); if (hb) hb.style.display = fOn ? 'none' : ''; if (fb) fb.style.display = fOn ? '' : 'none'; }
   document.querySelectorAll('#nav button[data-t]').forEach(b => b.classList.toggle('on', (b.dataset.t === S.tab || (fOn && S.tab === 'hist' && b.dataset.t === 'prog')) && !(S.active && S.active.open)));
   $('#nav').style.display = S.active && S.active.open ? 'none' : ''; document.body.classList.toggle('nonav', !!(S.active && S.active.open));
+  if (!S.loaded) { $('#app').innerHTML = '<div class="wrap" style="padding-top:40px;text-align:center"><p class="mut">Učitavam…</p></div>'; return; } /* bez podataka nikad ne prikazuj korake za novog korisnika */
   if (!S.pid) return renderOnboard();
   if (S.active && S.active.open) return renderActive();
   ({train: renderTrain, hist: renderHist, body: renderBody, prog: renderProg, food: renderFood})[S.tab]();
@@ -5824,7 +5825,8 @@ function applyOutbox() {
   });
 }
 function loadSnap(snap) {
-  S.offline = true;
+  if (S.loaded && !S.offline) return; /* prava učitavanja su ipak stigla */
+  S.offline = true; S.loaded = true;
   Object.assign(Cloud.owners, snap.owners || {}); Cloud.partner = snap.partner || null;
   S.profiles = snap.profiles || []; S.routines = snap.routines || []; S.custom = snap.custom || []; S.workouts = snap.workouts || []; S.bw = snap.bw || []; S.drafts = snap.drafts || {};
   const mine = S.profiles.find(x => Cloud.owners['profiles/' + x.id] === Cloud.user.id);
@@ -5838,6 +5840,8 @@ function loadSnap(snap) {
 }
 async function load() {
   const [p, r, c, w, d, bw, pv] = await Promise.all(['profiles', 'routines', 'exercises', 'workouts', 'drafts', 'bodyweight', 'private'].map(x => Store.list(x)));
+  if (S.offline) { if (!(S.active && S.active.open)) location.reload(); return; } /* stiglo prekasno, kopija je već otvorena: kad veza proradi, osvježi se */
+  S.loaded = true;
   S.profiles = p; S.routines = r; S.custom = c; S.workouts = w;
   S.bw = bw.filter(x => Cloud.isMine('bodyweight', x.id, x));
   d.forEach(x => { try { S.drafts[x.id] = JSON.parse(x.draft); } catch (e) { ErrLog.soft(e, 'draftParse'); } });
@@ -5857,24 +5861,28 @@ async function load() {
   Team.refresh(); setTimeout(() => Push.sync(), 4000);
   seedReady().catch(e => console.error(e));
 }
+/* mreža koja visi (wifi bez interneta): nakon roka odustani i otvori kopiju s mobitela */
+function netFail() { $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; }
+const withTO = (p, ms) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 async function boot() {
   { const q = new URLSearchParams(location.search); const pc = q.get('pc'); if (pc && /^[A-Z0-9]{6}$/i.test(pc)) { ls.set('tl_pc', pc.toUpperCase()); history.replaceState(null, '', location.pathname); } const sp = q.get('sp'); if (sp && /^[A-Z0-9]{6,16}$/i.test(sp)) { ls.set('tl_sp', sp.toUpperCase()); history.replaceState(null, '', location.pathname); } const tc = q.get('t'); if (tc && /^[A-Z0-9]{6,16}$/i.test(tc)) { ls.set('tl_tc', tc.toUpperCase()); history.replaceState(null, '', location.pathname); } if (q.get('fb') === '1') { ls.set('tl_openfb', 1); history.replaceState(null, '', location.pathname); } const iv = q.get('inv'); if (iv && /^[A-Z0-9]{6,12}$/i.test(iv)) { ls.set('tl_inv', iv.toUpperCase()); history.replaceState(null, '', location.pathname); } }
-  let session = null; try { ({data: {session}} = await Cloud.sb.auth.getSession()); } catch (e) {}
+  let session = null, sessFail = false; try { const r = await withTO(Cloud.sb.auth.getSession(), 6000); session = r && r.data ? r.data.session : null; if (r && r.error) sessFail = true; } catch (e) { sessFail = true; }
   const lastU = ls.get('tl_last_user', null);
-  if (!session && !navigator.onLine && lastU && ls.get('tl_snap_' + lastU.id, null)) { Cloud.user = lastU; return loadSnap(ls.get('tl_snap_' + lastU.id)); }
+  if (!session && (!navigator.onLine || sessFail) && lastU && ls.get('tl_snap_' + lastU.id, null)) { Cloud.user = lastU; return loadSnap(ls.get('tl_snap_' + lastU.id)); }
   if (!session) { const h = new URLSearchParams((location.hash || '').slice(1) || location.search.slice(1)); const er = h.get('error_description'); if (er) history.replaceState(null, '', location.pathname); renderAuth('in'); if (er) { const m = document.getElementById('amsg'); m.textContent = 'Prijava nije uspjela: ' + er.replace(/\+/g, ' '); m.style.display = 'block'; } return; }
   Cloud.user = session.user; ls.set('tl_last_user', {id: session.user.id, email: session.user.email});
   if (/[?&]reset=1/.test(location.search)) return renderAuth('newpw');
   if (location.hash && /access_token|type=/.test(location.hash)) history.replaceState(null, '', location.pathname);
   const snap = ls.get('tl_snap_' + Cloud.user.id, null);
-  const {data: mem, error: memErr} = await Cloud.sb.from('members').select('status').eq('uid', Cloud.user.id).then(r => r, e => ({error: e}));
+  const {data: mem, error: memErr} = await withTO(Cloud.sb.from('members').select('status').eq('uid', Cloud.user.id), 5000).then(r => r, e => ({error: e}));
   if (memErr && snap) return loadSnap(snap);
+  if (memErr) return netFail();
   let st = mem && mem[0] ? mem[0].status : 'pending';
   if (st === 'pending' && ls.get('tl_inv', null)) { try { const {data: ir, error: ie} = await Cloud.sb.rpc('invite_redeem', {p_code: ls.get('tl_inv')}); if (!ie && ir && ir.status === 'approved') { st = 'approved'; S.invBy = ir.by || 'prijatelj'; } if (!ie || /invalid_code/.test(ie.message || '')) ls.set('tl_inv', null); } catch (e) {} }
   if (st !== 'approved') { const tc = ls.get('tl_tc', null); if (tc) { try { const {data: tj, error} = await Cloud.sb.rpc('team_join', {p_code: tc}); if (!error) { ls.set('tl_tc', null); if (tj && tj.status === 'member') { st = 'approved'; S.invBy = S.invBy || 'tim „' + (tj.name || '') + '”'; } } } catch (e) {} } if (st !== 'approved') return renderPending(st); }
-  await Outbox.flush();
-  try { await Cloud.loadPartner(); if (await Cloud.isAdmin()) { S.isAdmin = true; if (S.tab === 'train') render(); const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; try { const r = await Cloud.sb.from('feedback').select('id', {count: 'exact', head: true}).eq('status', 'new'); S.fbN = r.count || 0; } catch (e) {} } await load(); }
-  catch (e) { if (snap) return loadSnap(snap); $('#app').innerHTML = '<div class="wrap" style="padding-top:40px"><p>Ne mogu dohvatiti podatke. Provjeri internet pa pokušaj ponovno.</p><button class="btn p" onclick="location.reload()">Pokušaj ponovno</button></div>'; return; }
+  try { await withTO(Outbox.flush(), 6000); } catch (e) { if (snap) return loadSnap(snap); }
+  try { await withTO(Cloud.loadPartner(), 6000); if (await Cloud.isAdmin()) { S.isAdmin = true; if (S.tab === 'train') render(); const {count} = await Cloud.sb.from('members').select('uid', {count: 'exact', head: true}).eq('status', 'pending'); S.pendingN = count || 0; try { const r = await Cloud.sb.from('feedback').select('id', {count: 'exact', head: true}).eq('status', 'new'); S.fbN = r.count || 0; } catch (e) {} } await withTO(load(), 15000); }
+  catch (e) { if (snap) return loadSnap(snap); return netFail(); }
   if (S.pendingN != null && ls.get('tl_openfb', null)) { ls.set('tl_openfb', null); setTimeout(() => feedbackModal('all'), 600); }
   const touch = () => { if (Date.now() - (ls.get('tl_seen_t', 0) || 0) > 10 * 60000 && navigator.onLine) { ls.set('tl_seen_t', Date.now()); Cloud.sb.rpc('touch_seen').then(() => {}, () => {}); } }; touch(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch(); });
   Cloud.sb.rpc('invite_count').then(({data}) => { if (typeof data === 'number') { S.invN = data; ls.set('tl_invN', data); } }, () => {});
