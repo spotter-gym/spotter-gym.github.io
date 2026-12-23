@@ -3054,4 +3054,6 @@ Object.assign(EN_D, {'Promijeni lozinku': 'Change password', 'Postavi lozinku': 
   'Račun:': 'Account:', 'Nova lozinka': 'New password', 'Ponovi lozinku': 'Repeat password', 'Najmanje 8 znakova. Nemoj koristiti lozinku koju imaš negdje drugdje.': "At least 8 characters. Don't reuse a password you use anywhere else.",
   'Spremi lozinku': 'Save password', 'Lozinka mora imati barem 8 znakova.': 'The password must have at least 8 characters.', 'Lozinke se ne podudaraju.': "The passwords don't match.",
   'Za promjenu lozinke treba internet.': 'Changing the password needs an internet connection.', 'Lozinka je promijenjena': 'Password changed', 'Lozinka je postavljena: sad se možeš prijaviti i e-mailom': 'Password set: you can now also sign in with e-mail', 'Nije uspjelo, pokušaj ponovno.': "That didn't work, please try again."});
+Object.assign(EN_D, {'ODMOR': 'REST', 'TRENING': 'WORKOUT'});
+EN_P.push([/^(\d+) (serija|serije|seriju) gotovo$/, (m, n) => n + ' ' + EN_SER(n) + ' done']);
 }
