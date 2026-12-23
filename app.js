@@ -252,12 +252,13 @@ const LANG = {
 };
 const EN_D = {}; // 'hrvatski tekst' -> 'English text' (puni se u 00b-rjecnik.js)
 const EN_P = [];
+const EN_H = {}; // rečenice s <b>/<i> unutra: cijeli innerHTML -> engleski HTML
 const EN_V = new Set(); // već engleski tekstovi (da se ne bilježe kao neprevedeni) // [RegExp, zamjena | funkcija] za tekstove s brojevima i imenima
 const TR_ATTR = ['placeholder', 'aria-label', 'title', 'data-tip', 'alt'];
 const trNorm = s => s.replace(/\s+/g, ' ').trim();
 function trStr(s) {
   if (!s || LANG.cur() !== 'en') return s;
-  const k = trNorm(s); if (!k || !/[A-Za-zČĆŽŠĐčćžšđ]/.test(k)) return s;
+  const k = trNorm(s); if (!k || (!/[A-Za-zČĆŽŠĐčćžšđ]/.test(k) && !/\d,\d/.test(k))) return s;
   let out = EN_D[k];
   if (out == null) for (const [re, rep] of EN_P) { if (re.test(k)) { out = k.replace(re, rep); break; } }
   if (out == null) { if (LANG.miss && !EN_V.has(k)) LANG.miss.add(k); return s; }
@@ -269,6 +270,8 @@ function trNode(root) {
   if (LANG.cur() !== 'en' || !root) return;
   if (root.nodeType === 3) { trText(root); return; }
   if (root.nodeType !== 1 || trSkip(root)) return;
+  if (root.querySelector) { const ps = new Set(); root.querySelectorAll('b,i,strong,em,br').forEach(b => { if (b.parentElement) ps.add(b.parentElement); }); if (/^(B|I|STRONG|EM|BR)$/.test(root.tagName) && root.parentElement) ps.add(root.parentElement);
+    ps.forEach(p => { if (trSkip(p)) return; const h = EN_H[trNorm(p.innerHTML)]; if (h != null) { p.innerHTML = h; p.setAttribute('data-notr', ''); } }); }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {acceptNode: n => n.nodeType === 1 ? (trSkip(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_ACCEPT});
   const els = [root]; let n; while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else els.push(n); }
   els.forEach(el => { if (el.nodeType !== 1) return; TR_ATTR.forEach(a => { const v = el.getAttribute(a); if (v) { const t = trStr(v); if (t !== v) el.setAttribute(a, t); } }); if ((el.tagName === 'INPUT' && (el.type === 'button' || el.type === 'submit')) && el.value) el.value = trStr(el.value); });
@@ -288,272 +291,16 @@ const LangObs = {
 };
 /* sinkrono za tekstove koji ne idu kroz DOM (naslov, obavijesti, dijeljenje, slike) */
 const tr = s => trStr(s);
-/* pokreće se tek kad se učita cijeli app.js (i rječnik u 00b) */
-if (LANG.cur() === 'en') Promise.resolve().then(() => { if (document.body) LangObs.start(); else document.addEventListener('DOMContentLoaded', () => LangObs.start()); });
-/* engleski rječnik: hrvatski tekst s ekrana -> engleski (dio 1: glavni ekrani, 23. 12.) */
-Object.assign(EN_D, {
-  // navigacija i općenito
-  'Učitavam…': 'Loading…', 'Kraj': 'End', 'Trening': 'Training', 'Povijest': 'History', 'Prehrana': 'Nutrition', 'Tijelo': 'Body', 'Napredak': 'Progress', 'Dodaj': 'Add',
-  'Zatvori': 'Close', 'Spremi': 'Save', 'Obriši': 'Delete', 'Ukloni': 'Remove', 'Natrag': 'Back', 'Gotovo': 'Done', 'Uredi': 'Edit', 'Odustani': 'Cancel', 'Dalje': 'Next', 'Preskoči': 'Skip', 'Da': 'Yes', 'Ne': 'No', 'U redu': 'OK', 'Više': 'More', 'Manje': 'Less', 'otvori': 'open', 'ili': 'or', 'Opcije': 'Options', 'Profil': 'Profile', 'Odjava': 'Sign out',
-  'Postavke ove kartice': 'Settings for this tab', 'Aplikacija je u razvoju: pošalji dojam ili grešku': 'The app is in development: send feedback or report a bug',
-  'Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati.': 'Changes are saved on your phone and waiting for a signal. They sync automatically once you are back online.',
-  // pozdravni ekran
-  'Veličina slova': 'Text size', 'Normalno': 'Normal', 'Veće': 'Larger', 'Najveće': 'Largest',
-  'Dnevnik treninga koji misli umjesto tebe.': 'A training log that thinks for you.', 'Sve za teretanu i prehranu na jednom mjestu': 'Everything for the gym and nutrition in one place',
-  'Predlaže težinu': 'Suggests the weight', 'Za svaku seriju zna koliko staviti idući put.': 'For every set it knows what to load next time.', 'Gotovi planovi': 'Ready-made plans', 'Masa, snaga, mršavljenje, kod kuće. Ili složi svoj.': 'Muscle, strength, fat loss, at home. Or build your own.',
-  'Prehrana i barkod': 'Nutrition and barcode', 'Kalorije i proteini, skeniraj proizvod iz dućana.': 'Calories and protein, scan products from the store.', 'Mišići u bojama': 'Muscles in colour', 'Vidiš što si radio, a što se još odmara.': 'See what you trained and what is still recovering.',
-  'Avatar koji raste': 'An avatar that grows', 'Tvoj lik jača s tobom i daje savjete.': 'Your character gets stronger with you and gives tips.', 'Dnevni izazov': 'Daily challenge', '10 minuta doma, niz i značke.': '10 minutes at home, streaks and badges.',
-  'Tim i partner': 'Team and partner', 'Tjedni bodovi s prijateljima, trening u paru.': 'Weekly points with friends, training in pairs.', 'Napredak i rekordi': 'Progress and records', 'Grafovi, razine, slike za dijeljenje.': 'Charts, levels, shareable images.',
-  'Kreni': 'Start', 'Besplatno · bez reklama · u razvoju (BETA).': 'Free · no ads · in development (BETA).',
-  // početna
-  'Danas na redu': 'Up today', 'Sljedeći trening': 'Next workout', 'Zajedno (Dominik)': 'Together (Dominik)', 'Imam 30 min': 'I have 30 min', 'Već odrađen? Upiši odrađen trening': 'Already done? Log a past workout',
-  'TJEDNI CILJ': 'WEEKLY GOAL', 'MJESEČNI CILJ': 'MONTHLY GOAL', 'DIGNUTO OVAJ TJEDAN': 'LIFTED THIS WEEK', 'RADNE SERIJE': 'WORKING SETS', 'PROGRAM': 'PROGRAM', 'KALORIJE': 'CALORIES', 'PROTEINI': 'PROTEIN', 'KARDIO': 'CARDIO',
-  'Moji treninzi': 'My workouts', 'Prehrana · danas': 'Nutrition · today', 'Tijelo · oporavak': 'Body · recovery', 'Napredak · ovaj mjesec': 'Progress · this month',
-  'Ja sam tvoj Spotter i rastem s tvojim treninzima. Dodirni me!': 'I am your Spotter and I grow with your workouts. Tap me!', 'Uredi avatara': 'Edit avatar',
-  'Vježbe današnjeg treninga': 'Exercises in today\u2019s workout', 'Krugovi dana, dodirni za postavke': 'Daily rings, tap for settings', 'Avatar: dodirni za novu poruku': 'Avatar: tap for a new message',
-  'Značke su obnovljene: pogledaj ih na svom profilu': 'Badges have been updated: see them on your profile', '✓ Danas si odradio trening': '✓ You trained today', 'Danas si odradio trening': 'You trained today',
-  'Moji planovi': 'My plans', 'Nova mapa': 'New folder', 'Krugovi na početnoj': 'Rings on the home screen',
-  // prehrana
-  'Danas': 'Today', 'Uneseno': 'Eaten', 'Ugljikohidrati': 'Carbs', 'Proteini': 'Protein', 'Masti': 'Fat', 'Kalorije': 'Calories',
-  'Postavi cilj kalorija u „Ciljevi prehrane” i ovdje vidiš koliko ti je preostalo.': 'Set a calorie goal in \u201cNutrition goals\u201d to see how much you have left here.',
-  'Doručak': 'Breakfast', 'Ručak': 'Lunch', 'Večera': 'Dinner', 'Međuobroci': 'Snacks', 'Ništa upisano': 'Nothing logged', 'Zadnjih 7 dana': 'Last 7 days', 'uneseno': 'eaten', 'trening': 'training',
-  'Pon': 'Mon', 'Uto': 'Tue', 'Sri': 'Wed', 'Čet': 'Thu', 'Pet': 'Fri', 'Sub': 'Sat', 'Ned': 'Sun',
-  'Ponedjeljak': 'Monday', 'Utorak': 'Tuesday', 'Srijeda': 'Wednesday', 'Četvrtak': 'Thursday', 'Petak': 'Friday', 'Subota': 'Saturday', 'Nedjelja': 'Sunday',
-  'Dodirni stupac za brojke tog dana': 'Tap a bar to see that day\u2019s numbers', 'Ciljevi prehrane': 'Nutrition goals', 'Vrijednosti su okvirne. Prehranu vidiš samo ti, ni partner ni tim.': 'Values are approximate. Only you can see your nutrition, not your partner or team.',
-  'Dan prije': 'Previous day', 'Dan poslije': 'Next day', 'Uneseno i potrošeno treningom zadnjih 7 dana': 'Eaten and burned in training over the last 7 days',
-  'Dodaj hranu': 'Add food', 'Skeniraj barkod': 'Scan barcode', 'Ručni upis': 'Manual entry', 'Brzi unos': 'Quick add', '+ Moje jelo': '+ My meal', 'Pretraži namirnicu ili jelo, ili skeniraj barkod.': 'Search for a food or meal, or scan a barcode.', 'Obrok': 'Meal', 'Traži, npr. piletina, riža, jogurt': 'Search, e.g. chicken, rice, yogurt',
-  // tijelo
-  'Ovaj tjedan': 'This week', 'Oporavak': 'Recovery', 'Razine': 'Levels', 'Sprijeda': 'Front', 'Straga': 'Back', '20+ serija': '20+ sets', 'Dodirni mišić za detalje. Pomoćni mišić broji se kao pola serije.': 'Tap a muscle for details. A secondary muscle counts as half a set.',
-  'Uvidi': 'Insights', 'Noge su ovaj tjedan slabije': 'Legs are behind this week', 'Prošli tjedan si ih trenirao.': 'You trained them last week.', 'Serije ovaj tjedan': 'Sets this week',
-  'Prsa': 'Chest', 'Leđa': 'Back', 'Latovi': 'Lats', 'Sredina leđa': 'Mid back', 'Trapez': 'Traps', 'Donja leđa': 'Lower back', 'Ramena': 'Shoulders', 'Prednje rame': 'Front delts', 'Bočno rame': 'Side delts', 'Stražnje rame': 'Rear delts', 'Ruke': 'Arms', 'Biceps': 'Biceps', 'Triceps': 'Triceps', 'Podlaktice': 'Forearms', 'Noge': 'Legs', 'Kvadricepsi': 'Quads', 'Stražnja loža': 'Hamstrings', 'Gluteus': 'Glutes', 'Listovi': 'Calves', 'Core': 'Core', 'Trbuh': 'Abs', 'Kosi trbušni': 'Obliques', 'Cijelo tijelo': 'Full body', 'Vučenje': 'Pulling',
-  'Zeleno polje je cilj za rast mišića (10–20 serija tjedno, manji mišići manje).': 'The green zone is the target for muscle growth (10\u201320 sets a week, fewer for small muscles).',
-  'Vaga i mjerenja': 'Scale and measurements', 'Tijelo i vaga': 'Body and scale', 'Težina': 'Weight', 'Promjena u odnosu na mjerenje od prije otprilike mjesec dana. Tapni vrijednost za graf.': 'Change compared with a measurement about a month ago. Tap a value for the chart.',
-  'Upiši mjerenje': 'Log a measurement', 'Kućne vage s mjerenjem masti nisu precizne u apsolutnim brojevima, ali dobro pokazuju trend. Važi se ujutro, natašte, na isti način.': 'Home scales with body fat are not accurate in absolute numbers, but they show the trend well. Weigh yourself in the morning, before eating, the same way each time.',
-  'Dodir na mjerenje ga uređuje, povuci ulijevo za brisanje.': 'Tap a measurement to edit it, swipe left to delete.', 'Tijelo sprijeda': 'Body, front', 'Tijelo straga': 'Body, back', 'Uredi mjerenje': 'Edit measurement',
-  'Sve je odmorno, možeš punom snagom.': 'Everything is rested, you can go all out.', 'spreman': 'ready', 'djelomično': 'partly', 'umoran': 'tired', 'Procjena: mišić se oporavlja 1–4 dana, ovisno o broju serija.': 'Estimate: a muscle recovers in 1\u20134 days, depending on the number of sets.',
-  'Zadnja 4 tjedna': 'Last 4 weeks', 'Malo rada u 3 od 4 tjedna:': 'Little work in 3 of 4 weeks:', '. Tu je mjesto za napredak.': '. There is room for progress here.', 'Razine mišića': 'Muscle levels', 'Svi mišići': 'All muscles',
-  'Svaka radna serija daje 10 bodova glavnim i 5 bodova pomoćnim mišićima. Novi rekord donosi +25 bodova (jednom po vježbi u treningu). Po treningu se za svaki mišić broji najviše 20 serija.': 'Each working set gives 10 points to the main muscles and 5 to the secondary ones. A new record adds +25 points (once per exercise in a workout). Per workout, at most 20 sets count for each muscle.',
-  'R = razina mišića (najviše 100). Raste s bodovima iz radnih serija za taj mišić.': 'L = muscle level (up to 100). It grows with points from working sets for that muscle.',
-  'Početnik': 'Beginner', 'Rekreativac': 'Regular', 'Iskusni': 'Experienced', 'Napredni': 'Advanced', 'Elita': 'Elite', 'Legenda': 'Legend', 'Novak': 'Rookie',
-  // napredak
-  'Snaga': 'Strength', 'Kardio': 'Cardio', 'Usporedba': 'Compare', 'TRENINZI OVAJ MJESEC': 'WORKOUTS THIS MONTH', 'Napredak se pokaže čim digneš više ili napraviš ponavljanje više': 'Progress shows up as soon as you lift more or do one more rep',
-  'rekorda': 'records', 'treninga': 'workouts', 'dignuto': 'lifted', 'SPOTTER SKOR': 'SPOTTER SCORE', 'ZADNJIH 12 TJEDANA': 'LAST 12 WEEKS', 'Kako se računa i odakle su podaci': 'How it is calculated and where the data comes from',
-  'Razine su prema javnim standardima stranice Strength Level (strengthlevel.com), sastavljenima iz više od 190 milijuna dizanja koja su upisali njihovi korisnici.': 'Levels follow the public standards of Strength Level (strengthlevel.com), built from more than 190 million lifts logged by its users.',
-  'Rangovi po vježbama': 'Ranks by exercise', 'Bronca': 'Bronze', 'Srebro': 'Silver', 'Zlato': 'Gold', 'Platina': 'Platinum', 'Dijamant': 'Diamond', '⚪ Bez ranga': '⚪ No rank', 'Moje vježbe': 'My exercises', 'Sve vježbe': 'All exercises', 'proc. max': 'est. max',
-  'Što je Spotter skor?': 'What is the Spotter score?', 'Spotter skor: Jedan broj od 0 do 100 za snagu: tvoja najbolja dizanja u odnosu na tjelesnu težinu, za šest skupina mišića.': 'Spotter score: one number from 0 to 100 for strength: your best lifts relative to your body weight, across six muscle groups.',
-  'Radar ravnoteže snage': 'Strength balance radar', 'Traži vježbu': 'Search exercises', '+ Upiši kardio': '+ Log cardio', 'cilj 150 min': 'goal 150 min', 'Jaki kardio broji se dvostruko. Cilj mijenjaš u Postavkama.': 'Hard cardio counts double. Change the goal in Settings.', 'Minute po tjednima': 'Minutes per week',
-  'Još nema kardija. Upiši prvi tipkom gore ili dodaj kardio na kraj treninga.': 'No cardio yet. Log your first with the button above or add cardio at the end of a workout.', 'Podijeli svoj napredak': 'Share your progress', 'Slika za Instagram story s brojkama i mišićima': 'An image for an Instagram story with your numbers and muscles',
-  'Slika tjedna': 'Week image', 'Slika mjeseca': 'Month image', 'treninga ukupno': 'workouts in total', 'ovaj mjesec': 'this month', 'tjedana zaredom': 'weeks in a row', 'Zadnjih 16 tjedana': 'Last 16 weeks', 'Svaki stupac je jedan tjedan, od ponedjeljka (gore) do nedjelje (dolje).': 'Each column is one week, Monday (top) to Sunday (bottom).',
-  'Treninzi': 'Workouts', 'Mjesečni izvještaj': 'Monthly report', 'Pogledaj mjesec kao priču': 'See your month as a story', 'rekordi, napredak, omiljena vježba': 'records, progress, favourite exercise', 'serija': 'sets', 'Volumen:': 'Volume:', 'Prethodni mjesec': 'Previous month', 'Sljedeći mjesec': 'Next month', 'Ovaj mjesec': 'This month',
-  'Treninga': 'Workouts', 'Radnih serija': 'Working sets', 'Volumen (kg)': 'Volume (kg)', 'Rekorda': 'Records', 'Procijenjeni max (kg)': 'Estimated max (kg)', 'Pojavit će se kad oboje odradite istu vježbu.': 'Appears once you have both done the same exercise.',
-  'Procijenjeni max (1RM): koliko bi otprilike digao za jedno ponavljanje, izračunato iz tvojih serija. Ne moraš ga nikad dizati.': 'Estimated max (1RM): roughly what you could lift for one rep, calculated from your sets. You never have to lift it.',
-  'Tvoj napredak': 'Your progress', 'Najveći napredak': 'Biggest progress', 'Moji rekordi': 'My records',
-  // izbornik +
-  'Kreni trening': 'Start workout', 'Hrana': 'Food', 'obrok ili barkod': 'meal or barcode', 'trčanje, bicikl…': 'running, cycling…', 'Prazan trening': 'Empty workout', 'kreni i dodaj vježbe usput': 'start and add exercises as you go', 'Upiši odrađen trening': 'Log a past workout', 'zaboravio si upisati': 'forgot to log it',
-  'Cross trening (WOD)': 'Cross training (WOD)', 'AMRAP, EMOM, na vrijeme': 'AMRAP, EMOM, for time', 'Novi trening': 'New workout', 'složi trening koji ćeš ponavljati': 'build a workout you will repeat', 'Novi tjedni plan': 'New weekly plan', 'grupa treninga': 'a group of workouts', 'za svaki cilj i kod kuće': 'for every goal and at home',
-  'Programi s tjednima': 'Programs by week', '6, 8 ili 12 tjedana do cilja': '6, 8 or 12 weeks to your goal', 'Dodatni dan': 'Extra day', 'trening za najodmornije mišiće': 'a workout for your most rested muscles', 'Test dan': 'Test day', 'izmjeri koliko najviše dižeš': 'measure your max lifts',
-  // trening u tijeku
-  'Završi': 'Finish', 'Smanji': 'Minimize', 'Pokreni odmor': 'Start rest', 'Zagrijavanje': 'Warm-up', 'kardio 5 min i mobilnost prije prve vježbe': '5 min cardio and mobility before the first exercise', 'Tablica': 'Table', 'Fokus': 'Focus', 'ZAGRIJ': 'WARM-UP', 'Cilj:': 'Goal:', 'Prijedlog:': 'Suggestion:', 'Zagrij.': 'Warm-up',
-  'TEŽINA · kg': 'WEIGHT · kg', 'TEŽINA · lb': 'WEIGHT · lb', 'PONAVLJANJA': 'REPS', 'DODATNI UTEG · kg': 'ADDED WEIGHT · kg', '✓ Serija gotova': '✓ Set done', '+ Serija': '+ Set', '− Serija': '− Set', 'Sprava zauzeta': 'Machine taken', 'Zauzeto': 'Taken', 'Superset A': 'Superset A', 'Superset B': 'Superset B', 'Superset C': 'Superset C', 'Superset D': 'Superset D', 'DO OTKAZA': 'TO FAILURE', 'NEOBAVEZNO': 'OPTIONAL', '+ Dodaj vježbu': '+ Add exercise', 'Odbaci trening': 'Discard workout', 'Kako se izvodi': 'How to do it',
-  'Spotter prije radnih serija doda serije zagrijavanja (W) s lakšom težinom. Ne ulaze u napredak.': 'Before the working sets, Spotter adds warm-up sets (W) with a lighter weight. They do not count toward progress.',
-  'Vrsta serije': 'Set type', 'Ponavljanja': 'Reps', 'Superset: vježbe s istim slovom radiš jednu za drugom, a odmaraš tek nakon obje.': 'Superset: do exercises with the same letter back to back, and rest only after both.', 'Zadnju seriju radi do otkaza: dok ne možeš napraviti još jedno ponavljanje čisto.': 'Take the last set to failure: until you cannot do another clean rep.',
-  'Nastavi trening': 'Continue workout', 'Nastavi': 'Continue', 'Prošli put': 'Last time', '✓ zagrijavanje gotovo': '✓ warm-up done', 'Dodir = odrađeno · dodir na ✓ = ispravi': 'Tap = done · tap ✓ = edit', 'Sprava zauzeta: brza zamjena': 'Machine taken: quick swap', 'Bilješka za ovu vježbu': 'Note for this exercise', 'Zamijeni vježbu': 'Replace exercise', 'Pomakni gore': 'Move up', 'Pomakni dolje': 'Move down', 'Ukloni iz treninga': 'Remove from workout',
-  'Razdvoji superset': 'Split superset', 'Razdvoji krug': 'Split circuit', 'Prvo završi trening u tijeku': 'Finish the workout in progress first', 'Već imaš trening u tijeku': 'You already have a workout in progress', 'Odbaci trening?': 'Discard workout?', 'Ništa iz ovog treninga neće biti spremljeno.': 'Nothing from this workout will be saved.', 'Odbaci': 'Discard',
-  'Lako': 'Easy', 'Taman': 'Just right', 'Teško': 'Hard', 'Kako je išla serija?': 'How did the set go?', 'Odmor': 'Rest', 'Radna': 'Working',
-  // kardio
-  'Novi kardio': 'New cardio', 'Trčanje': 'Running', 'Hodanje': 'Walking', 'Bicikl': 'Cycling', 'Veslanje': 'Rowing', 'Eliptični': 'Elliptical', 'Stepenice': 'Stairs', 'Uže': 'Jump rope', 'Plivanje': 'Swimming', 'Intervali': 'Intervals', 'Sport': 'Sport',
-  'TRAJANJE · min': 'DURATION · min', 'UDALJENOST · km': 'DISTANCE · km', 'KOLIKO JE BILO NAPORNO?': 'HOW HARD WAS IT?', 'Lagano': 'Easy', 'Umjereno': 'Moderate', 'Jako': 'Hard', 'Umjereno = možeš pričati, ali ne pjevati.': 'Moderate = you can talk, but not sing.', 'PROSJ. PULS · nije obavezno': 'AVG. HEART RATE · optional', 'DATUM': 'DATE', 'Spremi kardio': 'Save cardio',
-  // WOD
-  'WOD je uvijek zaseban trening.': 'A WOD is always a separate workout.', 'GOTOVI WOD-OVI': 'BENCHMARK WODS', 'FORMAT': 'FORMAT', 'Što više krugova u X min': 'As many rounds as possible in X min', 'Na početku svake minute': 'At the start of every minute', 'Što brže': 'As fast as possible', '20 s rada / 10 s odmora': '20 s work / 10 s rest', 'Krugovi': 'Rounds', 'N krugova na vrijeme': 'N rounds for time', 'Dugi niz, jednom': 'One long sequence',
-  'MINUTA': 'MINUTES', 'PONAVLJANJA PO KRUGU': 'REPS PER ROUND', 'Ista': 'Same', 'Rastu (+početno)': 'Increase (+start)', 'Duplo (×2)': 'Double (×2)', 'Pokreti': 'Movements', '+ Dodaj pokret': '+ Add movement', '▶ Kreni': '▶ Start', 'Što je WOD?': 'What is a WOD?', 'WOD: Workout of the Day: trening dana iz crossfita, obično kratak i intenzivan.': 'WOD: Workout of the Day, a CrossFit-style daily workout, usually short and intense.', 'Ponavljanja po krugu': 'Reps per round',
-  // planovi i uređivanje
-  'Naziv': 'Name', 'Opis': 'Description', 'Plan': 'Plan', 'Moje rutine': 'My routines', '+ Novi plan…': '+ New plan…', 'Vježbe': 'Exercises', 'Svaka serija ima svoj red. Dodirni vrstu serije da je promijeniš:': 'Each set has its own row. Tap the set type to change it:', 'F · do otkaza': 'F · to failure', '(radiš dok više ne možeš s dobrom tehnikom).': '(you go until you cannot keep good form).', 'su serije zagrijavanja, koje Spotter sam izračuna prema radnoj težini.': 'are warm-up sets, calculated by Spotter from your working weight.',
-  'Sve oznake': 'All labels', 'Još nema vježbi.': 'No exercises yet.', 'Spremi trening': 'Save workout', 'npr. Prsa · Biceps': 'e.g. Chest · Biceps', 'Naziv plana': 'Plan name', 'Premjesti u ovaj plan': 'Move into this plan', 'npr. Deload': 'e.g. Deload',
-  'Tjedni plan je grupa treninga, npr. „Deload” ili „Ljeto”. Upiši naziv i označi treninge koje želiš premjestiti u njega. Trening kasnije možeš premjestiti i u uređivanju treninga.': 'A weekly plan is a group of workouts, e.g. \u201cDeload\u201d or \u201cSummer\u201d. Enter a name and tick the workouts you want to move into it. You can also move a workout later when editing it.',
-  'Ruke dodatno': 'Extra arms', 'Zona 2': 'Zone 2', 'Duži kardio': 'Longer cardio', 'Kod kuće A': 'Home A', 'Kod kuće B': 'Home B', 'Kod kuće C': 'Home C', 'Kod kuće': 'At home', 'Prema opremi koju imaš doma': 'Based on the equipment you have at home',
-  '15 planova za teretanu i plan za kod kuće': '15 gym plans and a home plan', 'Masa': 'Muscle', 'Gubitak masnoće': 'Fat loss', 'Održavanje': 'Maintenance', 'Kondicija': 'Conditioning', 'Mišićna masa': 'Muscle mass', 'Kondicija i zdravlje': 'Fitness and health',
-  'Cijelo tijelo 3×, 8–12 ponavljanja, zadnja serija izolacija do otkaza. Svaki mišić 2–3× tjedno.': 'Full body 3×, 8\u201312 reps, last set of isolation exercises to failure. Every muscle 2\u20133× a week.', 'Gornji / donji dio': 'Upper / lower', 'Gornji/donji dio 2×. Više serija po mišiću nego na 3 dana.': 'Upper/lower 2×. More sets per muscle than the 3-day plan.',
-  'Push / Pull / Noge + Gornji / Donji': 'Push / Pull / Legs + Upper / Lower', 'Push / Pull / Noge + Gornji / Donji. Najveći volumen, za iskusnije.': 'Push / Pull / Legs + Upper / Lower. Highest volume, for experienced lifters.', 'Push / Pull / Noge': 'Push / Pull / Legs',
-  'Pon · Sri · Pet': 'Mon · Wed · Fri', 'Pon · Uto · Čet · Pet': 'Mon · Tue · Thu · Fri', 'Pon · Uto · Sri · Čet · Pet': 'Mon · Tue · Wed · Thu · Fri', 'Kako su složeni planovi': 'How the plans are built',
-  'Dodaj u moje planove': 'Add to my plans', 'Postavi kao moj tjedni plan': 'Set as my weekly plan', 'Kartica Danas predlaže iz ovog plana': 'The Today card suggests from this plan',
-  // programi
-  'Program te vodi tjedan po tjedan: kad ide lakše, kad jače, a na kraju test i sažetak napretka. Propušten tjedan ne preskače, nego čeka.': 'A program guides you week by week: when to go easier, when harder, with a test and a progress summary at the end. A missed week is not skipped, it waits for you.',
-  'Cilj': 'Goal', 'Dana tjedno': 'Days per week', 'Trajanje': 'Duration', '6 tj.': '6 wks', '8 tj.': '8 wks', '12 tj.': '12 wks', 'Spotter složi treninge za tvoj cilj': 'Spotter builds the workouts for your goal', 'tvoj plan iz Mojih treninga': 'your plan from My workouts',
-  'Ponavljanja u gornjem dijelu raspona, kad ih stigneš, kile idu gore.': 'Reps in the upper part of the range; once you reach them, the weight goes up.', 'Na glavnim vježbama drži se donjeg dijela raspona ponavljanja i diži teže.': 'On the main lifts, stay at the lower end of the rep range and lift heavier.', 'Snagu drži, a kardio tjedno malo produži (npr. +10 min).': 'Keep your strength and add a little cardio each week (e.g. +10 min).', 'Snaga i kardio podjednako, bez žurbe s kilama.': 'Strength and cardio equally, no rush with the weights.',
-  'Kreni ovaj tjedan': 'Start this week', 'Kreni danas': 'Start today', 'Uvod': 'Intro', 'Gradnja': 'Build', 'Gradnja +': 'Build +', 'Jače': 'Harder', 'Lakši tjedan': 'Deload week', 'Vrh': 'Peak', 'Test': 'Test', 'Promijeni broj dana': 'Change days per week', 'Prekini program': 'Stop program', 'Prekinuti program?': 'Stop the program?', 'Prekini': 'Stop',
-  'iste serije · 3 ponavljanja u rezervi · upoznaj kile': 'same sets · 3 reps in reserve · get to know the weights', 'kila ili ponavljanje više nego prošli put · 2 u rezervi': 'more weight or one more rep than last time · 2 in reserve', '+1 serija na glavnim vježbama · 2 u rezervi': '+1 set on the main lifts · 2 in reserve', '+1 serija na glavnim, zadnja do otkaza': '+1 set on the main lifts, last one to failure', 'pola serija, iste kile · oporavak': 'half the sets, same weights · recovery', 'najteži tjedan: +1 serija i drop set na izolacijama': 'the hardest week: +1 set and a drop set on isolation exercises', 'zadnja serija glavnih vježbi do otkaza → novi rekordi': 'last set of the main lifts to failure \u2192 new records',
-  'Program završen! 🏁': 'Program complete! 🏁', 'SNAGA OD PRVOG TJEDNA': 'STRENGTH SINCE WEEK 1', 'NAJVEĆI NAPREDAK': 'BIGGEST PROGRESS', 'ŠTO DALJE?': 'WHAT NEXT?', 'Kreni ispočetka (krug 2)': 'Start again (round 2)', 'Drugi program': 'Another program', 'Završi program': 'Finish program',
-  // dodatni dan, test
-  'Ovaj tjedan je sve dobro pokriveno. Ako ipak želiš trenirati, ovo je lagani dodatak koji neće smetati sutrašnjem treningu.': 'Everything is well covered this week. If you still want to train, this is a light extra that will not affect tomorrow\u2019s workout.', 'Prijedlog vježbi': 'Suggested exercises', 'Započni': 'Start',
-  'Upiši rezultat za vježbe koje testiraš.': 'Enter results for the exercises you are testing.', '1 ponavljanje': '1 rep', 'Prije testa se dobro zagrij. Prazna polja se preskaču.': 'Warm up well before the test. Empty fields are skipped.', 'Težina (kg)': 'Weight (kg)', 'Proc. max': 'Est. max', 'Kalkulator': 'Calculator', 'Ako digneš X kg N puta, koliko puta digneš Y kg?': 'If you lift X kg N times, how many times can you lift Y kg?', 'Spremi test i izračunaj nove težine': 'Save the test and calculate new weights', 'X kg': 'X kg', 'N puta': 'N times', 'Y kg': 'Y kg'
-});
-/* nazivi mjeseci za datume */
-const EN_MON = {siječnja: 'January', veljače: 'February', ožujka: 'March', travnja: 'April', svibnja: 'May', lipnja: 'June', srpnja: 'July', kolovoza: 'August', rujna: 'September', listopada: 'October', studenoga: 'November', studenog: 'November', prosinca: 'December', Siječanj: 'January', Veljača: 'February', Ožujak: 'March', Travanj: 'April', Svibanj: 'May', Lipanj: 'June', Srpanj: 'July', Kolovoz: 'August', Rujan: 'September', Listopad: 'October', Studeni: 'November', Prosinac: 'December'};
-const EN_MS = {sij: 'Jan', velj: 'Feb', ožu: 'Mar', tra: 'Apr', svi: 'May', lip: 'Jun', srp: 'Jul', kol: 'Aug', ruj: 'Sep', lis: 'Oct', stu: 'Nov', pro: 'Dec'};
-const trW = s => EN_D[s] || s; // jedna riječ ili naziv iz rječnika
-const trList = s => s.split(/(\s*[,·]\s*)/).map(x => /^\s*[,·]\s*$/.test(x) ? x : trW(x.replace(/\s*\([^)]*\)$/, m => '') ) + (x.match(/\s*\([^)]*\)$/) || [''])[0]).join('');
-const pl = (n, one, many) => (String(n).replace(',', '.') === '1' ? one : many);
-EN_P.push(
-  [/^(Ponedjeljak|Utorak|Srijeda|Četvrtak|Petak|Subota|Nedjelja), (\d+)\. (\S+)$/, (m, d, n, mo) => EN_D[d] + ', ' + n + ' ' + (EN_MON[mo] || mo)],
-  [/^(Ponedjeljak|Utorak|Srijeda|Četvrtak|Petak|Subota|Nedjelja), (\d+)\. (\S+): uneseno (.+) · trening (.+)$/, (m, d, n, mo, a, b) => EN_D[d] + ', ' + n + ' ' + (EN_MON[mo] || mo) + ': eaten ' + a + ' · training ' + b],
-  [/^(Siječanj|Veljača|Ožujak|Travanj|Svibanj|Lipanj|Srpanj|Kolovoz|Rujan|Listopad|Studeni|Prosinac) (\d{4})$/, (m, mo, y) => EN_MON[mo] + ' ' + y],
-  [/^Bok, (.+)$/, 'Hi, $1'],
-  [/^(\d+) (vježbi|vježbe|vježba)$/, (m, n) => n + ' ' + pl(n, 'exercise', 'exercises')],
-  [/^zadnji put prije (\d+) (dana|dan)$/, (m, n) => 'last done ' + n + ' ' + pl(n, 'day', 'days') + ' ago'],
-  [/^zadnji put (danas|jučer)$/, (m, d) => 'last done ' + (d === 'danas' ? 'today' : 'yesterday')],
-  [/^još nije odrađen$/, 'not done yet'],
-  [/^(\d+) (treninga|trening|treninzi) · (.+)$/, (m, n, x, f) => n + ' ' + pl(n, 'workout', 'workouts') + ' · ' + f],
-  [/^(\d+) tj\. zaredom · razina (\d+)$/, '$1-week streak · level $2'],
-  [/^(\d+) (rekorda|rekord|rekordi)$/, (m, n) => n + ' ' + pl(n, 'record', 'records')],
-  [/^(.+) (\d+) %$/, (m, a, n) => (EN_D[a] ? EN_D[a] + ' ' + n + ' %' : m)],
-  [/^(\d+) min · (\d+) (serija|serije) gotovo$/, (m, a, n) => a + ' min · ' + n + ' ' + pl(n, 'set', 'sets') + ' done'],
-  [/^Sljedeća serija: (.+)$/, 'Next set: $1'],
-  [/^Dodaj u (.+)$/, (m, x) => 'Add to ' + (EN_D[x.charAt(0).toUpperCase() + x.slice(1)] || x).toLowerCase()],
-  [/^(\d+) od (\d+) (serija|serije)$/, '$1 of $2 sets'],
-  [/^(Cilj )?(\d+) × ([\d–+]+) pon\.$/, (m, c, a, b) => (c ? 'Goal ' : '') + a + ' × ' + b + ' reps'],
-  [/^(\d+) × ([\d–+]+) s$/, '$1 × $2 s'],
-  [/^(Bronca|Srebro|Zlato|Platina|Dijamant) · do (Bronce|Srebra|Zlata|Platine|Dijamanta): (.+)$/, (m, a, b, x) => EN_D[a] + ' · to ' + ({Bronce: 'Bronze', Srebra: 'Silver', Zlata: 'Gold', Platine: 'Platinum', Dijamanta: 'Diamond'})[b] + ': ' + x],
-  [/^Do (Bronce|Srebra|Zlata|Platine|Dijamanta): (.+?)( \(prema tvojoj tjelesnoj težini\))?$/, (m, b, x, t) => 'To ' + ({Bronce: 'Bronze', Srebra: 'Silver', Zlata: 'Gold', Platine: 'Platinum', Dijamanta: 'Diamond'})[b] + ': ' + x + (t ? ' (based on your body weight)' : '')],
-  [/^(\d+)× odrađeno · zadnje prije (\d+) (dana|dan)$/, (m, a, n) => 'Done ' + a + '× · last ' + n + ' ' + pl(n, 'day', 'days') + ' ago'],
-  [/^(.+): razina (\d+) od 100 · (.+)$/, (m, a, n, r) => trW(a) + ': level ' + n + ' of 100 · ' + trW(r)],
-  [/^R(\d+)$/, 'L$1'], [/^(\d+) b\.$/, '$1 pts'],
-  [/^od (\d+)\. (\d+)\.$/, 'from $1.$2.'],
-  [/^VJEŽBA (\d+) OD (\d+)$/, 'EXERCISE $1 OF $2'],
-  [/^· Prošli put: (.+)$/, '· Last time: $1'],
-  [/^(.+) \(dodaj težinu\)$/, '$1 (add weight)'],
-  [/^Korak kile: (.+)$/, 'Weight step: $1'],
-  [/^(\d+) kcal$/, '$1 kcal'],
-  [/^zadnje: (\d+)\. (\S+)$/, (m, d, mo) => 'last: ' + d + ' ' + (EN_MS[mo] || mo)],
-  [/^(\d+)\. (sij|velj|ožu|tra|svi|lip|srp|kol|ruj|lis|stu|pro) (\d{4})$/, (m, d, mo, y) => d + ' ' + EN_MS[mo] + ' ' + y],
-  [/^(\S+) · (Pon|Uto|Sri|Čet|Pet|Sub|Ned)$/, (m, mo, d) => (EN_MS[mo] || mo) + ' · ' + EN_D[d]],
-  [/^Sva mjerenja \((\d+)\)$/, 'All measurements ($1)'],
-  [/^(\d+(?:,\d+)?) (serija|serije), prošli tjedan (.+)\.$/, '$1 sets, last week $3.'],
-  [/^(.+): (\d+(?:,\d+)?) (serija|serije) ovaj tjedan$/, (m, a, n) => trList(a).replace(' i ', ' and ') + ': ' + n + ' sets this week'],
-  [/^(.+) i (.+): (\d+(?:,\d+)?) (serija|serije) ovaj tjedan$/, (m, a, b, n) => trW(a) + ' and ' + trW(b) + ': ' + n + ' sets this week'],
-  [/^Sutra ti je (.+)\.$/, (m, d) => 'Tomorrow: ' + trW(d) + '.'],
-  [/^Najslabija karika: (.+)$/, (m, a) => 'Weakest link: ' + trW(a)],
-  [/^Najviše rada: (.+)$/, (m, a) => 'Most work: ' + a.split(', ').map(x => x.replace(/^(.+?) \(/, (q, w) => trW(w) + ' (')).join(', ')],
-  [/^(Noge|Stražnja loža|Prsa|Ramena|Vučenje|Ruke) (\d+)$/, (m, a, n) => trW(a) + ' ' + n],
-  [/^Prema tvojoj tjelesnoj težini \((.+)\)\. Bronca · Srebro · Zlato · Platina · Dijamant\.$/, 'Based on your body weight ($1). Bronze · Silver · Gold · Platinum · Diamond.'],
-  [/^(\d+) min · (\d+) (serija|serije) · (.+)$/, '$1 min · $2 sets · $4'],
-  [/^Gotovi planovi › (.+)$/, (m, a) => 'Ready-made plans › ' + trW(a)],
-  [/^Gotov plan: (.+) · (\d) dana$/, (m, a, d) => 'Ready-made plan: ' + trW(a) + ' · ' + d + ' days'],
-  [/^(\d) dana$/, '$1 days'],
-  [/^(.+) · (\d) dana · (\d+) tjedana$/, (m, a, d, w) => trW(a) + ' · ' + d + ' days · ' + w + ' weeks'],
-  [/^(.+) · (\d+) tjedana$/, (m, a, w) => trW(a) + ' · ' + w + ' weeks'],
-  [/^Tjedan (\d+) od (\d+) · (.+)$/, (m, a, b, p) => 'Week ' + a + ' of ' + b + ' · ' + trW(p)],
-  [/^Tjedan (\d+) · ([^:]+): (.+)$/, (m, a, p, x) => 'Week ' + a + ' · ' + trW(p) + ': ' + trW(x)],
-  [/^(\d+) \/ (\d+) treninga ovaj tjedan · (.+)$/, (m, a, b, x) => a + ' / ' + b + ' workouts this week · ' + trW(x)],
-  [/^PROGRAM · (.+) (\d) DANA$/, (m, a, d) => 'PROGRAM · ' + (trW(a.charAt(0) + a.slice(1).toLowerCase()) || a).toUpperCase() + ' ' + d + ' DAYS'],
-  [/^(\d+)\. (.+?)( · \d+\. .+)*$/, (m) => m.split(' · ').map(x => x.replace(/^(\d+)\. (.+)$/, (q, n, p) => n + '. ' + trW(p))).join(' · ')],
-  [/^(\d+(?:,\d+)?) % oporavljen$/, '$1% recovered'], [/^(\d+)% oporavljen$/, '$1% recovered'],
-  [/^Procijenjeni max (.+)\. S (.+) otprilike (.+) ponavljanja\.$/, 'Estimated max $1. With $2 roughly $3 reps.'],
-  [/^Tjedni cilj (\d+) od (\d+)(.*)$/, (m, a, b, r) => 'Weekly goal ' + a + ' of ' + b + r.replace(/Mjesečni cilj/g, 'Monthly goal').replace(/Dignuto ovaj tjedan/g, 'Lifted this week').replace(/Radne serije/g, 'Working sets').replace(/ od /g, ' of ')],
-  [/^Avatar: (\S+), razina (\d+)$/, (m, a, n) => 'Avatar: ' + ({odmoran: 'rested', umoran: 'tired', pospan: 'sleepy', slavi: 'celebrating'}[a] || a) + ', level ' + n],
-  [/^\+(\d+(?:,\d+)?) (.*)iznad cilja$/, '+$1 $2above goal']
-);
-/* engleski rječnik, dio 2: profil, postavke, značke, obavijesti, avatar, pomoć (23. 12.) */
-Object.assign(EN_D, {
-  'BETA': 'BETA', 'kg': 'kg', 'lb': 'lb', 'Od': 'From', 'Do': 'To', 'Datum': 'Date', 'Početak': 'Start time', 'Trajanje (min)': 'Duration (min)', 'Moje': 'Mine', 'Sve': 'All', 'Ostalo': 'Other', 'Pošalji': 'Send', 'Automatski': 'Automatic', 'Ručno': 'Manual', 'Bez': 'None', 'Blago': 'Mild', 'Jače': 'Harder', 'odabran': 'selected', 'uključen': 'on', 'uključena': 'on', 'isključene': 'off', 'isključen': 'off', 'nije upisan': 'not set', 'radne': 'working', 'Pon.': 'Reps', 'Po strani': 'Per side',
-  // naknadni upis i treninzi iz kataloga
-  'Za trening koji si odradio bez aplikacije. Odaberi trening, datum i vrijeme, pa upiši težine i ponavljanja.': 'For a workout you did without the app. Pick the workout, date and time, then enter the weights and reps.', 'Bez spremljenog treninga (dodajem vježbe sam)': 'No saved workout (I will add exercises myself)',
-  'Full body': 'Full body', 'Cijelo tijelo A': 'Full body A', 'Cijelo tijelo B': 'Full body B', 'Cijelo tijelo C': 'Full body C', 'Gornji A': 'Upper A', 'Donji A': 'Lower A', 'Gornji B': 'Upper B', 'Donji B': 'Lower B', 'Push': 'Push', 'Pull': 'Pull',
-  'Čučanj + potisak': 'Squat + press', 'Mrtvo + iznad glave': 'Deadlift + overhead', 'Čučanj + kosa klupa': 'Squat + incline', 'Snaga + zona 2': 'Strength + zone 2', 'Snaga + intervali': 'Strength + intervals', 'Snaga + duži kardio': 'Strength + longer cardio',
-  'Lagani kardio · 35 min': 'Easy cardio · 35 min', 'Kardio · 20 min': 'Cardio · 20 min', 'Umjereno · 45 min': 'Moderate · 45 min', 'Cross': 'Cross', 'Cross · Zamah · Burpee · Skok na kutiju': 'Cross · Swing · Burpee · Box jump', 'Cross · neparne min medicinka, parne zgibovi': 'Cross · odd minutes medicine ball, even minutes pull-ups', 'Cross · na vrijeme': 'Cross · for time', 'Kod kuće bez opreme': 'At home, no equipment',
-  // izbornik profila
-  'Moj profil': 'My profile', 'avatar, značke, razina': 'avatar, badges, level', 'Društvo': 'Friends', 'Postavke': 'Settings', 'Pomoć i vodič': 'Help and guide', 'sprave, savjeti': 'machines, tips', 'Pošalji dojam ili grešku': 'Send feedback or a bug', 'aplikacija je u razvoju': 'the app is in development', 'Korisnici': 'Users', 'Prijave korisnika': 'User reports', 'Pravila privatnosti': 'Privacy policy',
-  'Dodaj sliku': 'Add photo', 'Bez slike krug je u tvojoj boji s inicijalom. Sliku vidi i partner.': 'Without a photo, the circle shows your colour and initial. Your partner can see the photo too.', 'Nadimak': 'Nickname', 'početnik': 'beginner',
-  // značke
-  'Značke': 'Badges', 'Prvi korak': 'First step', 'Osvojena': 'Earned', 'Pun tjedan': 'Full week', 'Tone': 'Tonnes', 'Svestrani': 'All-rounder', 'Regruter': 'Recruiter', 'Sat i sekunda': 'Clockwork', 'Dodirni značku za detalje. Do 3 značke možeš istaknuti: vidi ih tvoj tim.': 'Tap a badge for details. You can feature up to 3 badges: your team sees them.', 'Sve značke': 'All badges',
-  'Redovitost': 'Consistency', 'Niz': 'Streak', 'Vikend ratnik': 'Weekend warrior', 'Lovac na rekorde': 'Record hunter', 'Svoja težina na benchu': 'Body weight on the bench', 'Radna serija na benchu s tvojom tjelesnom težinom (žene 60 %)': 'A working set on the bench press with your body weight (women 60 %)',
-  'Čučanj 1,5×': 'Squat 1.5×', 'Radna serija čučnja s 1,5× tvoje težine (žene 1×)': 'A working squat set with 1.5× your body weight (women 1×)', 'Mrtvo dizanje 2×': 'Deadlift 2×', 'Radna serija mrtvog dizanja s 2× tvoje težine (žene 1,25×)': 'A working deadlift set with 2× your body weight (women 1.25×)', 'Klub 100': '100 Club', '100 kg na benchu. Čisto za hvalisanje.': '100 kg on the bench. Purely for bragging rights.',
-  'Navike': 'Habits', 'Ranoranilac': 'Early bird', 'Noćna ptica': 'Night owl', 'Kratko i jako': 'Short and hard', 'Izmjeren': 'Measured', 'Odrađen test dan': 'Completed a test day', 'Pametan odmor': 'Smart rest', 'Odrađen lakši tjedan': 'Completed a deload week', 'Na vagi': 'On the scale', 'Raznolikost': 'Variety', 'Ne preskačem noge': 'I never skip legs', 'Izazovi': 'Challenges', 'Društveno': 'Social', 'Dvojac': 'Duo', 'Pobjednik tjedna': 'Winner of the week', 'Razina': 'Level', 'Povratnik': 'Comeback',
-  'Vratio se nakon 10+ dana pauze i odradio pun tjedan (3 treninga)': 'Came back after a 10+ day break and completed a full week (3 workouts)', 'Sramotne': 'Shameful', 'Kauč-krumpir': 'Couch potato', '10 dana zaredom bez treninga (godišnji odmor se ne računa)': '10 days in a row without training (holidays do not count)', 'Preskočio noge': 'Skipped legs', '4 tjedna zaredom trening bez ijedne vježbe za noge': '4 weeks in a row without a single leg exercise', 'Duh': 'Ghost', '3 puta započet pa odbačen trening': 'Started and then discarded a workout 3 times', 'Zaboravko': 'Forgetful', '3 puta zaboravio završiti trening': 'Forgot to finish a workout 3 times',
-  'Skrivene': 'Hidden', 'Kad sat otkuca…': 'When the clock strikes…', 'Jedan dan u godini kad su svi za stolom.': 'One day of the year when everyone is at the table.', 'Dok drugi spavaju nakon slavlja…': 'While others sleep after the party…', 'Praznovjerni ne bi došli.': 'The superstitious would stay home.', 'Deset puta deset.': 'Ten times ten.',
-  'Postavke avatara': 'Avatar settings', 'Avatar: dodirni': 'Avatar: tap', 'Niz: tjedni zaredom u kojima si ispunio tjedni cilj treninga. Jedan propušteni trening mjesečno pokriva džoker.': 'Streak: weeks in a row in which you hit your weekly training goal. One missed workout a month is covered by a joker.',
-  // društvo
-  'Ljudi s kojima treniraš i natječeš se.': 'People you train and compete with.', 'Partner': 'Partner', 'Tim': 'Team', 'natjecanje u bodovima, do 10 ljudi': 'a points competition, up to 10 people', 'Pozovi prijatelja': 'Invite a friend', 'poveznica na Spotter, ulazi bez čekanja': 'a link to Spotter, they get in without waiting',
-  // postavke
-  'Osnovni podaci': 'Basic info', 'cilj, iskustvo, dani, visina': 'goal, experience, days, height', 'Moj tjedni plan': 'My weekly plan', 'Moj gym i oprema': 'My gym and equipment', 'Jedinice i povećanje težine': 'Units and weight increments', 'Pločice i zagrijavanje': 'Plates and warm-up', 'Automatski odmor': 'Automatic rest', 'Nakon serije se sam pokrene odmor': 'Rest starts automatically after a set', 'Motivacija': 'Motivation', 'Obavijesti': 'Notifications', 'Avatar': 'Avatar', 'na početnoj i profilu': 'on the home screen and profile',
-  'Godišnji odmor': 'Holiday', 'čuva niz dok si na odmoru': 'keeps your streak while you are away', 'Kardio, kalorije i prehrana': 'Cardio, calories and nutrition', 'Tjedni cilj kardija i kalorije': 'Weekly cardio goal and calories', 'uključena · upis hrane i barkod': 'on · food logging and barcode', 'Izgled i jezik': 'Appearance and language', 'Izgled: tema, boja, veličina teksta': 'Appearance: theme, colour, text size',
-  'Privatnost i podaci': 'Privacy and data', 'Partner vidi moje osnovne podatke': 'My partner can see my basic info', 'Spol, dob i visina': 'Sex, age and height', 'Preuzmi sigurnosnu kopiju': 'Download a backup', 'JSON': 'JSON', 'Obriši račun': 'Delete account', 'Traži postavku, npr. odmor, kg, obavijesti': 'Search settings, e.g. rest, kg, notifications', 'Natrag na postavke': 'Back to settings',
-  'Spol': 'Sex', 'Muško': 'Male', 'Žensko': 'Female', 'Datum rođenja': 'Date of birth', 'Visina (cm)': 'Height (cm)', 'Tjelesnu težinu upisuješ u kartici Tijelo kao mjerenje.': 'Log your body weight as a measurement in the Body tab.', 'Ciljevi': 'Goals', 'Odaberi jedan ili više. Prvi odabrani je glavni i prema njemu se slaže plan.': 'Choose one or more. The first one is the main goal and the plan is built around it.', 'Dana treninga tjedno': 'Training days per week', 'Iskustvo': 'Experience', 'Srednje': 'Intermediate', 'Napredno': 'Advanced', 'Početno': 'Beginner',
-  'partnerov plan · 1 treninga': 'partner\u2019s plan · 1 workout', 'Bez plana': 'No plan', 'ne predlaži ništa': 'do not suggest anything', 'Automatski preuzmi partnerove planove za praznike i posebne tjedne (npr. Božićni tjedan)': 'Automatically take over your partner\u2019s plans for holidays and special weeks (e.g. Christmas week)',
-  '+ Dodaj gym': '+ Add gym', 'Težine upisujem u': 'I enter weights in', 'Bučice': 'Dumbbells', 'kao ostalo (kg)': 'same as the rest (kg)', 'uvijek u lb': 'always in lb', 'Statistiku prikazuj u': 'Show statistics in', 'Za koliko se povećava težina': 'Weight increment', '2,5 kg (bučice 2)': '2.5 kg (dumbbells 2)', '1,25 kg (bučice 1)': '1.25 kg (dumbbells 1)',
-  'Pojedinu vježbu možeš prebaciti u drugu jedinicu kad dodirneš njenu sliku (Jedinica za ovu vježbu).': 'You can switch a single exercise to another unit by tapping its image (Unit for this exercise).', 'Radna težina (kg)': 'Working weight (kg)', 'Šipka (kg)': 'Bar (kg)', 'Na svaku stranu šipke:': 'On each side of the bar:', 'Pločice': 'Plates',
-  'Dvije serije su dovoljne. Ako je radna težina velika, dodaj još jednu oko 85 % s 1–2 ponavljanja.': 'Two sets are enough. If the working weight is heavy, add one more at about 85 % for 1\u20132 reps.', 'Automatski odmor isključen': 'Automatic rest is off',
-  // obavijesti
-  'Što želiš primati': 'What you want to receive', 'Prvi i drugi trening': 'First and second workout', 'Dok još nemaš nijedan trening: najviše 3 puta u prvih 10 dana. Nakon prvog treninga jednom podsjetnik za drugi, 2–10 dana poslije. U 18:00.': 'While you have no workouts yet: at most 3 times in the first 10 days. After your first workout, one reminder for the second, 2\u201310 days later. At 18:00.',
-  'Podsjetnik na trening': 'Workout reminder', 'Na dane iz tvog plana, sat prije nego obično kreneš. Ne dolazi ako si taj dan već trenirao.': 'On your plan days, an hour before you usually start. Not sent if you have already trained that day.', 'U 20:30, ako danas još ništa nisi upisao (najviše 3 puta tjedno, samo ako koristiš Prehranu).': 'At 20:30 if you have not logged anything today (at most 3 times a week, only if you use Nutrition).',
-  'Povratak nakon pauze': 'Back after a break', 'Jednom, kad prođe 7 dana bez treninga.': 'Once, after 7 days without training.', 'Niz u opasnosti': 'Streak at risk', 'Nedjelja u 18:00, ako ti za tjedni cilj fali jedan trening.': 'Sunday at 18:00, if you are one workout short of your weekly goal.', 'U podne na dane izazova, ako ga imaš uključenog.': 'At noon on challenge days, if you have it turned on.',
-  'Partner i tim': 'Partner and team', 'Kad kum ili netko iz tima završi trening (najviše 2 dnevno).': 'When your partner or someone on your team finishes a workout (at most 2 a day).', 'Nedjelja u 20:00: treninzi, rekordi i vrijeme u tjednu.': 'Sunday at 20:00: workouts, records and time for the week.', 'Vrijeme podsjetnika': 'Reminder time', 'Najviše jedna obavijest dnevno (osim partnera i tima) i ništa između 22:00 i 8:00.': 'At most one notification a day (except partner and team) and nothing between 22:00 and 8:00.', 'Pošalji probnu obavijest': 'Send a test notification',
-  // avatar
-  'Muški': 'Male', 'Ženski': 'Female', 'Boja kože': 'Skin tone', 'svijetla': 'light', 'srednja': 'medium', 'tamnija': 'darker', 'tamna': 'dark', 'Frizura': 'Hairstyle', 'Šiljasta': 'Spiky', 'Kratka': 'Short', 'Duga': 'Long', 'Rep': 'Ponytail', 'Boja kose': 'Hair colour', 'crna': 'black', 'smeđa': 'brown', 'plava': 'blonde', 'crvena': 'red', 'tirkizna': 'teal',
-  'Zezancija kad ne treniraš': 'Teasing when you skip training', 'Blagdanski izgled': 'Holiday look', 'Kapa, šal, snijeg i zimske animacije od 1. 12. do 6. 1.': 'Hat, scarf, snow and winter animations from 1 Dec to 6 Jan.', 'Savjeti o aplikaciji': 'App tips', '„Jesi li znao…” za funkcije koje još nisi probao': '\u201cDid you know…\u201d for features you have not tried yet', 'Prikaži na početnoj': 'Show on the home screen', 'Inače je avatar samo na tvom profilu': 'Otherwise the avatar is only on your profile', 'Veliki avatar': 'Large avatar', 'Inače je na početnoj manji, u jednom redu s porukom': 'Otherwise it is smaller on the home screen, in one row with the message',
-  // dnevni izazov i odmor
-  'Kratki trening doma bez opreme. Vježbe se biraju prema oporavku: preskaču se umorni mišići i oni koje sutra treniraš u teretani.': 'A short home workout without equipment. Exercises are picked by recovery: tired muscles and the ones you train at the gym tomorrow are skipped.', 'Kada': 'When', 'Dane bez teretane': 'Days without the gym', 'Biram dane sam': 'I choose the days', 'Dani izazova:': 'Challenge days:', 'Što želim': 'What I want', 'Mješovito': 'Mixed', 'Core i mobilnost': 'Core and mobility', 'Gornji dio': 'Upper body',
-  'Mješovito: izmjenjuju se noge, core i mobilnost te gornji dio.': 'Mixed: legs, core and mobility, and upper body take turns.', '5 min': '5 min', '10 min': '10 min', '15 min': '15 min', 'Mjesto: doma, bez opreme. Izazovi s bučicama i gumama dolaze s novim vježbama.': 'Place: at home, no equipment. Challenges with dumbbells and bands are coming with new exercises.',
-  'Upiši kad si na odmoru. Tjedni u kojima si na odmoru barem 3 dana ne prekidaju niz, a ni dnevni izazov se tih dana ne računa.': 'Enter when you are on holiday. Weeks with at least 3 holiday days do not break your streak, and the daily challenge does not count on those days.', 'Dodaj odmor': 'Add holiday',
-  // pomoć
-  'Sprave i vježbe': 'Machines and exercises', 'kako se namješta, mišići, česte greške': 'setup, muscles, common mistakes', 'Rječnik pojmova': 'Glossary', 'serija, drop set, RPE, deload, AMRAP…': 'set, drop set, RPE, deload, AMRAP…', 'Što je novo': 'What\u2019s new', 'zadnje promjene u aplikaciji': 'latest changes in the app', 'Prođi vodič ponovno': 'Take the tour again', '5 koraka kroz aplikaciju': '5 steps through the app', 'Savjeti za prvi put': 'First-time tips', 'kratki vodič kad prvi put otvoriš trening, prehranu, WOD…': 'a short guide the first time you open a workout, nutrition, WOD…', 'Savjeti': 'Tips', 'kratki popis korisnih funkcija': 'a short list of useful features',
-  'Prijedlozi i prijave grešaka': 'Suggestions and bug reports', 'Dodaj na početni zaslon': 'Add to home screen', 'Spotter kao aplikacija na mobitelu': 'Spotter as an app on your phone', 'Prijedlozi i greške': 'Suggestions and bugs', 'Nova prijava': 'New report', 'Spotter je u razvoju': 'Spotter is in development', 'i tvoj dojam ga oblikuje. Piši kratko i slobodno: greška, ideja, što ti smeta ili što ti se sviđa.': 'and your feedback shapes it. Write freely and briefly: a bug, an idea, what bothers you or what you like.',
-  'Kod greške pomaže: što si radio i što se dogodilo.': 'For a bug it helps to say what you did and what happened.', 'Greška': 'Bug', 'Prijedlog': 'Suggestion', 'Uz prijavu se šalju tvoj nadimak, e-mail, verzija aplikacije i vrsta uređaja, da te možemo kontaktirati i lakše pronaći grešku.': 'Your nickname, email, app version and device type are sent with the report so we can contact you and find the bug more easily.',
-  'Statistika korištenja (30 dana)': 'Usage statistics (30 days)', 'Greške u aplikaciji': 'App errors', 'Nitko ne čeka odobrenje.': 'Nobody is waiting for approval.', 'Odobren': 'Approved', 'zadnji put u aplikaciji:': 'last in the app:', 'nema podatka': 'no data', 'Još nema prijava.': 'No reports yet.', 'Odjaviti se?': 'Sign out?', 'Podaci ostaju spremljeni na tvom računu.': 'Your data stays saved in your account.',
-  'Iz označenog plana kartica na početnoj predlaže trening na redu. Ako trening u nazivu ima dan (npr. „Ponedjeljak” ili „(pon)”), prijedlog prati dane u tjednu.': 'The home card suggests the next workout from the selected plan. If a workout has a day in its name (e.g. \u201cMonday\u201d or \u201c(mon)\u201d), the suggestion follows the days of the week.',
-  'Svaka radna serija daje 10 bodova glavnim i 5 bodova pomoćnim mišićima. Novi rekord donosi +25 bodova (jednom po vježbi u treningu). Po treningu se za svaki mišić broji najviše 20 serija, a bodovi se zbrajaju u razinu.': 'Each working set gives 10 points to the main muscles and 5 to the secondary ones. A new record adds +25 points (once per exercise in a workout). Per workout, at most 20 sets count for each muscle, and the points add up to your level.'
-});
-EN_P.push(
-  [/^Razina (\d+) · (\S+) · niz (\d+) (tjedana|tjedan|tjedna)$/, (m, a, r, n) => 'Level ' + a + ' · ' + trW(r) + ' · ' + n + '-week streak'],
-  [/^Razina (\d+) od 100 · (\S+)\. (.+)$/, (m, a, r) => 'Level ' + a + ' of 100 · ' + trW(r) + '. It grows with points from working sets. Muscle levels are in Body › Levels.'],
-  [/^Razina (\d+) · (\S+)\. Mišići i odjeća rastu s treninzima, a raspoloženje prati oporavak\.$/, (m, a, r) => 'Level ' + a + ' · ' + trW(r) + '. Muscles and outfit grow with your workouts, and the mood follows your recovery.'],
-  [/^Spotter skor · (.+)$/, (m, a) => 'Spotter score · ' + trW(a)],
-  [/^Tajna · (\S+) (\d{4})$/, (m, mo, y) => 'Secret · ' + (EN_MON[mo.charAt(0).toUpperCase() + mo.slice(1)] || mo) + ' ' + y],
-  [/^(Bronca|Srebro|Zlato|Dijamant): (.+)$/, (m, t, x) => trW(t) + ': ' + x
-    .replace(/^(\d+) (treninga|trening)$/, (q, n) => n + ' ' + pl(n, 'workout', 'workouts'))
-    .replace(/^(\d+) tjedana zaredom ispunjen tjedni cilj$/, '$1 weeks in a row hitting the weekly goal')
-    .replace(/^(\d+) treninga u istom tjednu$/, '$1 workouts in the same week')
-    .replace(/^(\d+) treninga vikendom$/, '$1 weekend workouts')
-    .replace(/^Prvi osobni rekord$/, 'First personal record')
-    .replace(/^(\d+) tona ukupno dignuto$/, '$1 tonnes lifted in total')
-    .replace(/^(\d+) trening započet prije (\d+) h$/, '$1 workout started before $2:00')
-    .replace(/^(\d+) trening započet od (\d+) h$/, '$1 workout started from $2:00')
-    .replace(/^(\d+) treninga do (\d+) min s barem (\d+) radnih serija$/, '$1 workouts under $2 min with at least $3 working sets')
-    .replace(/^(\d+) mjerenja tijela$/, '$1 body measurements')
-    .replace(/^(\d+) treninga s nogama$/, '$1 workouts with legs')
-    .replace(/^(\d+) različitih vježbi$/, '$1 different exercises')
-    .replace(/^(\d+) minuta kardija$/, '$1 minutes of cardio')
-    .replace(/^Prvi WOD$/, 'First WOD')
-    .replace(/^(\d+) dana dnevnog izazova$/, '$1 daily challenge days')
-    .replace(/^(\d+) zajedničkih treninga$/, '$1 workouts together')
-    .replace(/^(\d+) pobjeda u tjednom poretku tima$/, '$1 win in the weekly team ranking')
-    .replace(/^Doveo (\d+) prijatelja u Spotter ili tim$/, 'Brought $1 friends to Spotter or a team')
-    .replace(/^Razina (\d+)$/, 'Level $1')],
-  [/^povezan: (.+) · zajednički treninzi i upis za oboje$/, 'linked: $1 · shared workouts and logging for both'],
-  [/^partner (.+) · tim · pozovi$/, 'partner $1 · team · invite'],
-  [/^(\d+) čeka$/, '$1 waiting'],
-  [/^verzija (.+)$/, 'version $1'],
-  [/^(\d+) min tjedno · kalorije (isključene|uključene)$/, (m, n, s) => n + ' min a week · calories ' + (s === 'isključene' ? 'off' : 'on')],
-  [/^(Svijetla|Tamna|Automatski) · (\S+) · Hrvatski$/, (m, t, c) => ({Svijetla: 'Light', Tamna: 'Dark', Automatski: 'Automatic'})[t] + ' · ' + trW(c.toLowerCase()).replace(/^./, x => x.toUpperCase()) + ' · English'],
-  [/^(\d+) (treninga|trening)$/, (m, n) => n + ' ' + pl(n, 'workout', 'workouts')],
-  [/^(.+) · (.+) · tjedni plan$/, '$1 · $2 · weekly plan'], [/^(.+) · tjedni plan$/, '$1 · weekly plan'],
-  [/^([A-ZČĆŽŠĐ][^·]+)( · [A-ZČĆŽŠĐ][^·]+)+$/, m => m.split(' · ').map(x => EN_D[x] || x).join(' · ')],
-  [/^· obično kreneš oko (\S+), pa javimo sat ranije$/, '· you usually start around $1, so we remind you an hour earlier'],
-  [/^Svi korisnici \((\d+)\)$/, 'All users ($1)'],
-  [/^(.+) · prijava (.+)$/, '$1 · signed up $2'],
-  [/^Uto, Čet, Sub$/, 'Tue, Thu, Sat'],
-  [/^((?:Pon|Uto|Sri|Čet|Pet|Sub|Ned)(?:, )?)+$/, m => m.split(', ').map(x => EN_D[x] || x).join(', ')],
-  [/^\((\d+)\)\. Dodaj čučanj ili nožni potisak u jedan trening tjedno\.$/, '($1). Add squats or leg press to one workout a week.'],
-  [/^(\d+(?:,\d+)?) (serija|serije) ovaj tjedan, (\d+(?:,\d+)?) još u planu · cilj (\d+)\+(.*)$/, (m, a, s, b, c, r) => a + ' sets this week, ' + b + ' more planned · goal ' + c + '+' + r.replace(' · radi se prekosutra, zato lakše', ' · trained the day after tomorrow, so lighter')]
-);
-Object.assign(EN_D, {
-  'Tjedni plan je grupa treninga, npr. „Deload” ili „Ljeto”. Upiši naziv i označi treninge koje želiš premjestiti u njega. Trening kasnije možeš premjestiti i u uređivanju treninga (polje Plan).': 'A weekly plan is a group of workouts, e.g. \u201cDeload\u201d or \u201cSummer\u201d. Enter a name and tick the workouts you want to move into it. You can also move a workout later when editing it (Plan field).',
-  'Kako su složeni gotovi planovi Planovi prate znanstvene smjernice, a ne nečije osobno mišljenje: • rast mišića: 10–20 serija tjedno po mišiću (meta-analiza Schoenfeld i sur., 2017), svaki mišić barem 2× tjedno (Schoenfeld i sur., 2016) • snaga: teže serije 3–6 ponavljanja i duži odmori (ACSM, 2009) • održavanje: dovoljna je otprilike trećina volumena (Bickel i sur., 2011) • kondicija i zdravlje: 150–300 min kardija i snaga 2× tjedno (WHO, 2020) Važno: plan je polazna točka, a ne čarobna formula. Prilagodi ga svom tijelu, iskustvu i eventualnim ozljedama. Za rezultate su jednako važni prehrana (dovoljno proteina), san i redovitost, a napredak se vidi kroz mjesece. Ako imaš zdravstvenih tegoba, prvo se posavjetuj s liječnikom.': 'How the ready-made plans are built The plans follow scientific guidelines, not anyone\u2019s personal opinion: \u2022 muscle growth: 10\u201320 sets per muscle per week (meta-analysis by Schoenfeld et al., 2017), each muscle at least 2× a week (Schoenfeld et al., 2016) \u2022 strength: heavier sets of 3\u20136 reps and longer rests (ACSM, 2009) \u2022 maintenance: about a third of the volume is enough (Bickel et al., 2011) \u2022 fitness and health: 150\u2013300 min of cardio and strength training 2× a week (WHO, 2020) Important: a plan is a starting point, not a magic formula. Adapt it to your body, experience and any injuries. Nutrition (enough protein), sleep and consistency matter just as much for results, and progress shows over months. If you have health problems, talk to a doctor first.',
-  'Sutra ti je': 'Tomorrow you have', ', pa izbjegavam mišiće koje on gađa. Biram mišiće koji su odmorni i ovaj tjedan imaju najmanje serija, računajući i treninge koji te još čekaju.': ', so I avoid the muscles it targets. I pick muscles that are rested and have the fewest sets this week, counting the workouts still ahead of you.',
-  'znači pravi maksimum (samo s čuvarom). Sigurnija opcija je težina s kojom možeš 3–8 ponavljanja do otkaza: iz toga se procijeni maksimum. Za biceps i triceps radi samo test ponavljanja (8–12 do otkaza), ne pravi maksimum.': 'means a true max (only with a spotter). A safer option is a weight you can do for 3\u20138 reps to failure: the max is estimated from that. For biceps and triceps only do a rep test (8\u201312 to failure), not a true max.',
-  'Iz označenog plana kartica na početnoj predlaže trening na redu. Ako trening u nazivu ima dan (npr. „Ponedjeljak” ili „(pon)”), prijedlog prati dane; inače predlaže onaj koji najdulje nisi radio.': 'The home card suggests the next workout from the selected plan. If a workout has a day in its name (e.g. \u201cMonday\u201d or \u201c(mon)\u201d), the suggestion follows the days; otherwise it suggests the one you have not done for the longest.',
-  'Upiši koje bučice, pločice i sprave tvoja teretana ima. Prijedlozi težine tada idu samo na težine koje stvarno postoje, a zamjene i „Samo moj gym” na sprave koje imaš.': 'Enter which dumbbells, plates and machines your gym has. Weight suggestions then only use weights that actually exist, and swaps and \u201cOnly my gym\u201d only use machines you have.',
-  'Sretan Božić!': 'Merry Christmas!', 'Tjedni izvještaj': 'Weekly report', '3 day split': '3 day split'
-});
+/* rječnik je u zasebnom en.js (učita se samo za engleski); dok se ne učita, ekran je skriven najviše 1,5 s */
+if (LANG.cur() === 'en') {
+  document.documentElement.classList.add('i18n-wait');
+  Promise.resolve().then(() => {
+  const go = () => { document.documentElement.classList.remove('i18n-wait'); if (document.body) LangObs.start(); else document.addEventListener('DOMContentLoaded', () => LangObs.start()); };
+  window.__SPOTTER_EN = {EN_D, EN_P, EN_V, EN_H, LANG, trStr};
+  const sc = document.createElement('script'); sc.src = 'en.js'; sc.onload = go; sc.onerror = go; document.head.appendChild(sc);
+  });
+  setTimeout(() => document.documentElement.classList.remove('i18n-wait'), 1500);
+}
 /* ---------- rendering: shell ---------- */
 /* ---------- anonimna statistika korištenja (#26): samo naziv funkcije i broj, bez korisnika ---------- */
 /* bilježenje grešaka: anonimno (poruka, mjesto u kodu, verzija, ekran, preglednik), najviše 8 po otvaranju */
