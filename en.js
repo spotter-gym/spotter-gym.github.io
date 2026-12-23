@@ -3124,4 +3124,22 @@ Object.assign(EN_H, {
  'Ako mobitel pita, dopusti instaliranje iz ovog izvora (Chrome) pa dodirni <b>Instaliraj</b>.': 'If your phone asks, allow installing from this source (Chrome), then tap <b>Install</b>.',
  'Otvori Spotter i prijavi se istim računom. Svi treninzi su na računu, ništa se ne gubi.': 'Open Spotter and sign in with the same account. All your workouts are on your account, nothing is lost.'
 });
+Object.assign(EN_D, {
+ 'Povezivanja': 'Connections', 'Apple Zdravlje': 'Apple Health', 'uključeno · treninzi i vaga': 'on · workouts and weight', 'zapiši treninge i vagu u zdravlje na mobitelu': 'save workouts and weight to your phone\'s health app',
+ 'uključeno na ovom mobitelu': 'on for this phone', 'Dozvole': 'Permissions', 'Upis treninga': 'Write workouts', 'Upis vage': 'Write weight', 'Čitanje vage iz drugih aplikacija': 'Read weight from other apps',
+ 'Upis okvirnih kalorija treninga': 'Write estimated workout calories', 'Upis okvirnih kalorija treninga (kalorije su isključene u Postavkama)': 'Write estimated workout calories (calories are off in Settings)',
+ 'Health Connect treba ažurirati.': 'Health Connect needs an update.', 'Na ovom mobitelu nema aplikacije Health Connect.': "This phone doesn't have the Health Connect app.",
+ 'Na Androidu 14 i novijem Health Connect je već ugrađen u postavke mobitela.': 'On Android 14 and newer, Health Connect is built into the phone settings.',
+ 'Ažuriraj Health Connect': 'Update Health Connect', 'Preuzmi Health Connect': 'Get Health Connect'
+});
+EN_P.push(
+ [/^Poveži s (.+)$/, (m, x) => 'Connect to ' + trStr(x)], [/^Otvori (.+) \(dozvole\)$/, (m, x) => 'Open ' + trStr(x) + ' (permissions)'],
+ [/^(.+) povezan$/, (m, x) => trStr(x) + ' connected'], [/^(.+) isključen$/, (m, x) => trStr(x) + ' turned off'],
+ [/^Spotter nema dozvolu\. Možeš je dati u (.+)\.$/, (m, x) => "Spotter doesn't have permission. You can grant it in " + trStr(x) + '.'],
+ [/^Novo mjerenje vage iz (.+)$/, (m, x) => 'New weight entry from ' + trStr(x)], [/^Nova mjerenja vage iz (.+): (\d+)$/, (m, x, n) => 'New weight entries from ' + trStr(x) + ': ' + n],
+ [/^Zadnje usklađivanje: (.+)$/, (m, x) => 'Last sync: ' + trStr(x)],
+ [/^(Health Connect treba ažurirati\.|Na ovom mobitelu nema aplikacije Health Connect\.) Preuzmi je besplatno iz Google Playa, pa se vrati i ponovno uključi povezivanje\.$/, (m, a) => trStr(a) + ' Get it for free from Google Play, then come back and turn the connection on again.'],
+ [/^Završeni treninzi i vaga iz Spottera upisuju se u (.+), pa ih vide i druge aplikacije i sat\. Mjerenja vage iz drugih aplikacija \(npr\. pametne vage\) dolaze u Spotterovu vagu\.$/, (m, x) => 'Finished workouts and weight from Spotter are written to ' + trStr(x) + ', so other apps and your watch can see them. Weight entries from other apps (e.g. a smart scale) come into Spotter\'s weight log.'],
+ [/^Spotter iz (.+) čita samo mjerenja vage\. Ništa iz .+ ne šalje se nikome drugome; uvezena mjerenja vage spremaju se na tvoj račun kao i ostala mjerenja\.$/, (m, x) => 'Spotter only reads weight entries from ' + trStr(x) + '. Nothing from ' + trStr(x) + ' is sent to anyone else; imported weight entries are saved to your account like your other entries.']
+);
 }
