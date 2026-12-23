@@ -24,7 +24,7 @@ r.onsuccess=function(){var g;try{g=r.result.transaction('f').objectStore('f').ge
 var U={};['app.js','en.js','cloud.js','data.js','plans.js'].forEach(function(n){if(B[n])U[n]=URL.createObjectURL(new Blob([B[n]],{type:'text/javascript'}));});
 window.__otaU=U;window.__ota_en_js=U['en.js'];window.__OTA=v;window.__booted=0;window.__OTA_WAIT=0;
 var h=B['index.html'].replace('<head>','<head><script>window.SPOTTER_NATIVE=1;document.documentElement.classList.add("native");<\/script><style>html.native #agg{display:none!important}</style>');
-var w=function(){document.open();document.write(h);document.close();setTimeout(function(){if(L.getItem('tl_ota_ok')!==v){L.setItem('tl_ota_bad',v);location.reload();}},15000);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',w);else w();};};})();</script>
+var w=function(){document.open();document.write(h);document.close();setTimeout(function(){if(L.getItem('tl_ota_ok')!==v){L.setItem('tl_ota_bad',v);location.reload();}},40000);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',w);else w();};};})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +71,7 @@ button{cursor:pointer}
 .pmg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pmtag{font-style:normal;font-size:11px;font-weight:900;color:#5b3fd6;background:color-mix(in srgb,#7c5cff 16%,var(--card));padding:2px 8px;border-radius:999px;margin-right:4px}.wrep .wrg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}.wrep .wrg div{background:var(--card2);border-radius:14px;padding:8px}.wrep .wrg b{display:block;font-size:18px}.wrep .wrg span{font-size:11px;font-weight:800;color:var(--mut)}.wrep .x{border:0;background:var(--card2);width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--mut)}
 .scc .scn{font-size:52px;font-weight:900;line-height:1;letter-spacing:-1px}.scc .scn span{font-size:18px;color:var(--mut);margin-left:4px}
 .ios-app .betab{display:none!important}
+.chq{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:50%;border:0;margin-left:6px;vertical-align:middle;background:color-mix(in srgb,currentColor 15%,transparent);color:inherit;font:900 13px/1 Nunito,system-ui,sans-serif;cursor:pointer}
 html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html.native input,html.native textarea,html.native select,html.native [contenteditable]{-webkit-user-select:text;user-select:text}
 </style>
 </head>
