@@ -143,6 +143,21 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window.__swWaiting) { if (window.__spotterSave) window.__spotterSave(); window.__swWaiting.postMessage('skip'); } }); };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w); }); });
+    /* zaštita od zaglavljene stare kopije: version.json uvijek s mreže; ako je objavljena novija verzija, odmah je preuzmi
+       i primijeni čim je sigurno (nije trening u tijeku ni upis), bez obzira koliko je aplikacija otvorena */
+    const verChk = () => { if (!navigator.onLine) return;
+      fetch('version.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+        const cur = window.SPOTTER_VER; if (!j || !j.v || !cur || j.v <= cur) return;
+        window.__stale = j.v; reg.update().catch(() => {});
+        const go = () => { const safe = !(window.__spotterBusy && window.__spotterBusy(true)); if (!safe) return false;
+          if (window.__swWaiting || reg.waiting) { if (window.__spotterSave) window.__spotterSave(); (window.__swWaiting || reg.waiting).postMessage('skip'); return true; }
+          return false; };
+        let n = 0; const t = setInterval(() => { if (go() || ++n > 40) clearInterval(t);
+          /* ako se nova ne pojavi ni nakon 20 s, očisti spremljene datoteke i učitaj iznova (jednom po verziji) */
+          if (n === 40 && !(window.__spotterBusy && window.__spotterBusy(true)) && sessionStorage.getItem('spotter_purge') !== j.v) { sessionStorage.setItem('spotter_purge', j.v); if (window.__spotterSave) window.__spotterSave();
+            caches.keys().then(ks => Promise.all(ks.filter(k => k !== 'spotter-img').map(k => caches.delete(k)))).then(() => reg.unregister()).then(() => location.reload()); } }, 500);
+      }).catch(() => {}); };
+    setTimeout(verChk, 1500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verChk(); });
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
