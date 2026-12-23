@@ -3079,4 +3079,49 @@ EN_P.push([/^([\d.,]+) : ([\d.,]+) serija\. Dodaj potisak za prsa\.$/, (m, a, b)
   [/^Do razine (\S+) fali ([\d.,]+) kg procijenjenog maksimuma \(([\d.,]+) kg\)\. Prema standardima StrengthLevel za muškarce tvoje težine\.$/, (m, n, a, b) => (EN_D[n] || n) + ' is ' + a + ' kg of estimated max away (' + b + ' kg). Based on StrengthLevel standards for men of your weight.'],
   [/^Najviša razina\. Prema standardima StrengthLevel za muškarce tvoje težine\.$/, 'Highest level. Based on StrengthLevel standards for men of your weight.']);
 Object.assign(EN_D, {'Nova verzija aplikacije je spremna. Dodirni za preuzimanje.': 'A new version of the app is ready. Tap to download.'});
+/* engleski rječnik, dio 7: obavijesti u aplikaciji (Android i iPhone) */
+Object.assign(EN_D, {
+ 'Podsjetnici': 'Reminders', 'Trening, prehrana, izazov i tjedni izvještaj': 'Workouts, nutrition, challenge and weekly report',
+ 'Trening u tijeku': 'Workout in progress', 'Stalna obavijest dok traje trening i odmor': 'Ongoing notification during workouts and rest',
+ 'Odmor do': 'Rest until', 'Trening danas': 'Workout today', 'Dnevni izazov': 'Daily challenge',
+ 'Vrijeme je da se spremiš za trening 💪': 'Time to get ready for your workout 💪',
+ 'Prvi trening 💪': 'First workout 💪', 'Kada ćemo odraditi prvi trening? Tvoj plan te čeka.': 'When are we doing your first workout? Your plan is waiting.',
+ 'Odaberi plan u 2 minute i kreni s prvim treningom.': 'Pick a plan in 2 minutes and start your first workout.',
+ 'Drugi trening? 💪': 'Second workout? 💪', 'Mišići su se oporavili. Spreman za drugi trening? Spotter ti već predlaže kile.': 'Your muscles have recovered. Ready for a second workout? Spotter already suggests the weights.',
+ 'Nedostaje nam te 👋': 'We miss you 👋', 'Tjedan dana bez treninga. Kratki trening od 30 min za povratak?': 'A week without training. A short 30-minute workout to get back?',
+ 'Prehrana danas': 'Nutrition today', 'Što si danas pojeo? Upiši u minutu 🍽️': 'What did you eat today? Log it in a minute 🍽️',
+ 'Još nisi upisao hranu za danas. Kratko, dok se sjećaš? 🍽️': "You haven't logged any food today. Quickly, while you remember? 🍽️",
+ 'Niz je u igri 🔥': 'Your streak is on the line 🔥', 'Tvoj tjedan u Spotteru': 'Your week in Spotter',
+ 'Ovaj tjedan bez treninga. Novi tjedan, novi početak 💪': 'No workouts this week. New week, new start 💪', 'Tjedni cilj ispunjen ✅': 'Weekly goal reached ✅',
+ 'Obavijesti rade 💪 Ovako ćeš dobiti podsjetnik na trening.': "Notifications work 💪 This is how you'll get workout reminders.",
+ 'Probna obavijest stiže za par sekundi': 'A test notification arrives in a few seconds', 'Slanje nije uspjelo': 'Sending failed',
+ 'Obavijesti su isključene u postavkama mobitela': 'Notifications are turned off in your phone settings',
+ 'Obavijesti su isključene u postavkama mobitela. Uključi ih za Spotter pa pokušaj ponovno.': 'Notifications are turned off in your phone settings. Turn them on for Spotter and try again.',
+ 'Obavijesti su isključene za Spotter. Uključi ih u postavkama mobitela (Aplikacije › Spotter › Obavijesti) pa pokušaj ponovno.': 'Notifications are turned off for Spotter. Turn them on in your phone settings (Apps › Spotter › Notifications) and try again.',
+ 'Obavijesti kad partner ili netko iz tima odradi trening u aplikaciji stižu uskoro.': 'Notifications when your partner or a teammate finishes a workout are coming to the app soon.'
+});
+EN_P.push(
+ [/^Danas: (.+)$/, (m, x) => 'Today: ' + trStr(x)],
+ [/^Danas je (.+) 💪 Krećeš za sat vremena\?$/, (m, x) => 'Today is ' + trStr(x) + ' 💪 Heading out in an hour?'],
+ [/^Svaki trening se broji\. Danas (.+)\?$/, (m, x) => 'Every workout counts. ' + (x === 'trening' ? 'Workout' : trStr(x)) + ' today?'],
+ [/^(\d+) (?:tjedan|tjedna|tjedana) zaredom 🔥 Danas (.+), ne daj da niz stane\.$/, (m, n, x) => n + (n === '1' ? ' week' : ' weeks') + ' in a row 🔥 ' + (x === 'trening' ? 'Workout' : trStr(x)) + " today, don't let the streak stop."],
+ [/^Današnji izazov traje (\d+) min\. Ide brzo! ⚡$/, (m, n) => "Today's challenge takes " + n + " min. It's quick! ⚡"],
+ [/^(\d+) minuta za izazov i niz ide dalje 🔥$/, (m, n) => n + ' minutes for the challenge and the streak goes on 🔥'],
+ [/^Fali ti 1 trening do tjednog cilja\. Niz od (\d+) \S+ još možeš spasiti danas \(ili džokerom\)\.$/, (m, n) => "You're 1 workout short of your weekly goal. You can still save your " + n + '-week streak today (or with a joker).'],
+ [/^Prošlo je (\d+) dana od zadnjeg treninga\. Danas lagano, samo da se pokreneš\?$/, (m, n) => "It's been " + n + ' days since your last workout. Something easy today, just to get going?'],
+ [/^(\d+) (?:trening|treninga)(?:, (\d+) (?:rekord|rekorda))?, (\d+) h (\d+) min\. (.+)$/, (m, n, p, h, mi, r) => n + (n === '1' ? ' workout' : ' workouts') + (p ? ', ' + p + (p === '1' ? ' record' : ' records') : '') + ', ' + h + ' h ' + mi + ' min. ' + trStr(r)],
+ [/^Cilj je bio (\d+)\.$/, (m, n) => 'The goal was ' + n + '.'],
+ [/^Prošli put (.+) × (\d+)\. Danas malo više\?$/, (m, x, r) => 'Last time ' + x + ' × ' + r + '. A bit more today?']
+);
+Object.assign(EN_D, {
+ 'Spotter aplikacija za Android': 'Spotter app for Android', 'Obavijesti, trening na zaključanom zaslonu i rad bez interneta.': 'Notifications, workout on the lock screen and offline use.',
+ 'Preuzmi': 'Download', 'Ne sad': 'Not now', 'Preuzmi aplikaciju (oko 30 MB)': 'Download the app (about 30 MB)',
+ 'Ista aplikacija, ali s obavijestima na mobitelu, stalnom obavijesti dok traje trening i radom bez interneta. Sama se ažurira.': 'The same app, but with phone notifications, an ongoing notification during workouts and offline use. It updates itself.',
+ 'Dok Spotter ne stigne na Google Play, aplikaciju preuzimaš ovdje. Google upozorava na svaku aplikaciju izvan Playa, to je uobičajeno.': "Until Spotter is on Google Play, you download the app here. Google warns about every app from outside Play, that's normal."
+});
+Object.assign(EN_H, {
+ 'Kad se preuzme, dodirni datoteku <b>Spotter.apk</b> (obavijest ili mapa Preuzimanja).': 'Once downloaded, tap the <b>Spotter.apk</b> file (in the notification or the Downloads folder).',
+ 'Ako mobitel pita, dopusti instaliranje iz ovog izvora (Chrome) pa dodirni <b>Instaliraj</b>.': 'If your phone asks, allow installing from this source (Chrome), then tap <b>Install</b>.',
+ 'Otvori Spotter i prijavi se istim računom. Svi treninzi su na računu, ništa se ne gubi.': 'Open Spotter and sign in with the same account. All your workouts are on your account, nothing is lost.'
+});
 }
