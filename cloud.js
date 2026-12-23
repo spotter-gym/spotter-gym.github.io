@@ -1,7 +1,10 @@
 /* Spotter web: Supabase prijava, spremanje i povezivanje partnera */
 const SB_URL = 'https://dpxosjtqookbltyiquhb.supabase.co';
 const SB_KEY = 'sb_publishable_8xQOrVhJdhyO7rfcz7RfdA_GDo-itbU';
-const APP_URL = location.origin + location.pathname.replace(/index\.html$/, '');
+/* u aplikaciji (Android/iOS) adresa je localhost/capacitor, a poveznice (pozivnice, e-mail za lozinku) moraju voditi na pravu stranicu */
+const APP_URL = (window.SPOTTER_NATIVE || !/^https?:$/.test(location.protocol) || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(location.origin)) ? 'https://spotter-gym.github.io/' : location.origin + location.pathname.replace(/index\.html$/, '');
+/* poveznica iz e-maila za novu lozinku: zapamti prije nego što je prijava pročita i makne iz adrese */
+window.__rec = /type=recovery/.test(location.hash || '');
 
 const Cloud = {
   sb: window.supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit'}}),
