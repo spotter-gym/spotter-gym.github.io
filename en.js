@@ -3042,4 +3042,11 @@ EN_P.push(
 EN_P.push([/^(\d+) (serija|serije|seriju)$/, (m, n) => n + ' ' + EN_SER(n)], [/^(\d+) (serija|serije|seriju) · (.+)$/, (m, n, x, f) => n + ' ' + EN_SER(n) + ' · ' + trStr(f)]);
 Object.assign(EN_D, {'SNAGA': 'STRENGTH', 'MASA': 'MUSCLE', 'KONDICIJA': 'CONDITIONING'});
 EN_P.push([/^(Masa|Snaga|Kondicija|Gubitak masnoće|Održavanje) (\d+) dana$/, (m, g, n) => (EN_D[g] || g) + ' ' + n + ' days']);
+Object.assign(EN_D, {'Spotter tim': 'Spotter team', 'Odmor je gotov 💪': 'Rest is over 💪', 'vrijeme je za sljedeću seriju': 'time for the next set'});
+EN_P.push(
+  [/^Šaljem ti (plan|trening) „([\s\S]+)” iz Spottera: (\S+)$/, (m, k, t, u) => "Here's " + (k === 'plan' ? 'a plan' : 'a workout') + ' “' + t + '” from Spotter: ' + u],
+  [/^Treniram u Spotteru, besplatnoj aplikaciji za teretanu\. Pridruži se: (\S+)(?: \(ako zatraži, pozivni kod je (\S+)\))?$/, (m, u, c) => "I'm training with Spotter, a free gym app. Join me: " + u + (c ? ' (if it asks, the invite code is ' + c + ')' : '')],
+  [/^Pridruži mi se u timu „([\s\S]+)” u Spotteru: (\S+) \(ako zatraži, pozivni kod je (\S+)\)$/, 'Join my team “$1” in Spotter: $2 (if it asks, the invite code is $3)'],
+  [/^Poveži se sa mnom u Spotteru \(dodirni poveznicu\): (\S+) · ili upiši kod (\S+)$/, 'Connect with me in Spotter (tap the link): $1 · or enter the code $2']
+);
 }

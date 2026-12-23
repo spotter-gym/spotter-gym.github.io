@@ -111,8 +111,18 @@ const Native = {
     if (Math.abs(end - this._end) < 600) return; this._end = end;
     try { await L.cancel({notifications: [{id: 7001}]}); } catch (e) {}
     if (!T || end - Date.now() < 3000 || !(await this.perm())) return;
-    try { await L.schedule({notifications: [{id: 7001, title: 'Odmor je gotov 💪', body: (T.label ? T.label + ' · ' : '') + 'vrijeme je za sljedeću seriju', schedule: {at: new Date(end), allowWhileIdle: true}, sound: null}]}); } catch (e) { ErrLog.soft(e, 'native_rest'); } }
+    try { await L.schedule({notifications: [{id: 7001, title: tr('Odmor je gotov 💪'), body: (T.label ? T.label + ' · ' : '') + tr('vrijeme je za sljedeću seriju'), schedule: {at: new Date(end), allowWhileIdle: true}, sound: null}]}); } catch (e) { ErrLog.soft(e, 'native_rest'); } },
+  /* Android: tipka Natrag zatvori vodič, prozor ili popis treninga, pa vrati na Trening; tek onda aplikacija ode u pozadinu */
+  init() { if (!this.on()) return; const A = window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (!A || !A.addListener) return;
+    A.addListener('backButton', () => { try {
+      const tour = document.querySelector('.tour'); if (tour) { const sk = tour.querySelector('#tr_skip, #tr_next'); if (sk) sk.click(); else tour.remove(); return; }
+      const m = document.querySelector('#mod'); if (m && m.children.length) { const x = m.querySelector('#mx, .x'); if (x) x.click(); else closeModal(); return; }
+      if (S.plansView) { const b = document.querySelector('#plback'); if (b) b.click(); else { S.plansView = false; render(); } return; }
+      if (S.tab !== 'train') { setTab('train'); return; }
+      A.minimizeApp();
+    } catch (e) { ErrLog.soft(e, 'native_back'); } }); }
 };
+setTimeout(() => Native.init(), 0);
 /* vježbe s vlastitom težinom: koliki dio tijela stvarno dižeš (okvirno, prema mjerenjima sile) + dodatni uteg − pomoć trake ili sprave */
 const BW_FR = {pullup: .95, band_pu: .95, assist_pu: .95, dips: .9, chair_dip: .6, pushup: .65, pushup_close: .65, pushup_slow: .65, smith_pushup: .5, pike: .7, inv_row: .55, bw_squat: .7, bw_split_squat: .8, bw_lunge: .7, bw_rev_lunge: .7, side_lunge: .7};
 const BAND = [['Bez trake', 0], ['Lagana', 10], ['Srednja', 20], ['Jaka', 30]];
@@ -256,12 +266,15 @@ const EN_H = {}; // rečenice s <b>/<i> unutra: cijeli innerHTML -> engleski HTM
 const EN_V = new Set(); // već engleski tekstovi (da se ne bilježe kao neprevedeni) // [RegExp, zamjena | funkcija] za tekstove s brojevima i imenima
 const TR_ATTR = ['placeholder', 'aria-label', 'title', 'data-tip', 'alt'];
 const trNorm = s => s.replace(/\s+/g, ' ').trim();
+/* brojevi u engleskom zapisu: 1.234,5 -> 1,234.5 (samo u prevedenom tekstu) */
+const trNum = t => typeof t === 'string' && /\d[.,]\d/.test(t) ? t.replace(/(\d)\.(\d{3})(?!\d)/g, '$1\u0001$2').replace(/(\d),(\d)/g, '$1.$2').replace(/\u0001/g, ',') : t;
 function trStr(s) {
   if (!s || LANG.cur() !== 'en') return s;
   const k = trNorm(s); if (!k || (!/[A-Za-zČĆŽŠĐčćžšđ]/.test(k) && !/\d,\d/.test(k))) return s;
   let out = EN_D[k];
   if (out == null) for (const [re, rep] of EN_P) { if (re.test(k)) { out = k.replace(re, rep); break; } }
   if (out == null) { if (LANG.miss && !EN_V.has(k)) LANG.miss.add(k); return s; }
+  out = trNum(out);
   const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0];
   return lead + out + tail;
 }
@@ -476,7 +489,7 @@ function partnerModal() {
   modal('Poveži partnera', `<p class="sm mut">Povezani partneri vide treninge i planove jedan drugoga i mogu upisivati zajednički trening. Vagu i osnovne podatke partner ne vidi, osim ako to sam ne uključiš.</p>
     <div class="card"><b>Imam kod od partnera</b><p class="xs mut" style="margin:2px 0 0">Ako ti je partner poslao poveznicu, samo je otvori.</p><div class="row" style="margin-top:8px"><input class="in" id="pcode" maxlength="6" placeholder="npr. K7M2QX" style="flex:1;text-transform:uppercase;letter-spacing:2px" autocomplete="off"><button class="btn p" id="pred">Poveži</button></div></div>
     <div class="card"><b>Pozovi partnera</b><p class="sm mut" style="margin:4px 0 8px">Napravi poveznicu i pošalji je partneru (npr. WhatsAppom). Kad je otvori, poveže se jednim dodirom. Vrijedi 24 sata.</p><div id="pout"></div><button class="btn p w" id="pmk">Napravi poveznicu</button></div>`, b => {
-    b.querySelector('#pmk').onclick = async () => { try { const c = await Cloud.makeCode(); b.querySelector('#pout').innerHTML = `<div class="cond" style="font-size:40px;letter-spacing:6px;text-align:center;margin:4px 0 10px">${esc(c)}</div>`; b.querySelector('#pmk').textContent = 'Pošalji poveznicu'; b.querySelector('#pmk').onclick = async () => { const t = 'Poveži se sa mnom u Spotteru (dodirni poveznicu): ' + APP_URL + '?pc=' + c + ' · ili upiši kod ' + c; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); toast('Kopirano'); } } catch (e) {} }; } catch (e) { toast('Nije uspjelo, pokušaj ponovno'); } };
+    b.querySelector('#pmk').onclick = async () => { try { const c = await Cloud.makeCode(); b.querySelector('#pout').innerHTML = `<div class="cond" style="font-size:40px;letter-spacing:6px;text-align:center;margin:4px 0 10px">${esc(c)}</div>`; b.querySelector('#pmk').textContent = 'Pošalji poveznicu'; b.querySelector('#pmk').onclick = async () => { const t = tr('Poveži se sa mnom u Spotteru (dodirni poveznicu): ' + APP_URL + '?pc=' + c + ' · ili upiši kod ' + c); try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); toast('Kopirano'); } } catch (e) {} }; } catch (e) { toast('Nije uspjelo, pokušaj ponovno'); } };
     b.querySelector('#pred').onclick = async () => { const c = b.querySelector('#pcode').value.trim().toUpperCase(); if (c.length !== 6) { toast('Kod ima 6 znakova'); return; } try { await Cloud.redeem(c); toast('Povezano!'); setTimeout(() => location.reload(), 600); } catch (e) { const m = (e && e.message) || ''; toast(/own_code/.test(m) ? 'To je tvoj kod. Pošalji ga partneru.' : /invalid_code/.test(m) ? 'Kod ne postoji ili je istekao' : 'Nije uspjelo, pokušaj ponovno'); } };
   });
 }
@@ -3888,7 +3901,7 @@ async function shareRoutines(list, title, kind) {
   const ids = new Set(days.flatMap(d => d.items.map(i => i.ex))); const custom = S.custom.filter(c => ids.has(c.id));
   const data = {v: 1, kind, name: title, from: (prof() || {}).name || '', days, custom};
   try { const {data: code, error} = await Cloud.sb.rpc('share_create', {p_data: data}); if (error) throw error;
-    const url = APP_URL + '?sp=' + code; const txt = (kind === 'plan' ? 'Šaljem ti plan „' : 'Šaljem ti trening „') + title + '” iz Spottera: ' + url;
+    const url = APP_URL + '?sp=' + code; const txt = tr((kind === 'plan' ? 'Šaljem ti plan „' : 'Šaljem ti trening „') + title + '” iz Spottera: ' + url);
     Usage.hit('share_plan');
     if (navigator.share) { try { await navigator.share({title: 'Spotter', text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt); toast('Poveznica kopirana'); } catch (e) { copyBox(url, txt); }
@@ -4127,7 +4140,7 @@ addEventListener('scroll', tipHide, true); addEventListener('resize', tipHide);
 const PUSH_PUB = 'BJChXjTrTWPI8lOFdhKB5ZU6q9P5mVU03NkYzwIPInQ7KbOxTJ0NCXkbYlOhO_-d7jEyEAl937SQVMVZqX9PGiw';
 const PUSH_K = [['first', 'Prvi i drugi trening', 'Dok još nemaš nijedan trening: najviše 3 puta u prvih 10 dana. Nakon prvog treninga jednom podsjetnik za drugi, 2–10 dana poslije. U 18:00.'], ['remind', 'Podsjetnik na trening', 'Na dane iz tvog plana, sat prije nego obično kreneš. Ne dolazi ako si taj dan već trenirao.'], ['food', 'Prehrana', 'U 20:30, ako danas još ništa nisi upisao (najviše 3 puta tjedno, samo ako koristiš Prehranu).'], ['back', 'Povratak nakon pauze', 'Jednom, kad prođe 7 dana bez treninga.'], ['streak', 'Niz u opasnosti', 'Nedjelja u 18:00, ako ti za tjedni cilj fali jedan trening.'], ['chal', 'Dnevni izazov', 'U podne na dane izazova, ako ga imaš uključenog.'], ['team', 'Partner i tim', 'Kad kum ili netko iz tima završi trening (najviše 2 dnevno).'], ['week', 'Tjedni izvještaj', 'Nedjelja u 20:00: treninzi, rekordi i vrijeme u tjednu.']];
 const Push = {
-  ok: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  ok: () => !window.SPOTTER_NATIVE && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
   ios: () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
   st: () => ls.get('tl_push', null),
   on() { const s = this.st(); return !!(s && s.endpoint && this.ok() && Notification.permission === 'granted'); },
@@ -4913,7 +4926,7 @@ async function inviteModal() {
   const b = $('#mb'); let code = null;
   try { const {data, error} = await Cloud.sb.rpc('invite_code'); if (error) throw error; code = data; b.querySelector('#invc').textContent = 'Tvoj pozivni kod: ' + code; } catch (e) { b.querySelector('#invc').textContent = 'Kod se nije učitao, poziv će ići bez njega.'; }
   b.querySelector('#invgo').onclick = async () => {
-    const url = APP_URL + (code ? '?inv=' + code : ''), txt = 'Treniram u Spotteru, besplatnoj aplikaciji za teretanu. Pridruži se: ' + url + (code ? ' (ako zatraži, pozivni kod je ' + code + ')' : '');
+    const url = APP_URL + (code ? '?inv=' + code : ''), txt = tr('Treniram u Spotteru, besplatnoj aplikaciji za teretanu. Pridruži se: ' + url + (code ? ' (ako zatraži, pozivni kod je ' + code + ')' : ''));
     if (navigator.share) { try { await navigator.share({title: 'Spotter', text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt); toast('Poveznica kopirana'); } catch (e) { toast(url); }
   };
@@ -5536,8 +5549,8 @@ function teamMemberModal(uid) {
     bindRx(b, () => { const sh = document.querySelector('#mod .sheet'), sc = sh ? sh.scrollTop : 0; teamMemberModal(uid); const s2 = document.querySelector('#mod .sheet'); if (s2) s2.scrollTop = sc; }); const te = b.querySelector('#tmavt'); AvAnim.bind(te, MAV, 84); te.onclick = () => AvAnim.tap(te); });
 }
 async function teamShareLink() {
-  try { const c = await Team.rpc('team_link'); const url = APP_URL + '?t=' + c; const txt = 'Pridruži mi se u timu „' + Team.st.team.name + '” u Spotteru: ' + url + ' (ako zatraži, pozivni kod je ' + c + ')';
-    if (navigator.share) { try { await navigator.share({title: 'Spotter tim', text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { const c = await Team.rpc('team_link'); const url = APP_URL + '?t=' + c; const txt = tr('Pridruži mi se u timu „' + Team.st.team.name + '” u Spotteru: ' + url + ' (ako zatraži, pozivni kod je ' + c + ')');
+    if (navigator.share) { try { await navigator.share({title: tr('Spotter tim'), text: txt}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt); toast('Poveznica kopirana'); } catch (e) { copyBox(url, txt); }
   } catch (e) { Team.err(e); }
 }
