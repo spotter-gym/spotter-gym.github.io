@@ -408,7 +408,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23f';
+const APP_VERSION = '2026-12-23g';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1168,7 +1168,7 @@ async function finishWorkout() {
     if (!A.challenge && A.profile === S.pid) { const gwk = weekStart(new Date()).getTime(); if (w.start >= gwk) { const v = myW(A.profile).filter(x => x.start >= gwk && !x.challenge).length; ri.push(['Tjedni cilj', v, weekGoal(gwk, A.profile), 'var(--acc)', v + '/' + weekGoal(gwk, A.profile)]); }
       const ma = monthStart().getTime(); if (w.start >= ma) { const v = myW(A.profile).filter(x => x.start >= ma && !x.challenge && !x.cardio).length, g = monthGoal(pr); ri.push(['Mjesečni cilj', v, g, 'var(--c-ch)', v + '/' + g]); } }
     const plan = A.entries.filter(e => !e.cardio).reduce((n, e) => n + planN(e), 0); if (nsets > 0) ri.push(['serija', nsets, Math.max(nsets, plan), '#e0a21e', String(nsets)]);
-    if (ri.length) fRings = `<div class="frings">${ri.map(([lb, v, g, col, t]) => { const L = 238.8, f = Math.min(1, g ? v / g : 0); return `<div class="frg${f >= 1 ? ' full' : ''}"><svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><g transform="rotate(-90 46 46)" fill="none" stroke-linecap="round"><circle cx="46" cy="46" r="38" stroke="${col}" stroke-opacity=".18" stroke-width="11"/>${f > 0 ? `<circle class="fg" cx="46" cy="46" r="38" stroke="${col}" stroke-width="11" stroke-dasharray="${(f * L).toFixed(1)} ${L}"/>` : ''}</g><text x="46" y="52" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${t.length > 4 ? 17 : 20}" fill="currentColor">${esc(t)}</text></svg><span>${esc(lb)}</span></div>`; }).join('')}</div>`; }
+    if (ri.length) fRings = `<div class="frings">${ri.map(([lb, v, g, col, t]) => { const L = 238.8, f = Math.min(1, g ? v / g : 0); return `<div class="frg${f >= 1 ? ' full' : ''}"><svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><g transform="rotate(-90 46 46)" fill="none" stroke-linecap="round"><circle cx="46" cy="46" r="38" stroke="${col}" stroke-opacity=".18" stroke-width="11"/>${f > 0 ? `<circle class="fg" cx="46" cy="46" r="38" stroke="${col}" stroke-width="11" stroke-dasharray="${(f * L).toFixed(1)} ${L}"/>` : ''}${g > 0 && v > g ? (() => { const d = `stroke-dasharray="${(Math.min(.98, v / g - 1) * L).toFixed(1)} ${L}"`; return `<circle class="rg2s" cx="46" cy="46" r="38" stroke="#000" stroke-opacity=".45" stroke-width="11" ${d} transform="rotate(4 46 46)"/><circle class="rg2" cx="46" cy="46" r="38" stroke="${col}" stroke-width="11" ${d}/><circle class="rg2g" cx="46" cy="46" r="38" stroke="#fff" stroke-opacity=".28" stroke-width="4" ${d}/>`; })() : ''}</g><text x="46" y="52" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${t.length > 4 ? 17 : 20}" fill="currentColor">${esc(t)}</text></svg><span>${esc(lb)}</span>${g > 0 && v > g && lb !== 'serija' ? `<i class="rover" style="--rc:${col}">+${v - g} iznad cilja</i>` : ''}</div>`; }).join('')}</div>`; }
   try { await Promise.race([badgeCheck(true), new Promise(r => setTimeout(r, 1500))]); } catch (e) { ErrLog.soft(e, 'badgeCheck'); }
   const newBs = (S.bQueue || []).splice(0); S.finFlow = false;
   const beats = A.challenge ? [] : entries.filter(e => !e.cardio).map(e => [e.ex, beatTxt(e.ex, e.sets.filter(working), prevOf[e.ex], A.profile)]).filter(x => x[1]);
@@ -2973,15 +2973,17 @@ function ringVal(k) {
   return null;
 }
 const ringKeys = p => (p.rings || (Food.on() && (p.foodG || {}).kcal ? ['week', 'month', 'kcal'] : ['week', 'month'])).filter(k => RING_OPT[k] && ringVal(k)).slice(0, 3);
+/* premašen cilj: drugi krug preko prvoga (kao na satu), samo gdje je više = bolje (ne kalorije) */
+const RING_OVER = it => it.k !== 'kcal' && it.g > 0 && it.v > it.g;
 function ringsSvg(items, size) {
   size = size || 118; const n = items.length, sw = n === 1 ? 16 : 13, step = sw + 3, c = size / 2;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(items.map(it => it.name + ' ' + it.v + ' od ' + it.g).join(', '))}"><g transform="rotate(-90 ${c} ${c})" fill="none" stroke-linecap="round">${items.map((it, i) => { const r = c - sw / 2 - 1 - i * step, L = 2 * Math.PI * r, f = Math.min(1, it.g ? it.v / it.g : 0); return `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="${it.col}" stroke-opacity=".18" stroke-width="${sw}"/>${f > 0 ? `<circle class="rg" cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="${it.col}" stroke-width="${sw}" stroke-dasharray="${(f * L).toFixed(1)} ${L.toFixed(1)}"${f >= 1 ? ' data-full="1"' : ''}/>` : ''}`; }).join('')}</g></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(items.map(it => it.name + ' ' + it.v + ' od ' + it.g).join(', '))}"><g transform="rotate(-90 ${c} ${c})" fill="none" stroke-linecap="round">${items.map((it, i) => { const r = c - sw / 2 - 1 - i * step, L = 2 * Math.PI * r, f = Math.min(1, it.g ? it.v / it.g : 0); return `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="${it.col}" stroke-opacity=".18" stroke-width="${sw}"/>${f > 0 ? `<circle class="rg" cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="${it.col}" stroke-width="${sw}" stroke-dasharray="${(f * L).toFixed(1)} ${L.toFixed(1)}"${f >= 1 ? ' data-full="1"' : ''}/>` : ''}${(() => { const f2 = RING_OVER(it) ? Math.min(.98, it.v / it.g - 1) : 0; if (!(f2 > 0)) return ''; const d = `stroke-dasharray="${(f2 * L).toFixed(1)} ${L.toFixed(1)}"`; return `<circle class="rg2s" cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="#000" stroke-opacity=".45" stroke-width="${sw}" ${d} transform="rotate(4 ${c} ${c})"/><circle class="rg2" cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="${it.col}" stroke-width="${sw}" ${d}/><circle class="rg2g" cx="${c}" cy="${c}" r="${r.toFixed(1)}" stroke="#fff" stroke-opacity=".28" stroke-width="${(sw * .35).toFixed(1)}" ${d}/>`; })()}`; }).join('')}</g></svg>`;
 }
 function ringsCard(GH, lvl) {
   const p = prof() || {}; const ks = ringKeys(p); if (!ks.length) return '';
   const items = ks.map(k => Object.assign({k, name: RING_OPT[k][0], col: RING_OPT[k][1]}, ringVal(k)));
   const fmtN = v => Number(v).toLocaleString('hr-HR');
-  return `<button class="card rings" id="ringsc" aria-label="Krugovi dana, dodirni za postavke">${ringsSvg(items, items.length === 1 ? 96 : 118)}<span class="rleg">${items.map(it => `<span><span class="rl1" style="color:${it.col}">${esc(it.name.toUpperCase())}${it.v >= it.g ? ' ✓' : ''}</span><b>${fmtN(it.v)}<span class="mut">${it.k === 'week' || it.k === 'month' ? '/' + it.g + ' ' : ' / ' + fmtN(it.g) + ' '}${esc(it.k === 'week' || it.k === 'month' ? '' : it.unit)}</span></b></span>`).join('')}${GH ? `<span class="rstk">${ico('flame', 14)} ${GH.streak} tj. zaredom · razina ${lvl}</span>` : ''}</span></button>`;
+  return `<button class="card rings" id="ringsc" aria-label="Krugovi dana, dodirni za postavke">${ringsSvg(items, items.length === 1 ? 96 : 118)}<span class="rleg">${items.map(it => `<span><span class="rl1" style="color:${it.col}">${esc(it.name.toUpperCase())}${it.v >= it.g ? ' ✓' : ''}</span><b>${fmtN(it.v)}<span class="mut">${it.k === 'week' || it.k === 'month' ? '/' + it.g + ' ' : ' / ' + fmtN(it.g) + ' '}${esc(it.k === 'week' || it.k === 'month' ? '' : it.unit)}</span></b>${RING_OVER(it) ? `<i class="rover" style="--rc:${it.col}">${ico('flame', 11)} +${fmtN(Math.round((it.v - it.g) * 10) / 10)}${it.k === 'week' || it.k === 'month' ? '' : ' ' + esc(it.unit)} iznad cilja</i>` : ''}</span>`).join('')}${GH ? `<span class="rstk">${ico('flame', 14)} ${GH.streak} tj. zaredom · razina ${lvl}</span>` : ''}</span></button>`;
 }
 function ringsModal() {
   const p = prof(); let sel = ringKeys(p).slice(); const can = k => k === 'week' || k === 'month' || !!ringVal(k);
@@ -5417,8 +5419,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23f';
+const WN_VER = '2026-12-23g';
 const WHATS_NEW = [
+  ['2026-12-23g', 'Premašen cilj se sad vidi: krug ide u drugi krug preko prvoga, uz oznaku „+1 iznad cilja” (na početnoj i na kraju treninga).'],
   ['2026-12-23f', 'Vježbe s vlastitom težinom: zgibovi, propadanja, sklekovi i slično sad računaju tvoju težinu s vage u dignute kile i napredak. Zgib s trakom: biraš traku (jaka, srednja, lagana, bez), lakša traka = napredak. Potpomognuti zgib: upisuješ pomoć sprave u kg, manje pomoći = napredak.'],
   ['2026-12-23e', 'Triceps na sajli u tri verzije: ravna šipka, V / kosa šipka i uže (špage), svaka sa svojim kilama i rekordima.'],
   ['2026-12-23d', 'Razdvoji superset: u izborniku ⋯ uz vježbu iz superseta (ili kruga), vježbe se rade zasebno u tom treningu.'],
