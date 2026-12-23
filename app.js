@@ -409,7 +409,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23j';
+const APP_VERSION = '2026-12-23k';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -2963,7 +2963,7 @@ function exFig(id, w) {
   return `<span class="mfig" aria-hidden="true">${figSvg(back ? 'back' : 'front', m => x.p.includes(m) ? 'var(--acc)' : (x.s || []).includes(m) ? 'color-mix(in srgb, var(--acc) 45%, var(--card2))' : 'color-mix(in srgb, var(--ink) 10%, var(--card2))', {w: w || 20, base: 'color-mix(in srgb, var(--ink) 6%, var(--card2))', line: 'var(--card)'}).replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"')}</span>`;
 }
 /* ---------- krugovi dana, pločice po područjima, napredak na prvi pogled (prijedlog D, 23. 12.) ---------- */
-const RING_OPT = {week: ['Tjedni cilj', 'var(--acc)'], month: ['Mjesečni cilj', 'var(--c-ch)'], kcal: ['Kalorije', 'var(--c-food)'], prot: ['Proteini', 'var(--c-prog)'], cardio: ['Kardio', 'var(--c-body)']};
+const RING_OPT = {week: ['Tjedni cilj', 'var(--acc)'], month: ['Mjesečni cilj', 'var(--c-ch)'], kcal: ['Kalorije', 'var(--c-food)'], prot: ['Proteini', 'var(--c-prog)'], cardio: ['Kardio', 'var(--c-body)'], beat: ['Dignuto ovaj tjedan', 'var(--c-team)'], sets: ['Radne serije', '#5b9dff']};
 const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
 const monthGoalAuto = p => { const d = new Date(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return Math.max(1, Math.round((p.days || 3) * dim / 7)); };
 const monthGoal = p => p.monthGoal > 0 ? p.monthGoal : monthGoalAuto(p);
@@ -2973,10 +2973,17 @@ function ringVal(k) {
   if (k === 'week') { const wk = weekStart(new Date()).getTime(); return {v: ws.filter(w => w.start >= wk).length, g: weekGoal(wk, S.pid), unit: 'ovaj tjedan'}; }
   if (k === 'month') { const a = monthStart().getTime(); return {v: ws.filter(w => w.start >= a && !w.cardio).length, g: monthGoal(p), unit: 'ovaj mjesec'}; }
   if (k === 'kcal' || k === 'prot') { if (!Food.on()) return null; const G = p.foodG || {}, g = k === 'kcal' ? G.kcal : G.prot; if (!g) return null; const t = Food.ok ? Food.sum(Food.day(dstr(new Date())).items) : null; return {v: t ? Math.round(k === 'kcal' ? t.k : t.p) : 0, g: +g, unit: k === 'kcal' ? 'kcal' : 'g'}; }
+  if (k === 'beat' || k === 'sets') { const wk = weekStart(new Date()).getTime(), pw = wk - 7 * 864e5, mine = myW().filter(w => !w.challenge && !w.cardio);
+    const volOf = L => L.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + (e.sets || []).filter(working).reduce((z, q) => z + setKg(e.ex, q, w.start, w.profile) * (num(q.r) || 0), 0), 0), 0);
+    const setsOf = w => (w.entries || []).reduce((y, e) => y + (isCardio(e.ex) ? 0 : (e.sets || []).filter(working).length), 0);
+    const cur = mine.filter(w => w.start >= wk);
+    if (k === 'beat') { const g = volOf(mine.filter(w => w.start >= pw && w.start < wk)); if (!(g > 0)) return null; const t = v => Math.round(v / 100) / 10; return {v: t(volOf(cur)), g: Math.max(.1, t(g)), unit: 't'}; }
+    const last = mine.filter(w => w.start < wk).slice(0, 6); if (last.length < 2) return null; const avg = last.reduce((a, w) => a + setsOf(w), 0) / last.length;
+    return {v: cur.reduce((a, w) => a + setsOf(w), 0), g: Math.max(1, Math.round(avg * weekGoal(wk, S.pid))), unit: 'serija'}; }
   if (k === 'cardio') { const g = p.cardioGoal ?? 150; if (!g) return null; const wk = weekStart(new Date()).getTime(); return {v: Math.round(myW().filter(w => w.start >= wk).reduce((a, w) => a + cardioMin(w), 0)), g, unit: 'min'}; }
   return null;
 }
-const ringKeys = p => (p.rings || (Food.on() && (p.foodG || {}).kcal ? ['week', 'month', 'kcal'] : ['week', 'month'])).filter(k => RING_OPT[k] && ringVal(k)).slice(0, 3);
+const ringKeys = p => (p.rings || (Food.on() && (p.foodG || {}).kcal ? ['week', 'month', 'kcal'] : ['week', 'month', 'beat'])).filter(k => RING_OPT[k] && ringVal(k)).slice(0, 3);
 /* premašen cilj: drugi krug preko prvoga (kao na satu), samo gdje je više = bolje (ne kalorije) */
 const RING_OVER = it => it.k !== 'kcal' && it.g > 0 && it.v > it.g;
 function ringsSvg(items, size) {
@@ -2991,7 +2998,7 @@ function ringsCard(GH, lvl) {
 }
 function ringsModal() {
   const p = prof(); let sel = ringKeys(p).slice(); const can = k => k === 'week' || k === 'month' || !!ringVal(k);
-  const draw = () => modal('Krugovi na početnoj', `<p class="sm mut" style="margin-top:0">Odaberi do tri kruga. Prvi je vanjski, najveći.</p><div class="menu">${Object.keys(RING_OPT).map(k => { const on = sel.includes(k), ok = can(k); return `<button data-rk="${k}"${ok ? '' : ' disabled style="opacity:.5"'}><span class="row" style="flex-wrap:nowrap;gap:10px"><span class="rdot2" style="background:${RING_OPT[k][1]}"></span><span style="flex:1;text-align:left">${RING_OPT[k][0]}${ok ? '' : '<span class="xs mut" style="display:block">' + (k === 'cardio' ? 'Prvo postavi tjedni cilj kardija' : 'Prvo postavi cilj u Prehrani') + '</span>'}${on ? '<span class="xs mut" style="display:block">' + (sel.indexOf(k) + 1) + '. krug</span>' : ''}</span><span class="ckc${on ? ' on' : ''}">${on ? '✓' : ''}</span></span></button>`; }).join('')}</div>
+  const draw = () => modal('Krugovi na početnoj', `<p class="sm mut" style="margin-top:0">Odaberi do tri kruga. Prvi je vanjski, najveći.</p><div class="menu">${Object.keys(RING_OPT).map(k => { const on = sel.includes(k), ok = can(k); return `<button data-rk="${k}"${ok ? '' : ' disabled style="opacity:.5"'}><span class="row" style="flex-wrap:nowrap;gap:10px"><span class="rdot2" style="background:${RING_OPT[k][1]}"></span><span style="flex:1;text-align:left">${RING_OPT[k][0]}${ok ? '' : '<span class="xs mut" style="display:block">' + (k === 'cardio' ? 'Prvo postavi tjedni cilj kardija' : k === 'beat' ? 'Pojavi se kad imaš treninge iz prošlog tjedna' : k === 'sets' ? 'Pojavi se nakon 2 treninga' : 'Prvo postavi cilj u Prehrani') + '</span>'}${on || k === 'beat' ? '<span class="xs mut" style="display:block">' + [k === 'beat' && ok ? 'cilj: prošli tjedan' : '', on ? (sel.indexOf(k) + 1) + '. krug' : ''].filter(Boolean).join(' · ') + '</span>' : ''}</span><span class="ckc${on ? ' on' : ''}">${on ? '✓' : ''}</span></span></button>`; }).join('')}</div>
     <div class="sec">Mjesečni cilj</div><div class="stp"><button class="btn" id="mg_m" aria-label="Manje">−</button><div><b class="num">${monthGoal(p)}</b><div class="xs mut">treninga ovaj mjesec${p.monthGoal > 0 ? '' : ' · automatski iz tvog plana'}</div></div><button class="btn" id="mg_p" aria-label="Više">+</button></div>${p.monthGoal > 0 ? '<button class="tbf" id="mg_a">Vrati na automatski</button>' : ''}`, b => {
     b.querySelectorAll('[data-rk]').forEach(x => x.onclick = async () => { const k = x.dataset.rk; if (sel.includes(k)) sel = sel.filter(y => y !== k); else { if (sel.length >= 3) { toast('Najviše tri kruga. Prvo makni jedan.'); return; } sel.push(k); } if (!sel.length) { toast('Ostavi barem jedan krug'); sel = [k]; return; } p.rings = sel.slice(); await saveProf(p); render(); draw(); });
     const st = async d => { p.monthGoal = Math.max(1, Math.min(31, monthGoal(p) + d)); await saveProf(p); render(); draw(); };
@@ -5425,8 +5432,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23j';
+const WN_VER = '2026-12-23k';
 const WHATS_NEW = [
+  ['2026-12-23k', 'Dva nova kruga dana: Dignuto ovaj tjedan (cilj je prošli tjedan) i Radne serije tjedno. Tko ne prati kalorije, treći krug je Dignuto ovaj tjedan.'],
   ['2026-12-23j', 'Prave fotografije za zgib s trakom, Smith negativnu klupu, Smith uski hvat, V-šipku i sklek na šipki.'],
   ['2026-12-23h', 'Nova pozadina: meke mrlje u boji kartice na kojoj si, gornja traka i izbornik malo prozirni. U Postavkama › Izgled › Pozadina možeš odabrati i Sjaj odozgo ili Čistu.'],
   ['2026-12-23g', 'Premašen cilj se sad vidi: krug ide u drugi krug preko prvoga, uz oznaku „+1 iznad cilja” (na početnoj i na kraju treninga).'],
