@@ -397,7 +397,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23d';
+const APP_VERSION = '2026-12-23e';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -3812,8 +3812,8 @@ function bindWeekReport() {
 }
 /* ---------- Spotter skor (R1): 0–100 iz najboljih dizanja u zadnjih 16 tjedana, prema tjelesnoj težini i spolu ---------- */
 const SC_WEEKS = 16;
-const STD2 = {curl_db: [8, 14, 22, 32, 42], pushdown: [22, 36, 56, 80, 107], pushdown_rope: [22, 36, 56, 80, 107], hip_thrust: [56, 96, 149, 213, 285]};
-const STD_F = {curl_db: [4, 7, 12, 18, 24], pushdown: [9, 17, 28, 42, 59], pushdown_rope: [9, 17, 28, 42, 59], hip_thrust: [35, 63, 100, 147, 199], bench_bb: [19, 31, 47, 66, 88], squat: [32, 49, 72, 99, 129]};
+const STD2 = {curl_db: [8, 14, 22, 32, 42], pushdown: [22, 36, 56, 80, 107], pushdown_rope: [22, 36, 56, 80, 107], pushdown_v: [22, 36, 56, 80, 107], hip_thrust: [56, 96, 149, 213, 285]};
+const STD_F = {curl_db: [4, 7, 12, 18, 24], pushdown: [9, 17, 28, 42, 59], pushdown_rope: [9, 17, 28, 42, 59], pushdown_v: [9, 17, 28, 42, 59], hip_thrust: [35, 63, 100, 147, 199], bench_bb: [19, 31, 47, 66, 88], squat: [32, 49, 72, 99, 129]};
 const STD_REPS = {pullup: {m: [1, 7, 13, 21, 28], f: [0, .5, 6, 12, 20]}, pushup: {m: [6, 20, 38, 60, 83], f: [0, 7, 18, 32, 48]}};
 const F_RATIO = {upper: [.34, .41, .48, .53, .58], lower: [.43, .49, .55, .59, .63]};
 const SC_CAT = [
@@ -3822,7 +3822,7 @@ const SC_CAT = [
   ['chest', 'Prsa', ['bench_bb', 'incline_bb', 'bench_db', 'incline_db', 'chest_press_m', 'pushup'], 'Dodaj potisak s klupe ili kose klupe.'],
   ['shoulders', 'Ramena', ['ohp_bb', 'ohp_db'], 'Dodaj potisak iznad glave (šipka ili bučice).'],
   ['pull', 'Vučenje', ['row_bb', 'lat_pd', 'row_cable', 'pullup'], 'Dodaj veslanje ili zgibove: leđa drže ramena zdrava.'],
-  ['arms', 'Ruke', ['curl_db', 'pushdown', 'pushdown_rope'], 'Dodaj pregib za biceps i potiskivanje sajle za triceps.']
+  ['arms', 'Ruke', ['curl_db', 'pushdown', 'pushdown_rope', 'pushdown_v'], 'Dodaj pregib za biceps i potiskivanje sajle za triceps.']
 ];
 const LOWER = new Set(['squat', 'leg_press', 'deadlift', 'rdl', 'leg_curl']);
 function stdFor(id, sex, bw) {
@@ -5395,8 +5395,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23d';
+const WN_VER = '2026-12-23e';
 const WHATS_NEW = [
+  ['2026-12-23e', 'Triceps na sajli u tri verzije: ravna šipka, V / kosa šipka i uže (špage), svaka sa svojim kilama i rekordima.'],
   ['2026-12-23d', 'Razdvoji superset: u izborniku ⋯ uz vježbu iz superseta (ili kruga), vježbe se rade zasebno u tom treningu.'],
   ['2026-12-23c', 'Korak kile za pojedinu vježbu: u izborniku ⋯ uz vježbu odabereš za koliko se kila mijenja (npr. 1 kg), vrijedi u svim treninzima.'],
   ['2026-12-23b', 'Nove vježbe na Smith spravi: potisak s negativne klupe, potisak uskim hvatom i sklek na šipki.'],
