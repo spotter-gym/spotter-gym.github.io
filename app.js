@@ -101,6 +101,17 @@ const wt = (ex, kg, pid) => fmt(toU(ex, kg, pid)) + ' ' + unitOf(ex, pid);
 const wx = (ex, kg, pid) => fmt(toU(ex, kg, pid));
 const e1 = (w, r) => !w || !r ? 0 : w * (1 + Math.min(r, 15) / 30);
 const working = s => s.t !== 'w';
+/* vježbe s vlastitom težinom: koliki dio tijela stvarno dižeš (okvirno, prema mjerenjima sile) + dodatni uteg − pomoć trake ili sprave */
+const BW_FR = {pullup: .95, band_pu: .95, assist_pu: .95, dips: .9, chair_dip: .6, pushup: .65, pushup_close: .65, pushup_slow: .65, smith_pushup: .5, pike: .7, inv_row: .55, bw_squat: .7, bw_split_squat: .8, bw_lunge: .7, bw_rev_lunge: .7, side_lunge: .7};
+const BAND = [['Bez trake', 0], ['Lagana', 10], ['Srednja', 20], ['Jaka', 30]];
+function bwAt(t, pid) { pid = pid || S.pid; const L = (S.bw || []).filter(b => b.profile === pid && num(b.kg) > 0).sort((a, b) => a.t - b.t); if (L.length) { let k = L[0]; for (const b of L) if (b.t <= t) k = b; return num(k.kg); } const p = prof(pid) || {}; return num(p.kcalKg) || 0; }
+function setKg(ex, s, t, pid) { const w = num(s.w) || 0, f = BW_FR[ex]; if (!f) return w; const b = bwAt(t || Date.now(), pid); if (!b) return w; let a = 0; if (ex === 'band_pu') a = (BAND[s.band == null ? 2 : s.band] || BAND[2])[1]; else if (ex === 'assist_pu') { if (!(num(s.as) > 0)) return w; a = num(s.as); } return Math.max(0, f * b + w - a); }
+const e1s = (ex, s, t, pid) => e1(setKg(ex, s, t, pid), s.r);
+/* zadnja traka / pomoć: iz ranije serije u ovom treningu, inače iz zadnjeg treninga */
+function lastAid(ex, key, ss, j, pid) { if (ss) for (let q = j - 1; q >= 0; q--) if (ss[q][key] != null && ss[q][key] !== '') return num(ss[q][key]); for (const {e} of histFor(ex, S.active && S.active.id, false, pid)) { const s = (e.sets || []).slice().reverse().find(x => x[key] != null && x[key] !== ''); if (s) return num(s[key]); } return key === 'band' ? 2 : null; }
+function bestEff(ex, excludeId, pid) { let b = 0; histFor(ex, excludeId, false, pid).forEach(({w, e}) => e.sets.filter(working).forEach(s => { b = Math.max(b, e1s(ex, s, w.start, pid)); })); return b; }
+const AIDX = id => id === 'band_pu' || id === 'assist_pu';
+const aidTxt = (ex, s) => ex === 'band_pu' ? (BAND[s.band == null ? 2 : s.band] || BAND[2])[0].toLowerCase() + (s.band === 0 ? '' : ' traka') : num(s.as) > 0 ? 'pomoć ' + fmt(num(s.as)) + ' kg' : '';
 const RPE_L = {1: 'Lako', 2: 'Taman', 3: 'Teško'};
 
 const LOGO = '<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#1d1a17"/><g transform="rotate(-35 50 50)" fill="#38d0c4"><rect x="28" y="46" width="44" height="8" rx="4"/><rect x="18" y="33" width="11" height="34" rx="4"/><rect x="71" y="33" width="11" height="34" rx="4"/><rect x="11" y="39" width="7" height="22" rx="3"/><rect x="82" y="39" width="7" height="22" rx="3"/></g></svg>';
@@ -397,7 +408,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23e';
+const APP_VERSION = '2026-12-23f';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -741,7 +752,7 @@ function setTable(e, i, who) {
   const curJ = A.editing ? -1 : SETS(e, who).findIndex(o => !o.done);
   const rows = SETS(e, who).map((s, j) => { const lab = s.t === 'w' ? 'W' : s.t === 'f' ? 'F' : s.t === 'd' ? 'D' : String(++wi); const pv = s.t === 'w' ? null : prev[wi - 1 + (s.t === 'f' ? 1 : 0)] || prev[prev.length - 1]; const k = `${who}.${i}.${j}`;
     return `<tr class="${s.done ? 'dn' : j === curJ ? 'cur' : ''}${s.t === 'f' ? ' fl' : ''}"><td><button class="st ${s.t}" data-ty="${k}" aria-label="Vrsta serije">${lab}</button></td><td class="prev">${pv ? (isTime(e.ex) ? tTxt(pv) : (pv.w ? wx(e.ex, pv.w, pid) + '×' : '') + pv.r) : '–'}</td>
-    <td>${isTW(e.ex) ? `<input data-kg="${k}" inputmode="decimal" value="${esc(s.kg ?? '')}" placeholder="${esc(lastKg(e.ex, pid) || 'kg')}" aria-label="Kile">` : isTime(e.ex) ? (s.done || A.editing ? '' : `<button class="btn sm swb" data-sw="${k}" aria-label="Štoperica">▶</button>`) : `<input data-w="${k}" inputmode="decimal" value="${esc(toU(e.ex, s.w, pid) ?? '')}" placeholder="${x.eq === 'bw' ? '+' + unitOf(e.ex, pid) : unitOf(e.ex, pid)}">`}</td>
+    <td>${e.ex === 'assist_pu' ? `<input data-as="${k}" inputmode="decimal" value="${esc(s.as ?? '')}" placeholder="pomoć kg" aria-label="Pomoć sprave u kg">` : e.ex === 'band_pu' ? `<select data-bsel="${k}" aria-label="Traka">${[3, 2, 1, 0].map(b => `<option value="${b}"${(s.band != null ? num(s.band) : lastAid(e.ex, 'band', null, 0, pid)) === b ? ' selected' : ''}>${BAND[b][0]}</option>`).join('')}</select>` : isTW(e.ex) ? `<input data-kg="${k}" inputmode="decimal" value="${esc(s.kg ?? '')}" placeholder="${esc(lastKg(e.ex, pid) || 'kg')}" aria-label="Kile">` : isTime(e.ex) ? (s.done || A.editing ? '' : `<button class="btn sm swb" data-sw="${k}" aria-label="Štoperica">▶</button>`) : `<input data-w="${k}" inputmode="decimal" value="${esc(toU(e.ex, s.w, pid) ?? '')}" placeholder="${x.eq === 'bw' ? '+' + unitOf(e.ex, pid) : unitOf(e.ex, pid)}">`}</td>
     <td><input data-r="${k}" inputmode="numeric" value="${esc(s.r ?? '')}" placeholder="${esc(s.t === 'w' ? (s.pr0 || '') : s.t === 'f' ? 'max' : (sg ? sg.r : it.rmin || ''))}"></td><td><button class="ck" data-ck="${k}" aria-label="Gotovo">✓</button>${s.done && s.rpe ? `<i class="rdot r${s.rpe} tdot" title="${RPE_L[s.rpe]}"></i>` : ''}${s.pr ? '<span class="pr-mark">REKORD</span>' : ''}</td></tr>${s.t === 'f' && !s.done ? `<tr class="flnote"><td colspan="5">DO OTKAZA: radi dok više ne možeš s dobrom tehnikom, pa upiši težinu i koliko si ponavljanja stvarno napravio</td></tr>` : ''}`; }).join('');
   const p = S.profiles.find(y => y.id === pid) || {};
   const head = A.partner ? `<div class="row" style="padding:6px 12px 0"><span class="dot" style="background:${esc(p.color || 'var(--acc)')}"></span><b class="sm">${esc(p.name || '')}</b>${sg ? `<span class="xs sug" style="margin-left:auto">${esc(sg.txt)}</span>` : ''}</div>` : '';
@@ -765,9 +776,9 @@ function tableView(A) { if (A.editing) return false; const v = A.view || ls.get(
 function cellVal(e, s, who) {
   const it = e.item || {}; const pid = PIDW(who);
   let r = s.r; if (r === '' || r == null) { if (s.t === 'w') r = s.pr0 || ''; else if (s.t === 'f') r = ''; else { const sg = suggest(e.ex, it, pid); r = sg ? sg.r : it.rmin || ''; } }
-  return {w: s.w, r};
+  return {w: s.w, r, band: s.band, as: s.as, done: s.done};
 }
-function cellTxt(e, v, who) { const pid = PIDW(who); if (isTime(e.ex)) return (v.r || '?') + ' s' + (num(v.kg) > 0 ? ' · ' + fmt(num(v.kg)) + ' kg' : ''); return (num(v.w) > 0 ? wx(e.ex, v.w, pid) + '×' : (EX[e.ex] && EX[e.ex].eq === 'bw' ? '' : '— × ')) + (v.r === '' || v.r == null ? '—' : v.r); }
+function cellTxt(e, v, who) { const pid = PIDW(who); if (isTime(e.ex)) return (v.r || '?') + ' s' + (num(v.kg) > 0 ? ' · ' + fmt(num(v.kg)) + ' kg' : ''); return (num(v.w) > 0 ? wx(e.ex, v.w, pid) + '×' : (EX[e.ex] && EX[e.ex].eq === 'bw' ? '' : '— × ')) + (v.r === '' || v.r == null ? '—' : v.r) + (AIDX(e.ex) && v.done && aidTxt(e.ex, v) ? ' · ' + aidTxt(e.ex, v) : ''); }
 function pairCard(ga) {
   const A = S.active; const [a, b] = grpOf(ga); const idxs = []; for (let k = a; k <= b; k++) idxs.push(k);
   const wd = k => allSetsOf(A.entries[k]).filter(o => o.t !== 'w' && o.done).length;
@@ -787,13 +798,13 @@ function pairCard(ga) {
   const rows = []; for (let j = 0; j < rowsN; j++) {
     const s0 = SETS(e, 'a')[j] || SETS(e, whos[whos.length - 1])[j]; const lab = s0.t === 'w' ? 'W' : s0.t === 'f' ? 'F' : String(++wi);
     const pv = prevS && s0.t !== 'w' ? prevS[pwi++] : null;
-    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${prevS ? `<span class="pprev">${pv ? esc(cellTxt(e, {w: pv.w, r: pv.r, kg: pv.kg}, 'a')) : '–'}</span>` : ''}${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${S.justDone === k ? ' pop' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r, kg: s.kg} : Object.assign({}, v, {kg: s.kg}), w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
+    rows.push(`<div class="prow${j === curJ ? ' cur' : ''}${s0.t === 'w' ? ' w' : ''}"><span class="pl ${s0.t}">${lab}</span>${prevS ? `<span class="pprev">${pv ? esc(cellTxt(e, {w: pv.w, r: pv.r, kg: pv.kg, band: pv.band, as: pv.as, done: true}, 'a')) : '–'}</span>` : ''}${whos.map(w => { const s = SETS(e, w)[j]; if (!s) return '<span class="pcell em"></span>'; const v = cellVal(e, s, w); const k = `${w}.${sel}.${j}`; return `<button class="pcell${s.done ? ' ok' : ''}${S.justDone === k ? ' pop' : ''}${s.t === 'f' && !s.done ? ' fl' : ''}${w === turn && j === SETS(e, w).findIndex(o => !o.done) ? ' tcur' : ''}" data-pc="${k}">${s.done ? '✓ ' : ''}${esc(cellTxt(e, s.done ? {w: s.w, r: s.r, kg: s.kg} : Object.assign({}, v, {kg: s.kg}), w))}${s.pr ? ' <b class="prb">PR</b>' : ''}</button>`; }).join('')}</div>`);
   }
   const names = prevS && prevS.length ? `<div class="prow hd"><span class="pl"></span><span class="pprev" style="font-weight:800">Prošli put</span><span class="xs mut" style="flex:1;text-align:center;font-weight:800">Danas</span></div>` : whos.length > 1 ? `<div class="prow hd"><span class="pl"></span>${whos.map(w => { const p = prof(PIDW(w)) || {}; return `<span class="pn${w === turn ? ' turn' : ''}" style="--pc:${esc(p.color || 'var(--acc)')}"><i style="background:${esc(p.color || 'var(--acc)')}"></i>${esc(p.name || '')}${w === turn ? '<em>na redu</em>' : ''}</span>`; }).join('')}</div>` : '';
   let go = ''; if (turn) { const tj = SETS(e, turn).findIndex(o => !o.done); const tp = prof(PIDW(turn)) || {}; const so = SETS(e, turn)[tj]; const n = so.t === 'w' ? 'zagrijavanje' : 'serija ' + SETS(e, turn).slice(0, tj + 1).filter(z => z.t !== 'w').length; const tc = tp.color || 'var(--acc)';
     go = `<div style="padding:4px 12px 0"><button class="btn w fgo" data-pcgo="${turn}.${sel}.${tj}" style="background:${esc(tc)};border-color:${esc(tc)};color:${onCol(tc)}">✓ ${whos.length > 1 ? esc(tp.name || '') + ': ' : ''}${n}${so.t === 'w' ? ' gotovo' : ' gotova'}</button></div>`; }
   return `<div class="ex pcard" id="ex${ga}">${tabs}<div class="h">${x.img ? `<button class="thumb" data-info="${sel}" aria-label="Kako se izvodi"><img src="img/${esc(e.ex)}_1.jpg" alt="">${exFig(e.ex, 17)}</button>` : `<button class="thumb" data-info="${sel}" aria-label="Info">${exFig(e.ex, 17)}</button>`}<button class="tog" data-tog="${ga}"><span class="nm">${esc(x.n)}</span>${x.en ? `<span class="exen">${esc(x.en)}</span>` : ''}<span class="xs mut" style="display:block;margin-top:3px">${range ? 'Cilj ' + esc((it.sets || '') + ' × ' + range) : ''}</span><span style="display:block;margin-top:3px">${tags}</span></button><button class="btn sm" data-menu="${sel}" aria-label="Opcije">⋯</button></div>
-  ${(prof().notes || {})[e.ex] ? `<div class="note" style="margin:0 12px 6px">${ico('pen', 14)} ${esc(prof().notes[e.ex])}</div>` : ''}<div class="pgrid">${names}${rows.join('')}</div>${go}
+  ${(prof().notes || {})[e.ex] ? `<div class="note" style="margin:0 12px 6px">${ico('pen', 14)} ${esc(prof().notes[e.ex])}</div>` : ''}${(() => { if (!AIDX(e.ex) || whos.length > 1) return ''; const ss = SETS(e, 'a'), cj = ss.findIndex(o => !o.done); if (cj < 0) return ''; const s1 = ss[cj], k1 = 'a.' + sel + '.' + cj; if (e.ex === 'band_pu') { const cb = s1.band != null ? num(s1.band) : lastAid(e.ex, 'band', ss, cj, A.profile); return `<div class="seg" style="margin:0 12px 8px">${[3, 2, 1, 0].map(b => `<button data-band="${k1}:${b}" class="${cb === b ? 'on' : ''}">${BAND[b][0]}</button>`).join('')}</div>`; } return `<div class="row" style="flex-wrap:nowrap;margin:0 12px 8px;gap:10px"><span class="sm" style="flex:1">Pomoć sprave (kg)</span><input class="in" style="width:110px" data-as="${k1}" inputmode="decimal" value="${esc(s1.as ?? '')}" placeholder="${esc(lastAid(e.ex, 'as', ss, cj, A.profile) ?? 'kg')}"></div>`; })()}<div class="pgrid">${names}${rows.join('')}</div>${go}
   <div class="ft"><span class="xs mut" style="flex:1">Dodir = odrađeno · dodir na ✓ = ispravi</span>${e.sets.some(s => s.done) || (e.sets2 || []).some(s => s.done) ? '' : `<button class="btn sm busyb" data-busy="${sel}">Zauzeto</button>`}<button class="btn sm addb" data-add="${sel}">+ Serija</button></div></div>`;
 }
 function bindPairCell(el) {
@@ -913,7 +924,9 @@ function focusBlock(e, i) {
   return `<div class="fblock">${rbar}<div class="row" style="flex-wrap:nowrap"><b style="flex:1">${title}</b><button class="tg${s.t === 'f' ? ' on f' : s.t === 'w' ? ' on w' : s.t === 'd' ? ' on d' : ''}" data-ty="${k}" aria-label="Vrsta serije">${s.t === 'w' ? 'Zagrij.' : s.t === 'f' ? 'Do otkaza' : s.t === 'd' ? 'Drop' : 'Radna'}</button></div>
   ${s.t === 'f' && !s.done ? '<p class="xs" style="color:var(--fail);margin:6px 0 0;font-weight:700">Radi dok više ne možeš s dobrom tehnikom, pa upiši koliko si stvarno napravio.</p>' : ''}
   ${!s.done && s.t === 'w' && !num(s.w) && hasW ? '<p class="xs mut fhint">Lagano: prazna šipka ili najlakša kila, oko 10 ponavljanja. Samo da zagriješ zglobove, kila nije važna.</p>' : ''}${!s.done && s.t !== 'w' && !num(s.w) && hasW && !sg && x.eq !== 'bw' ? '<p class="xs fhint"><b>Prvi put na ovoj vježbi?</b> Uzmi kilu s kojom možeš 10–12 ponavljanja, a zadnja 2 su teška. Idući put ti Spotter sam predloži kilu.</p>' : ''}
-  <div class="fsteps">${tm && isTW(e.ex) ? `<div class="fcol"><span>UTEG · kg</span><div><input class="fin" data-kg="${k}" inputmode="decimal" value="${esc(s.kg ?? '')}" placeholder="${esc(lastKg(e.ex, pid) || 'kg')}" aria-label="Kile"></div></div>` : ''}${hasW ? `<div class="fcol"><span>${x.eq === 'bw' ? 'DODATNI UTEG' : 'TEŽINA'} · ${unitOf(e.ex, pid)}</span><div>${step('w', -1)}<input class="fin" data-w="${k}" inputmode="decimal" value="${esc(wVal)}" placeholder="${x.eq === 'bw' ? '0' : '–'}" aria-label="Težina">${step('w', 1)}</div></div>` : ''}
+  ${BW_FR[e.ex] && !s.done && !bwAt(Date.now(), pid) ? '<p class="xs mut fhint">Upiši svoju težinu na vagi (Tijelo) pa se i ova vježba računa u dignute kile i napredak.</p>' : ''}
+  ${e.ex === 'band_pu' ? (() => { const cb = s.band != null ? num(s.band) : lastAid(e.ex, 'band', ss, fj, pid); return `<div class="xs mut" style="margin:10px 0 4px;font-weight:800;letter-spacing:.04em">TRAKA (POMOĆ)</div><div class="seg" style="margin:0">${[3, 2, 1, 0].map(b => `<button data-band="${k}:${b}" class="${cb === b ? 'on' : ''}">${BAND[b][0]}</button>`).join('')}</div>`; })() : ''}
+  <div class="fsteps">${e.ex === 'assist_pu' ? `<div class="fcol"><span>POMOĆ SPRAVE · kg</span><div><input class="fin" data-as="${k}" inputmode="decimal" value="${esc(s.as ?? '')}" placeholder="${esc(lastAid(e.ex, 'as', ss, fj, pid) ?? 'kg')}" aria-label="Pomoć sprave u kg"></div></div>` : ''}${tm && isTW(e.ex) ? `<div class="fcol"><span>UTEG · kg</span><div><input class="fin" data-kg="${k}" inputmode="decimal" value="${esc(s.kg ?? '')}" placeholder="${esc(lastKg(e.ex, pid) || 'kg')}" aria-label="Kile"></div></div>` : ''}${hasW ? `<div class="fcol"><span>${x.eq === 'bw' ? 'DODATNI UTEG' : 'TEŽINA'} · ${unitOf(e.ex, pid)}</span><div>${step('w', -1)}<input class="fin" data-w="${k}" inputmode="decimal" value="${esc(wVal)}" placeholder="${x.eq === 'bw' ? '0' : '–'}" aria-label="Težina">${step('w', 1)}</div></div>` : ''}
   <div class="fcol"><span>${tm ? 'SEKUNDE' : 'PONAVLJANJA'}</span><div>${step('r', -1)}<input class="fin" data-r="${k}" inputmode="numeric" value="${esc(s.r ?? '')}" placeholder="${esc(rPh)}" aria-label="Ponavljanja">${step('r', 1)}</div></div></div>
   ${s.done ? `<button class="btn w" data-ck="${k}">Poništi ovu seriju</button>` : `${tm ? `<button class="btn w" data-sw="${k}" style="margin-bottom:8px">▶ Štoperica</button>` : ''}<button class="btn p w fgo" data-ck="${k}">✓ Serija gotova</button>`}
   <div class="schips">${chips}</div>${lj >= 0 && dropOk(e.ex) && !A.partner ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap;margin-top:10px"><button class="btn sm dropb" data-drop="${i}:${lj}" style="flex:1;margin-top:0">+ Drop set nakon ove serije</button>${gq('drop')}</div>` : ''}</div>`;
@@ -958,6 +971,9 @@ function bindActive() {
   $('#wdisc').onclick = () => confirmBox(A.editing ? 'Odustati?' : 'Odbaci trening?', A.editing ? 'Izmjene neće biti spremljene.' : 'Ništa iz ovog treninga neće biti spremljeno.', A.editing ? 'Odustani' : 'Odbaci', discardActive, true);
   { const a1 = $('#wadd1'); if (a1) a1.onclick = () => $('#wadd').onclick(); const wr2 = $('#wready'); if (wr2) wr2.onclick = () => startChooser(true); }
   $('#wadd').onclick = () => pickExercise(id => { A.entries.push(Object.assign(mkEntry(null, id), {open: true})); saveDraft(); render(); setTimeout(() => { const el = $('#ex' + (A.entries.length - 1)); if (el) el.scrollIntoView({behavior: 'smooth'}); }, 50); });
+  document.querySelectorAll('[data-as]').forEach(x => x.onchange = () => { const [, , j, , ss] = idx(x.dataset.as); const v = num(x.value); ss[j].as = v > 0 ? v : ''; if (v > 0) for (let q = j + 1; q < ss.length; q++) if (!ss[q].done && !(num(ss[q].as) > 0)) ss[q].as = v; saveDraft(); });
+  document.querySelectorAll('[data-band]').forEach(x => x.onclick = () => { const p = x.dataset.band.split(':'); const b = +p.pop(); const [, , j, , ss] = idx(p.join(':')); for (let q = j; q < ss.length; q++) if (q === j || !ss[q].done) ss[q].band = b; saveDraft(); render(); });
+  document.querySelectorAll('[data-bsel]').forEach(x => x.onchange = () => { const [, , j, , ss] = idx(x.dataset.bsel); const b = +x.value; for (let q = j; q < ss.length; q++) if (q === j || !ss[q].done) ss[q].band = b; saveDraft(); });
   document.querySelectorAll('[data-kg]').forEach(x => x.onchange = () => { const [, , j, , ss] = idx(x.dataset.kg); const v = num(x.value); ss[j].kg = v > 0 ? v : ''; if (v > 0) for (let q = j + 1; q < ss.length; q++) if (!ss[q].done && !(num(ss[q].kg) > 0)) ss[q].kg = v; saveDraft(); });
   document.querySelectorAll('[data-w]').forEach(x => x.onchange = () => { const [e0, i, j, who, ss] = idx(x.dataset.w); { const nw = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); const er = limErr(e0.ex, nw, '', PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } } ss[j].w = fromU(e0.ex, num(x.value) ?? '', PIDW(who)); if (ss[j].t !== 'w') for (let k = j + 1; k < ss.length; k++) if (!ss[k].done && ss[k].t !== 'w') { ss[k].w = ss[j].w; const el = document.querySelector(`[data-w="${who}.${i}.${k}"]`); if (el && el !== document.activeElement) el.value = toU(e0.ex, ss[j].w, PIDW(who)); } if (ss[j].t !== 'w' && j === ss.findIndex(o => o.t !== 'w')) recalcWarm(e0, i, who); saveDraft(); });
   document.querySelectorAll('[data-r]').forEach(x => x.onchange = () => { const [e0, , j, who, ss] = idx(x.dataset.r); const er = limErr(e0.ex, '', num(x.value), PIDW(who)); x.classList.toggle('bad', !!er); if (er) { toast(er); return; } ss[j].r = num(x.value) ?? ''; saveDraft(); });
@@ -1009,9 +1025,15 @@ function checkSet(key, ov) {
   { const er = limErr(e.ex, s.w, s.r, pid); if (er) { toast(er); const el = document.querySelector(`[data-w="${key}"]`); if (el && num(s.w) > wMax(e.ex)) el.classList.add('bad'); return; } }
   if (num(s.w) > 0 && s.t !== 'w' && !(ov && ov.okBig)) { const okK = e.ex + '|' + pid; A.okW = A.okW || {}; const bw0 = bestOf(e.ex, A.id, pid).w; const lim = Math.max(bw0 * 1.5, A.okW[okK] || 0);
     if (bw0 > 0 && num(s.w) > lim + 1e-6) { const w0 = s.w, r0 = s.r; confirmBox(wt(e.ex, w0, pid) + '?', 'Tvoj najbolji na ovoj vježbi je ' + wt(e.ex, bw0, pid) + '. Je li težina točno upisana?', 'Da, točno', () => { A.okW[okK] = w0; checkSet(key, {w: w0, r: r0, okBig: 1}); }); return; } }
+  if (e.ex === 'band_pu' && s.band == null) s.band = lastAid(e.ex, 'band', ss, j, pid);
+  if (e.ex === 'assist_pu' && !(num(s.as) > 0)) { const a0 = lastAid(e.ex, 'as', ss, j, pid); if (a0 > 0) s.as = a0; }
   s.done = true; s.at = Date.now(); S.justDone = key; if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) {}
   { const nx = ss.find((o, k) => k > j && !o.done); if (nx && nx.t === 'd' && !num(nx.w) && num(s.w)) nx.w = dropW(e.ex, s.w, pid); }
-  if (!A.editing && working(s) && (isTime(e.ex) || !(num(s.w) > 0))) {
+  if (!A.editing && working(s) && AIDX(e.ex) && bwAt(Date.now(), pid) > 0) {
+    const b = bestEff(e.ex, A.id, pid), cur = e1s(e.ex, s, Date.now(), pid);
+    const sessionBest = Math.max(0, ...ss.filter((o, k) => k !== j && o.done && working(o)).map(o => e1s(e.ex, o, Date.now(), pid)));
+    if (b > 0 && cur > b + .01 && cur > sessionBest && calibrated(e.ex, pid)) { s.pr = true; prBan(pid, exName(e.ex) + ' · najbolje dosad: ' + (num(s.r) || 0) + ' pon. · ' + aidTxt(e.ex, s)); }
+  } else if (!A.editing && working(s) && (isTime(e.ex) || !(num(s.w) > 0))) {
     const b = bestBW(e.ex, A.id, pid); const cur = num(s.r) || 0;
     const sessionBest = Math.max(0, ...ss.filter((o, k) => k !== j && o.done && working(o) && (isTime(e.ex) || !(num(o.w) > 0))).map(o => num(o.r) || 0));
     if (b > 0 && cur > b && cur > sessionBest && calibrated(e.ex, pid) && cur >= calibFloor(e.ex, pid, true)) { s.pr = true; prBan(pid, exName(e.ex) + ' · ' + prTxt(e.ex, 0, cur) + ' (prije ' + prTxt(e.ex, 0, b) + ')'); }
@@ -1120,7 +1142,7 @@ async function finishWorkout() {
   const ups = Object.keys(MUS).filter(m => lvlFrom(after[m], 1) > lvlFrom(before[m], 1)).map(m => `<span class="lvup">${MUS[m]} <b>${lvlFrom(after[m], 1)}</b></span>`).join('');
   const newB = earnedBadges(S.pid).filter(b => !badgesBefore.some(x => x.id === b.id));
   const xpGain = Object.keys(MUS).map(m => [m, Math.round(after[m] - before[m])]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const vol = entries.reduce((n, e) => n + e.sets.filter(working).reduce((a, s) => a + s.w * s.r, 0), 0);
+  const vol = entries.reduce((n, e) => n + e.sets.filter(working).reduce((a, s) => a + setKg(e.ex, s, A.start, A.profile) * (s.r || 0), 0), 0);
   const nsets = entries.reduce((n, e) => n + e.sets.filter(working).length, 0);
   const prList = []; entries.forEach(e => e.sets.forEach(s => { if (s.pr) prList.push({ex: e.ex, w: s.w, r: s.r, pid: A.profile}); }));
   entries2.forEach(e => e.sets.forEach(s => { if (s.pr) prList.push({ex: e.ex, w: s.w, r: s.r, pid: A.partner}); }));
@@ -1376,7 +1398,7 @@ function muscleStats(m) {
   const last = ws.find(w => (w.entries || []).some(e => EX[e.ex] && EX[e.ex].p.includes(m)));
   const cut = Date.now() - 28 * 864e5; const exs = {}; ws.filter(w => w.start >= cut).forEach(w => w.entries.forEach(e => { if (EX[e.ex] && EX[e.ex].p.includes(m)) exs[e.ex] = (exs[e.ex] || 0) + e.sets.filter(working).length; }));
   const top = Object.keys(exs).sort((a, b) => exs[b] - exs[a]).slice(0, 2);
-  let gain = null; if (top[0] && !isTime(top[0])) { let before = 0, now = 0; ws.forEach(w => w.entries.forEach(e => { if (e.ex !== top[0]) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1(s.w, s.r))); if (w.start < cut) before = Math.max(before, v); else now = Math.max(now, v); })); if (before && now) gain = Math.round((now - before) / before * 100); }
+  let gain = null; if (top[0] && !isTime(top[0])) { let before = 0, now = 0; ws.forEach(w => w.entries.forEach(e => { if (e.ex !== top[0]) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1s(e.ex, s, w.start, w.profile))); if (w.start < cut) before = Math.max(before, v); else now = Math.max(now, v); })); if (before && now) gain = Math.round((now - before) / before * 100); }
   return {sets: f[m] || 0, rec: r[m], lvl: lvlFrom(xp[m] || 0, 1), last, top, gain, tgt: BODY_TGT[m] || 10};
 }
 function muscleCard(m) {
@@ -1633,7 +1655,7 @@ function testResult(res) {
 function monthStats(y, m) {
   const ws = myW().filter(w => { const d = new Date(w.start); return d.getFullYear() === y && d.getMonth() === m && !w.test; });
   const sets = ws.reduce((a, w) => a + w.entries.reduce((b, e) => b + e.sets.filter(working).length, 0), 0);
-  const vol = ws.reduce((a, w) => a + w.entries.reduce((b, e) => b + e.sets.filter(working).reduce((c, s) => c + s.w * s.r, 0), 0), 0);
+  const vol = ws.reduce((a, w) => a + w.entries.reduce((b, e) => b + e.sets.filter(working).reduce((c, s) => c + setKg(e.ex, s, w.start, w.profile) * (s.r || 0), 0), 0), 0);
   const prs = myW().filter(w => { const d = new Date(w.start); return d.getFullYear() === y && d.getMonth() === m; }).reduce((a, w) => a + w.entries.reduce((b, e) => b + e.sets.filter(s => s.pr).length, 0), 0);
   return {ws, n: ws.length, sets, vol, prs};
 }
@@ -1643,7 +1665,7 @@ function monthReport() {
   const delta = (x, y2) => y2 ? `<span class="xs" style="color:${x >= y2 ? 'var(--ok)' : 'var(--bad)'}">${x >= y2 ? '+' : ''}${Math.round((x - y2) / y2 * 100)}%</span>` : '';
   const startT = d.getTime(), endT = new Date(y, m + 1, 1).getTime();
   const gains = []; const ids = new Set(a.ws.flatMap(w => w.entries.map(e => e.ex)));
-  ids.forEach(id => { if (isTime(id)) return; let before = 0, during = 0; myW().forEach(w => w.entries.forEach(e => { if (e.ex !== id) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1(s.w, s.r))); if (w.start < startT) before = Math.max(before, v); else if (w.start < endT) during = Math.max(during, v); })); if (before && during > before) gains.push([id, (during - before) / before * 100]); });
+  ids.forEach(id => { if (isTime(id)) return; let before = 0, during = 0; myW().forEach(w => w.entries.forEach(e => { if (e.ex !== id) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1s(e.ex, s, w.start, w.profile))); if (w.start < startT) before = Math.max(before, v); else if (w.start < endT) during = Math.max(during, v); })); if (before && during > before) gains.push([id, (during - before) / before * 100]); });
   gains.sort((p, q) => q[1] - p[1]);
   const f = fracSets(a.ws); const topM = Object.keys(f).sort((p, q) => f[q] - f[p]).filter(k => f[k] > 0).slice(0, 3);
   return `<div class="card"><div class="row"><button class="btn sm" id="mprev" aria-label="Prethodni mjesec">‹</button><b style="flex:1;text-align:center">${['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'][m]} ${y}</b><button class="btn sm" id="mnext" aria-label="Sljedeći mjesec" ${S.repMonth === 0 ? 'disabled' : ''}>›</button></div>
@@ -2183,7 +2205,7 @@ function wDetailRows(w, compact) {
 }
 async function workoutDetailImg(w) {
   const p = prof(w.profile) || {}; const ws = w.entries.flatMap(e => e.sets.filter(s => s.done !== false && working(s)));
-  const vol = ws.reduce((a, s) => a + (num(s.w) || 0) * (num(s.r) || 0), 0), mins = Math.max(1, Math.round(((w.end || w.start) - w.start) / 60000)), prs = ws.filter(s => s.pr).length;
+  const vol = w.entries.reduce((a, e) => a + e.sets.filter(s => s.done !== false && working(s)).reduce((b, s) => b + setKg(e.ex, s, w.start, w.profile) * (num(s.r) || 0), 0), 0), mins = Math.max(1, Math.round(((w.end || w.start) - w.start) / 60000)), prs = ws.filter(s => s.pr).length;
   return detailCanvas({AC: p.color || '#ff5a1f', kicker: 'SPOTTER · DETALJI', who: (p.name ? p.name + ' · ' : '') + new Date(w.start).toLocaleDateString('hr-HR', {day: 'numeric', month: 'long'}), title: w.name || 'Trening',
     stats: [mins + ' min', ws.length + ' serija', vol >= 100 ? skR(vol, w.profile) : '', prs ? prs + ' 🏆' : ''].filter(Boolean).join(' · '), rows: wDetailRows(w)});
 }
@@ -2242,7 +2264,7 @@ async function workoutCard(w) {
   try { await document.fonts.ready; } catch (e) {}
   const F = (wgt, sz, fam) => `${wgt} ${sz}px ${fam === 'c' ? 'Nunito, "Arial Narrow", sans-serif' : 'Nunito, Helvetica, Arial, sans-serif'}`;
   const ws = w.entries.flatMap(e => e.sets.filter(working).map(s => ({e, s})));
-  const vol = ws.reduce((a, {s}) => a + (s.w || 0) * (s.r || 0), 0);
+  const vol = ws.reduce((a, {e, s}) => a + setKg(e.ex, s, w.start, w.profile) * (s.r || 0), 0);
   const mins = Math.max(1, Math.round(((w.end || w.start) - w.start) / 60000));
   const prs = w.entries.reduce((a, e) => a + e.sets.filter(s => s.pr).length, 0);
   const f = fracSets([w]); const mx = Math.max(.01, ...Object.values(f));
@@ -2300,10 +2322,10 @@ function periodRange(kind, back) {
 function periodStats(a, b) {
   const all = myW(); const ws = all.filter(w => w.start >= a.getTime() && w.start < b.getTime() && !w.test && !w.challenge);
   const sets = ws.reduce((x, w) => x + w.entries.reduce((y, e) => y + e.sets.filter(working).length, 0), 0);
-  const vol = ws.reduce((x, w) => x + w.entries.reduce((y, e) => y + e.sets.filter(working).reduce((z, s) => z + (s.w || 0) * (s.r || 0), 0), 0), 0);
+  const vol = ws.reduce((x, w) => x + w.entries.reduce((y, e) => y + e.sets.filter(working).reduce((z, s) => z + setKg(e.ex, s, w.start, w.profile) * (s.r || 0), 0), 0), 0);
   const prs = ws.reduce((x, w) => x + w.entries.reduce((y, e) => y + e.sets.filter(s => s.pr).length, 0), 0);
   const mins = ws.reduce((x, w) => x + Math.max(0, Math.round(((w.end || w.start) - w.start) / 60000)), 0);
-  const gains = []; new Set(ws.flatMap(w => w.entries.map(e => e.ex))).forEach(id => { if (isTime(id)) return; let before = 0, during = 0; all.forEach(w => w.entries.forEach(e => { if (e.ex !== id) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1(s.w, s.r))); if (w.start < a.getTime()) before = Math.max(before, v); else if (w.start < b.getTime()) during = Math.max(during, v); })); if (before && during > before) gains.push([id, (during - before) / before * 100]); });
+  const gains = []; new Set(ws.flatMap(w => w.entries.map(e => e.ex))).forEach(id => { if (isTime(id)) return; let before = 0, during = 0; all.forEach(w => w.entries.forEach(e => { if (e.ex !== id) return; const v = Math.max(0, ...e.sets.filter(working).map(s => e1s(e.ex, s, w.start, w.profile))); if (w.start < a.getTime()) before = Math.max(before, v); else if (w.start < b.getTime()) during = Math.max(during, v); })); if (before && during > before) gains.push([id, (during - before) / before * 100]); });
   gains.sort((p, q) => q[1] - p[1]);
   return {ws, n: ws.length, sets, vol, prs, mins, gains, f: fracSets(ws)};
 }
@@ -2996,7 +3018,7 @@ function tilesBind() {
 /* napredak snage: ovaj mjesec, a ako tu još nema rasta, zadnjih 30 pa 90 dana */
 function progGain() {
   const all = myW().filter(w => !w.challenge), now = Date.now(), ms = monthStart().getTime();
-  const calc = a => { const ws = all.filter(w => w.start >= a); const rows = []; new Set(ws.flatMap(w => (w.entries || []).map(e => e.ex))).forEach(id => { if (isTime(id) || isCardio(id)) return; let b = 0, d = 0; all.forEach(w => (w.entries || []).forEach(e => { if (e.ex !== id) return; const v = Math.max(0, ...(e.sets || []).filter(working).map(s => e1(s.w, s.r))); if (w.start < a) b = Math.max(b, v); else d = Math.max(d, v); })); if (b > 0 && d > b + .01) rows.push([id, b, d, (d - b) / b * 100]); }); rows.sort((x, y) => y[3] - x[3]); return {ws, rows}; };
+  const calc = a => { const ws = all.filter(w => w.start >= a); const rows = []; new Set(ws.flatMap(w => (w.entries || []).map(e => e.ex))).forEach(id => { if (isTime(id) || isCardio(id)) return; let b = 0, d = 0; all.forEach(w => (w.entries || []).forEach(e => { if (e.ex !== id) return; const v = Math.max(0, ...(e.sets || []).filter(working).map(s => e1s(e.ex, s, w.start, w.profile))); if (w.start < a) b = Math.max(b, v); else d = Math.max(d, v); })); if (b > 0 && d > b + .01) rows.push([id, b, d, (d - b) / b * 100]); }); rows.sort((x, y) => y[3] - x[3]); return {ws, rows}; };
   let lab = 'OVAJ MJESEC', R = calc(ms);
   if (!R.rows.length) { const R2 = calc(now - 30 * 864e5); if (R2.rows.length) { lab = 'ZADNJIH 30 DANA'; R = R2; } else { const R3 = calc(now - 90 * 864e5); if (R3.rows.length) { lab = 'ZADNJA 3 MJESECA'; R = R3; } } }
   const top = R.rows.slice(0, 5), avg = top.length ? Math.round(top.reduce((x, y) => x + y[3], 0) / top.length) : 0;
@@ -3006,7 +3028,7 @@ function progHero() {
   const G = progGain(), all = G.all; let lab = G.lab; const R = {ws: G.ws, rows: G.rows};
   const ws = R.ws, top = G.top, avg = G.avg, mx = top.length ? top[0][3] : 1;
   const prs = ws.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + (e.sets || []).filter(s => s.pr).length, 0), 0);
-  const vol = ws.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + (e.sets || []).filter(working).reduce((z, s) => z + (s.w || 0) * (s.r || 0), 0), 0), 0);
+  const vol = ws.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + (e.sets || []).filter(working).reduce((z, s) => z + setKg(e.ex, s, w.start, w.profile) * (s.r || 0), 0), 0), 0);
   const big = avg > 0 ? '+' + avg + ' %' : String(ws.filter(w => !w.cardio).length); if (avg <= 0) lab = 'TRENINZI OVAJ MJESEC';
   return `<div class="card phero"><div class="lb2">${avg > 0 ? 'SNAGA · ' + lab : lab}</div><div class="pbig">${big}</div><div class="sm" style="opacity:.85;font-weight:700">${avg > 0 ? 'prosječno na vježbama na kojima si jači nego prije' : all.length ? 'Napredak se pokaže čim digneš više ili napraviš ponavljanje više' : 'Kreni s prvim treninzima i ovdje ćeš vidjeti koliko jačaš'}</div></div>
   <div class="pstats"><div><b style="color:#d99a12">${prs}</b><span>${prs === 1 ? 'rekord' : 'rekorda'}</span></div><div><b style="color:var(--c-food)">${ws.filter(w => !w.cardio).length}</b><span>treninga</span></div><div><b style="color:var(--acc)">${vol >= 1000 ? fmt(Math.round(vol / 100) / 10) + ' t' : Math.round(vol) + ' kg'}</b><span>dignuto</span></div></div>
@@ -3795,7 +3817,7 @@ function weekReportCard() {
   if (p.wrSeen === key) return '';
   const all = myW(); const W = all.filter(w => w.start >= a && w.start < b), P = all.filter(w => w.start >= a - 7 * 864e5 && w.start < a);
   if (!W.length) return '';
-  const st = ws => { const tr = ws.filter(w => !w.challenge && !w.cardio).length; const sets = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(working).length, 0), 0); const vol = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(working).reduce((z, s) => z + (s.w || 0) * (s.r || 0), 0), 0), 0); const pr = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(s => s.pr).length, 0), 0); return {tr, sets, vol, pr, cm: ws.reduce((n, w) => n + cardioMin(w), 0), ch: ws.filter(w => w.challenge).length}; };
+  const st = ws => { const tr = ws.filter(w => !w.challenge && !w.cardio).length; const sets = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(working).length, 0), 0); const vol = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(working).reduce((z, s) => z + setKg(e.ex, s, w.start, w.profile) * (s.r || 0), 0), 0), 0); const pr = ws.reduce((n, w) => n + (w.entries || []).reduce((q, e) => q + (e.sets || []).filter(s => s.pr).length, 0), 0); return {tr, sets, vol, pr, cm: ws.reduce((n, w) => n + cardioMin(w), 0), ch: ws.filter(w => w.challenge).length}; };
   const A = st(W), B = st(P); const dif = (x, y) => y && Math.round((x - y) / y * 100) === 0 ? '<span>=</span>' : y ? (x >= y ? '<span style="color:var(--ok)">▲ ' : '<span style="color:var(--fail)">▼ ') + Math.abs(Math.round((x - y) / y * 100)) + ' %</span>' : '';
   const fs = fracSets(W.filter(w => !w.cardio)); const grp = GROUPS.map(([g, ms]) => [g, ms.reduce((n, m) => n + (fs[m] || 0), 0)]).sort((x, y) => y[1] - x[1]);
   const low = grp.filter(([, v]) => v < 4).map(([g]) => g);
@@ -4339,7 +4361,7 @@ function avAppTip(nW) {
 /* pohvale za napredak i uspjehe (avatar) */
 function avPraise() {
   const out = [], ws = myW().filter(w => !w.test && !w.challenge), now = new Date(), wk = weekStart(now).getTime(), pw = wk - 7 * 864e5, el = Date.now() - wk;
-  const vol = a => a.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + e.sets.filter(working).reduce((z, s) => z + (s.w || 0) * (s.r || 0), 0), 0), 0);
+  const vol = a => a.reduce((x, w) => x + (w.entries || []).reduce((y, e) => y + e.sets.filter(working).reduce((z, s) => z + setKg(e.ex, s, w.start, w.profile) * (s.r || 0), 0), 0), 0);
   const cur = ws.filter(w => w.start >= wk), last = ws.filter(w => w.start >= pw && w.start < wk), lastSame = last.filter(w => w.start < pw + el);
   if (cur.length >= 2 && cur.length > last.length && last.length) out.push('Bravo! Ovaj tjedan već ' + cur.length + ' treninga, više nego cijeli prošli tjedan.');
   else if (cur.length >= 2 && cur.length > lastSame.length) out.push('Ovaj tjedan si vrijedniji nego prošli: ' + cur.length + ' treninga do sada. Samo tako!');
@@ -4384,7 +4406,7 @@ function avTips() {
     if (low[1] < .5 && avg >= .55) week = 'Prošli tjedan smo malo zanemarili ' + low[0] + ': oko ' + Math.round(low[2]) + (Math.round(low[2]) === 1 ? ' serija' : ' serija') + ' po mišiću, a preporuka je 10 i više. Ovaj tjedan ih ubacimo više?';
     const push = (f.chest || 0) + (f.frontDelt || 0) + (f.triceps || 0), pull = (f.lats || 0) + (f.midBack || 0) + (f.rearDelt || 0) + (f.biceps || 0);
     if (push >= 10 && push >= pull * 1.6) out.push('Prošli tjedan je bilo puno guranja, a malo vuče. Dodajmo leđa da ramena ostanu zdrava.');
-    const vol = L => L.reduce((a, w) => a + (w.entries || []).reduce((b, e) => b + (e.sets || []).filter(working).reduce((c, x) => c + (x.w || 0) * (x.r || 0), 0), 0), 0);
+    const vol = L => L.reduce((a, w) => a + (w.entries || []).reduce((b, e) => b + (e.sets || []).filter(working).reduce((c, x) => c + setKg(e.ex, x, w.start, w.profile) * (x.r || 0), 0), 0), 0);
     const v1 = vol(last), v0 = vol(prev);
     if (v0 > 0 && v1 > 0) { const d = Math.round((v1 - v0) / v0 * 100); if (d >= 10) out.push('Prošli tjedan smo dignuli ' + d + ' % više nego tjedan prije. Tako se napreduje!'); else if (d <= -25 && !last.some(w => w.deload) && !vacWeek(pw)) out.push('Prošli tjedan je bio ' + (-d) + ' % lakši od prethodnog. Ako nije bio namjerni odmor, ovaj tjedan ga vratimo.'); }
   }
@@ -4552,7 +4574,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {inc: id => inc(id), stm: id => stepModal(id), ban: o => FxBan.show(o), chr: (l, t) => chReveal(l, t), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
+if (localStorage.getItem('__cfg')) window.__avDbg = {S: () => S, inc: id => inc(id), skg: (ex, s, t) => setKg(ex, s, t), bwa: t => bwAt(t || Date.now()), stm: id => stepModal(id), ban: o => FxBan.show(o), chr: (l, t) => chReveal(l, t), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
@@ -5395,8 +5417,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23e';
+const WN_VER = '2026-12-23f';
 const WHATS_NEW = [
+  ['2026-12-23f', 'Vježbe s vlastitom težinom: zgibovi, propadanja, sklekovi i slično sad računaju tvoju težinu s vage u dignute kile i napredak. Zgib s trakom: biraš traku (jaka, srednja, lagana, bez), lakša traka = napredak. Potpomognuti zgib: upisuješ pomoć sprave u kg, manje pomoći = napredak.'],
   ['2026-12-23e', 'Triceps na sajli u tri verzije: ravna šipka, V / kosa šipka i uže (špage), svaka sa svojim kilama i rekordima.'],
   ['2026-12-23d', 'Razdvoji superset: u izborniku ⋯ uz vježbu iz superseta (ili kruga), vježbe se rade zasebno u tom treningu.'],
   ['2026-12-23c', 'Korak kile za pojedinu vježbu: u izborniku ⋯ uz vježbu odabereš za koliko se kila mijenja (npr. 1 kg), vrijedi u svim treninzima.'],
