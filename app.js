@@ -88,7 +88,7 @@ const isTime = id => EX[id] && EX[id].eq === 'time';
 const isTW = id => !!(EX[id] && EX[id].tw);
 const tTxt = s => (s.r || 0) + ' s' + (num(s.kg) > 0 ? ' · ' + fmt(num(s.kg)) + ' kg' : '');
 const lastKg = (ex, pid) => { const h = (S.workouts || []).filter(w => w.profile === (pid || S.pid)).sort((a, b) => b.start - a.start); for (const w of h) for (const e of w.entries || []) if (e.ex === ex) { const s = (e.sets || []).find(x => num(x.kg) > 0); if (s) return num(s.kg); } return ''; };
-const inc = (id, pid) => { const q = EX[id] ? EX[id].eq : 'bb'; if (q === 'bw' || q === 'time') return 0; const pp = prof(pid || S.pid) || {}; const sm = pp.smallStep; if ((q === 'cable' || q === 'machine') && unitOf(id, pid) === 'kg') { const g = (pp.gyms || []).find(x => x.id === pp.gym); if (g && g.cable) return g.cable; } if (unitOf(id, pid) === 'lb') return (sm ? 2.5 : 5) * LB; return q === 'db' ? (sm ? 1 : 2) : (sm ? 1.25 : 2.5); };
+const inc = (id, pid) => { const q = EX[id] ? EX[id].eq : 'bb'; if (q === 'bw' || q === 'time') return 0; const pp = prof(pid || S.pid) || {}; const sm = pp.smallStep; { const xs = (pp.exStep || {})[id]; if (xs > 0 && unitOf(id, pid) === 'kg') return xs; } if ((q === 'cable' || q === 'machine') && unitOf(id, pid) === 'kg') { const g = (pp.gyms || []).find(x => x.id === pp.gym); if (g && g.cable) return g.cable; } if (unitOf(id, pid) === 'lb') return (sm ? 2.5 : 5) * LB; return q === 'db' ? (sm ? 1 : 2) : (sm ? 1.25 : 2.5); };
 const LB = 0.45359237;
 const unitOf = (ex, pid) => { const p = prof(pid || S.pid) || {}; const o = (p.exUnit || {})[ex]; if (o) return o; if (EX[ex] && EX[ex].eq === 'db') { const g = (p.gyms || []).find(x => x.id === p.gym); if (g && (g.db || []).length) return g.dbUnit; } return p.unit === 'lb' ? 'lb' : p.dbLb && EX[ex] && EX[ex].eq === 'db' ? 'lb' : 'kg'; };
 const SU = pid => ((prof(pid || S.pid) || {}).statU === 'lb' ? 'lb' : 'kg');
@@ -397,7 +397,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23a';
+const APP_VERSION = '2026-12-23d';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1076,9 +1076,11 @@ function addWarmup(i) {
 
 function entryMenu(i) {
   const A = S.active; const e = A.entries[i];
-  modal(exName(e.ex), `<div class="menu"><button id="m0">Sprava zauzeta: brza zamjena</button><button id="m6">Bilješka za ovu vježbu</button><button id="m1">Kako se izvodi</button><button id="m2">Zamijeni vježbu</button><button id="m3">Pomakni gore</button><button id="m4">Pomakni dolje</button><button id="m5" style="color:var(--bad)">Ukloni iz treninga</button></div>`, b => {
+  modal(exName(e.ex), `<div class="menu"><button id="m0">Sprava zauzeta: brza zamjena</button><button id="m6">Bilješka za ovu vježbu</button>${inc(e.ex) && unitOf(e.ex) === 'kg' ? `<button id="m7">Korak kile: ${kgStep(inc(e.ex))} kg</button>` : ''}<button id="m1">Kako se izvodi</button>${(() => { const [ga, gb] = grpOf(i); return gb > ga ? `<button id="m8">${e.item.g === 'Krug' ? 'Razdvoji krug' : 'Razdvoji superset'}</button>` : ''; })()}<button id="m2">Zamijeni vježbu</button><button id="m3">Pomakni gore</button><button id="m4">Pomakni dolje</button><button id="m5" style="color:var(--bad)">Ukloni iz treninga</button></div>`, b => {
     b.querySelector('#m0').onclick = () => busyModal(i);
     b.querySelector('#m1').onclick = () => exInfo(e.ex);
+    { const m8 = b.querySelector('#m8'); if (m8) m8.onclick = () => { const [ga, gb] = grpOf(i); const kr = e.item.g === 'Krug'; for (let k = ga; k <= gb; k++) { const it = Object.assign({}, A.entries[k].item); delete it.g; A.entries[k].item = it; } closeModal(); saveDraft(); render(); toast((kr ? 'Krug razdvojen' : 'Superset razdvojen') + ': ' + (gb - ga + 1) + ' zasebne vježbe'); }; }
+    { const m7 = b.querySelector('#m7'); if (m7) m7.onclick = () => stepModal(e.ex); }
     b.querySelector('#m6').onclick = () => { const p = prof(); const cur = (p.notes || {})[e.ex] || ''; modal('Bilješka · ' + exName(e.ex), `<p class="sm mut" style="margin-top:-4px">Pokazuje se uvijek kad radiš ovu vježbu, u svakom treningu.</p><textarea class="in" id="nt2" rows="3" maxlength="300" placeholder="npr. sjedalo na 4, hvat malo širi">${esc(cur)}</textarea><button class="btn p w" id="nts2" style="margin-top:10px">Spremi</button>`, c => { const t = c.querySelector('#nt2'); setTimeout(() => t.focus(), 100); c.querySelector('#nts2').onclick = async () => { const v = t.value.trim(); p.notes = Object.assign({}, p.notes || {}); if (v) p.notes[e.ex] = v; else delete p.notes[e.ex]; await saveProf(p); closeModal(); render(); toast(v ? 'Bilješka spremljena' : 'Bilješka obrisana'); }; }); };
     b.querySelector('#m2').onclick = () => pickExercise(id => { const n = mkEntry(e.item ? Object.assign({}, e.item, {ex: id}) : null, id); n.open = e.open; A.entries[i] = n; saveDraft(); render(); }, null, e.ex);
     b.querySelector('#m3').onclick = () => { if (i > 0) [A.entries[i - 1], A.entries[i]] = [A.entries[i], A.entries[i - 1]]; closeModal(); saveDraft(); render(); };
@@ -1294,6 +1296,18 @@ function exInfo(id) {
   });
 }
 
+
+/* korak kile za jednu vježbu (npr. sprava ide po 1 kg); vrijedi u svim treninzima, inače korak iz Mog gyma */
+function stepModal(id) {
+  const p = prof(), own = (p.exStep || {})[id], cur = inc(id);
+  const opts = [0.5, 1, 1.25, 2, 2.5, 5];
+  modal('Korak kile · ' + exName(id), `<p class="sm mut" style="margin-top:-4px">Za koliko se kila mijenja na − / + i u prijedlogu kile za ovu vježbu, u svakom treningu.</p><div class="seg" style="flex-wrap:wrap">${opts.map(v => `<button data-st="${v}" class="${cur === v ? 'on' : ''}">${kgStep(v)} kg</button>`).join('')}</div>${own ? '<button class="btn w" id="stdef" style="margin-top:12px">Kao u Mom gymu</button>' : ''}`, c => {
+    const set = async v => { p.exStep = Object.assign({}, p.exStep || {}); if (v) p.exStep[id] = v; else delete p.exStep[id]; await saveProf(p); closeModal(); render(); toast('Korak za ' + exName(id) + ': ' + kgStep(inc(id)) + ' kg'); };
+    c.querySelectorAll('[data-st]').forEach(x => x.onclick = () => set(+x.dataset.st));
+    const d = c.querySelector('#stdef'); if (d) d.onclick = () => set(0);
+  });
+}
+const kgStep = v => String(Math.round(v * 100) / 100).replace('.', ',');
 /* ---------- Povijest ---------- */
 /* prazni ekrani za novog korisnika (18. 12.) */
 function emptyCard(ic, t, d, items, btn) {
@@ -1536,7 +1550,7 @@ function bindCoach() {
   document.querySelectorAll('[data-keep]').forEach(b => b.onclick = async () => { p.stallSnooze = Object.assign({}, p.stallSnooze || {}, {[b.dataset.keep]: Date.now()}); await saveProf(p); toast('U redu, pratim je još 3 tjedna'); render(); });
 }
 /* ---------- sprava zauzeta (#27) ---------- */
-const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: ['bench', 'htbench'], pallof_band: 'bands', band_glute_bridge: 'bands', clamshell: 'bands', suitcase_carry: 'kb', kb_walk_lunge: 'kb', tk_kb_hold: 'kb', nordic_curl: ['nordic', 'ghd'], sled_push: 'sled', battle_rope: 'battle', iso_row_m: 'isorow', back_ext_m: 'backext', pendulum_sq: 'pendulum', vsquat_m: 'vsquat', sissy_sq: 'sissy', rev_hyper: 'revhyper', ab_wheel: 'abwheel', torso_rot_m: 'torso', c_rope: 'jrope', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', band_pu: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
+const NEED = {bench_bb: 'bench', bench_db: 'bench', fly_db: 'bench', incline_bb: 'incline', incline_db: 'incline', fly_inc_lh: 'incline', row_inc: 'incline', rev_fly: 'incline', inc_curl: 'incline', squat: 'rack', ohp_bb: 'rack', hip_thrust: ['bench', 'htbench'], pallof_band: 'bands', band_glute_bridge: 'bands', clamshell: 'bands', suitcase_carry: 'kb', kb_walk_lunge: 'kb', tk_kb_hold: 'kb', nordic_curl: ['nordic', 'ghd'], sled_push: 'sled', battle_rope: 'battle', iso_row_m: 'isorow', back_ext_m: 'backext', pendulum_sq: 'pendulum', vsquat_m: 'vsquat', sissy_sq: 'sissy', rev_hyper: 'revhyper', ab_wheel: 'abwheel', torso_rot_m: 'torso', c_rope: 'jrope', preacher: 'preacher', skull: 'bench', ohp_db: 'bench', lat_pd: 'latpd', cg_pd: 'latpd', leg_press: 'legpress', calf_press: 'legpress', leg_ext: 'legext', leg_curl: 'legcurl', chest_press_m: 'chestm', calf_stand: 'calf', pullup: 'pullup', band_pu: 'pullup', hlr: 'pullup', dips: 'dips', pec_deck: 'pecdeck', chest_press_inc_m: 'chestinc', decline_bb: 'decline', smith_bench: 'smith', smith_incline: 'smith', row_m: 'rowm', high_row_m: 'rowm', tbar: 'tbar', cs_row: 'csrow', assist_pu: 'assist', pullover_m: 'pullm', hyperext: 'hyper', sh_press_m: 'shpress', lat_raise_m: 'latraise', rev_pec: 'revpec', smith_ohp: 'smith', landmine_press: 'landmine', curl_m: 'bicm', preacher_m: 'bicm', tri_ext_m: 'trim', dip_m: 'trim', ez_curl: 'ez', ez_skull: 'ez', hack_sq: 'hack', belt_sq: 'belt', smith_squat: 'smith', smith_decline: 'smith', smith_cg: 'smith', smith_pushup: 'smith', seated_curl: 'legcurls', abductor: 'abd', adductor: 'add', hip_thrust_m: 'hipm', kickback_m: 'kickm', seated_calf: 'calfs', ghr: 'ghd', trap_dl: 'trapbar', ab_crunch_m: 'abm', captain: 'captain', decline_crunch: 'abbench', mb_slam: 'medball', c_stairs: 'stairs', c_airbike: 'airbike', c_ski: 'ski', wall_ball: 'medball', box_jump: 'box', kb_swing: 'kb', band_row: 'bands', band_pull: 'bands', c_row: 'rower', c_ellip: 'ellip'};
 const needOf = id => NEED[id] || (EX[id] && EX[id].eq === 'cable' ? 'cable' : null);
 const needIn = (id, have) => { const n = needOf(id); return !n || [].concat(n).some(x => have.has(x)); };
 function busyAlts(id, used) {
@@ -4538,7 +4552,7 @@ setInterval(() => { if (document.hidden || AV_RM()) return; const mod = document
   document.querySelectorAll('.avb').forEach(el => { if (!el._st || el._an || Date.now() < (el._next || 0)) return; if (mod && !el.closest('#mod')) return; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) return; el._next = Date.now() + 12000 + Math.random() * 8000; AvAnim.idle(el); });
 }, 1000);
 function avPop(el, st, w) { AvAnim.bind(el, st, w); AvAnim.tap(el); }
-if (localStorage.getItem('__cfg')) window.__avDbg = {ban: o => FxBan.show(o), chr: (l, t) => chReveal(l, t), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
+if (localStorage.getItem('__cfg')) window.__avDbg = {inc: id => inc(id), stm: id => stepModal(id), ban: o => FxBan.show(o), chr: (l, t) => chReveal(l, t), rev: () => badgeRevoke(), pf: () => prof(), play: (el, n) => AvAnim.play(el, n), svg: (o, w) => avSvg(o, w), names: () => Object.keys(AV_ANIMS), anims: () => AV_ANIMS, hs: () => AV_HS, st: () => S.avSt, sw: rid => startWorkout(S.routines.find(r => r.id === rid)), wimg: () => workoutCard(myW()[0]), look: () => lookModal(), wrap: b => wrapModal(b || 0), tms: (m, a, b) => tmScore(m, a, b), rec: () => recovery(), rt: id => JSON.parse(JSON.stringify(S.routines.find(r => r.id === id) || null)), exn: id => exName(id), wod: W => wodModal(W), wbox: W => wodBox({wod: W}), pimg: (k, b) => periodCard(k, b || 0)};
 /* ---------- Sprave i vježbe: vodič kroz opremu teretane ---------- */
 /* [što je i kako se namjesti, česte greške] */
 const EQ_INFO = {
@@ -5381,8 +5395,11 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23a';
+const WN_VER = '2026-12-23d';
 const WHATS_NEW = [
+  ['2026-12-23d', 'Razdvoji superset: u izborniku ⋯ uz vježbu iz superseta (ili kruga), vježbe se rade zasebno u tom treningu.'],
+  ['2026-12-23c', 'Korak kile za pojedinu vježbu: u izborniku ⋯ uz vježbu odabereš za koliko se kila mijenja (npr. 1 kg), vrijedi u svim treninzima.'],
+  ['2026-12-23b', 'Nove vježbe na Smith spravi: potisak s negativne klupe, potisak uskim hvatom i sklek na šipki.'],
   ['2026-12-23a', 'Novi izgled: svako područje u svojoj boji, krugovi dana koje sam biraš (i mjesečni cilj), pločice Prehrana, Tijelo, Napredak i Tim, silueta mišića na današnjem treningu, Napredak na prvi pogled i svi rekordi, kraj treninga s krugovima. Moji treninzi kao zasebna kartica, mape u planovima, trening u toku pluta na vrhu (Nastavi ili Odbaci), ? na današnjem treningu za popis vježbi. Nova vježba: zgib s elastičnom trakom.'],
   ['2026-12-22e', 'Nove animacije: izazov se otkriva miješanjem karata, kraj treninga s prstenom tjednog cilja i konfetima, zlatna traka za novi rekord, rang i značke. U Postavke › Izgled možeš odabrati Pune ili Smanjene animacije.'],
   ['2026-12-22d', 'Rangovi po vježbama, reakcije u timu i novo bodovanje od 28. 12., mjesečni izvještaj kao priča, vježbe u pokretu, bilješka uz vježbu u svakom treningu, stupac Prošli put u Tablici, odmor kao traka, Nedavno pri biranju vježbe, probaj trening člana tima, obećanje pri registraciji, točniji oporavak mišića.'],
