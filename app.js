@@ -409,7 +409,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23h';
+const APP_VERSION = '2026-12-23j';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -5425,8 +5425,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23h';
+const WN_VER = '2026-12-23j';
 const WHATS_NEW = [
+  ['2026-12-23j', 'Prave fotografije za zgib s trakom, Smith negativnu klupu, Smith uski hvat, V-šipku i sklek na šipki.'],
   ['2026-12-23h', 'Nova pozadina: meke mrlje u boji kartice na kojoj si, gornja traka i izbornik malo prozirni. U Postavkama › Izgled › Pozadina možeš odabrati i Sjaj odozgo ili Čistu.'],
   ['2026-12-23g', 'Premašen cilj se sad vidi: krug ide u drugi krug preko prvoga, uz oznaku „+1 iznad cilja” (na početnoj i na kraju treninga).'],
   ['2026-12-23f', 'Vježbe s vlastitom težinom: zgibovi, propadanja, sklekovi i slično sad računaju tvoju težinu s vage u dignute kile i napredak. Zgib s trakom: biraš traku (jaka, srednja, lagana, bez), lakša traka = napredak. Potpomognuti zgib: upisuješ pomoć sprave u kg, manje pomoći = napredak.'],
@@ -5538,15 +5539,13 @@ const WHATS_NEW = [
   ['2026-12-17d', 'Pravila privatnosti su dopunjena: anonimno brojimo koje se funkcije koriste, bez tvog imena i treninga']
 ];
 /* „Što je novo” iskače samo za recap (RECAP), male promjene idu tiho u Pomoć › Što je novo */
-const RECAP = {id: 'r2026-12-22', title: 'Što je novo u Spotteru 🎉', items: [
-  'Novi kraj treninga: vidiš što si napravio bolje nego prošli put, plan za idući put (kile za svaku vježbu) i koji ti je sljedeći trening.',
-  'Već u seriji: „+2,5 kg od prošlog puta 🔥” kad nadmašiš sebe, a na početnoj kartica Tvoj napredak.',
-  'Rangovi po vježbama, od Bronce do Dijamanta, prema tvojoj tjelesnoj težini, uz cilj do sljedećeg ranga (Napredak i u treningu).',
-  'Tim: reakcije 🔥 👏 💪 😮 na treninge prijatelja. Od 28. 12. bodovi i za napredak prema sebi, cijeli trening i ispunjen tjedni cilj.',
-  'Mjesečni izvještaj kao priča: rekordi, napredak, omiljena vježba.',
-  'Vježbe se pokazuju u pokretu, a bilješku uz vježbu (npr. „sjedalo na 4”) vidiš u svakom treningu.',
-  'Tablica sa stupcem Prošli put, odmor kao traka na dnu, Nedavno na vrhu popisa vježbi.',
-  'Točniji oporavak mišića: jedna serija više ne znači da je mišić potpuno umoran.'
+const RECAP = {id: 'r2026-12-23', title: 'Spotter je dobio novo ruho ✨', items: [
+  'Novi izgled: svako područje u svojoj boji, meke boje u pozadini, svijetla i tamna tema (Postavke › Izgled › Pozadina).',
+  'Krugovi dana koje sam biraš (dodirni ih), mjesečni cilj, i drugi krug kad premašiš cilj.',
+  'Silueta mišića na današnjem treningu i figure uz vježbe.',
+  'Napredak na prvi pogled, svi tvoji rekordi, i vlastita težina uračunata kod zgibova i propadanja.',
+  'Moji treninzi kao zasebna kartica, s mapama za sređivanje planova.',
+  'Nove vježbe: zgib s trakom, Smith varijante, triceps s ravnom šipkom, V-šipkom i užetom.'
 ]};
 function whatsNewCheck() {
   ls.set('tl_seen_ver', WN_VER);
