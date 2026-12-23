@@ -668,6 +668,16 @@ html[data-theme=light][data-bg=mrlje] #bgfx{background:radial-gradient(75% 50% a
 html[data-theme=light][data-bg=sjaj] #bgfx{background:radial-gradient(140% 60% at 50% -10%,color-mix(in srgb,var(--acc) 24%,transparent),transparent 72%)}
 html[data-bg=mrlje] .hello,html[data-bg=sjaj] .hello,html[data-bg=mrlje] .top,html[data-bg=sjaj] .top{background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html[data-bg=mrlje] .nav,html[data-bg=sjaj] .nav{background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+/* programi s tjednima (23. 12.) */
+.prgc{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid color-mix(in srgb,#e0a21e 35%,var(--line));margin-bottom:12px}
+.prgc .prgr{display:flex;align-items:center;gap:12px}.prgc .lbl2,.lbl2{display:block;font-size:11.5px;font-weight:900;letter-spacing:.06em}
+.prgt{display:block;font-size:18px;font-weight:900;margin:2px 0}.prgp{font-size:30px;font-weight:900;color:#e0a21e}
+.pgw{display:flex;gap:3px;margin:10px 0 2px}.pgw i{flex:1;border-radius:4px;min-width:0}
+.pgwk{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.pgwk:first-child{border-top:0}.pgwk.dn{opacity:.7}
+.pgwk .pgn{width:32px;height:32px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0b0d11}
+.pgwk.cur .pgn{box-shadow:0 0 0 3px color-mix(in srgb,#e0a21e 55%,transparent)}
+.today .tprog{margin:8px 0 0;font-size:13px;font-weight:800;color:rgba(255,255,255,.92);background:rgba(0,0,0,.16);border-radius:12px;padding:6px 10px;display:inline-block;max-width:100%}
+.chips2{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.chips2 button{border:0;font:inherit;font-weight:800;font-size:14px;padding:8px 14px;border-radius:99px;background:var(--card2,var(--line));color:var(--ink);cursor:pointer}.chips2 button.on{background:var(--acc);color:var(--accink,#071512)}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
