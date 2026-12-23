@@ -3154,4 +3154,13 @@ Object.assign(EN_H, {'Ako javi da je paket u sukobu, prvo deinstaliraj stari Spo
 EN_P.push([/^Prijava ide administratoru Spottera i pregledava se u roku od 24 sata\. (.+) ne vidi tko ga je prijavio\.$/, (m, n) => 'The report goes to the Spotter administrator and is reviewed within 24 hours. ' + n + " can't see who reported them."],
  [/^Blokirati (.+)\?$/, (m, n) => 'Block ' + n + '?'],
  [/^Više nećeš vidjeti njegove treninge, reakcije ni komentare\. Odblokirati možeš u Postavkama › Privatnost i podaci\.$/, () => "You won't see their workouts, reactions or comments anymore. You can unblock them in Settings › Privacy and data."]);
+Object.assign(EN_D, {'Apple Zdravlje nije dostupno na ovom uređaju': 'Apple Health is not available on this device', 'Dan odmora': 'Rest day', 'Odrađeno danas ✓': 'Done today ✓', 'Nema treninga u planu': 'No workout planned', 'DANAS': 'TODAY', 'tj. zaredom': 'wk streak'});
+Object.assign(EN_D, {'Kako se izvodi': 'How to do it', '(nije obavezno)': '(optional)', 'Npr. Leđa ravno, spusti se polako, gore izdahni.': 'E.g. Keep your back straight, lower slowly, breathe out on the way up.',
+ 'Vježba je samo tvoja. Napredak, rekordi i prijedlog kile rade kao i za ostale vježbe.': 'This exercise is yours only. Progress, records and weight suggestions work like for any other exercise.',
+ 'Dodaj je kao svoju vježbu: odabereš opremu i mišiće, a Spotter prati napredak kao i za ostale.': 'Add it as your own exercise: choose the equipment and muscles, and Spotter tracks progress like for any other.'});
+EN_P.push([/^Nema vježbe „(.+)”$/, (m, x) => 'No exercise "' + x + '"'], [/^\+ Dodaj „(.+)” kao svoju vježbu$/, (m, x) => '+ Add "' + x + '" as your own exercise'],
+ [/^Okvirno za početak: (.+)$/, (m, x) => 'Rough starting point: ' + x]);
+//
+EN_H['<b>Prvi put na ovoj vježbi?</b> Uzmi kilu s kojom možeš 10–12 ponavljanja, a zadnja 2 su teška. Idući put ti Spotter sam predloži kilu.'] = EN_H['<b>Prvi put na ovoj vježbi?</b> Uzmi kilu s kojom možeš 10–12 ponavljanja, a zadnja 2 su teška. Idući put ti Spotter sam predloži kilu.'] || '<b>First time on this exercise?</b> Pick a weight you can do 10–12 reps with, where the last 2 are hard. Next time Spotter suggests the weight itself.';
+Object.assign(EN_D, {'Prema tvojoj kilaži i spolu, za 10–12 ponavljanja.': 'Based on your body weight and sex, for 10–12 reps.'});
 }
