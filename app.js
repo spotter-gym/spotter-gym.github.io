@@ -101,6 +101,18 @@ const wt = (ex, kg, pid) => fmt(toU(ex, kg, pid)) + ' ' + unitOf(ex, pid);
 const wx = (ex, kg, pid) => fmt(toU(ex, kg, pid));
 const e1 = (w, r) => !w || !r ? 0 : w * (1 + Math.min(r, 15) / 30);
 const working = s => s.t !== 'w';
+/* iOS/Android aplikacija (Capacitor): lokalne obavijesti za kraj odmora; na webu ne radi ništa */
+const Native = {
+  on: () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
+  ln: () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications,
+  _end: 0, _ok: null,
+  async perm() { const L = this.ln(); if (!L) return false; if (this._ok != null) return this._ok; try { let p = await L.checkPermissions(); if (p.display === 'prompt' || p.display === 'prompt-with-rationale') p = await L.requestPermissions(); this._ok = p.display === 'granted'; } catch (e) { this._ok = false; } return this._ok; },
+  async restSync(T) { if (!this.on()) return; const L = this.ln(); if (!L) return; const end = T ? T.end : 0;
+    if (Math.abs(end - this._end) < 600) return; this._end = end;
+    try { await L.cancel({notifications: [{id: 7001}]}); } catch (e) {}
+    if (!T || end - Date.now() < 3000 || !(await this.perm())) return;
+    try { await L.schedule({notifications: [{id: 7001, title: 'Odmor je gotov 💪', body: (T.label ? T.label + ' · ' : '') + 'vrijeme je za sljedeću seriju', schedule: {at: new Date(end), allowWhileIdle: true}, sound: null}]}); } catch (e) { ErrLog.soft(e, 'native_rest'); } }
+};
 /* vježbe s vlastitom težinom: koliki dio tijela stvarno dižeš (okvirno, prema mjerenjima sile) + dodatni uteg − pomoć trake ili sprave */
 const BW_FR = {pullup: .95, band_pu: .95, assist_pu: .95, dips: .9, chair_dip: .6, pushup: .65, pushup_close: .65, pushup_slow: .65, smith_pushup: .5, pike: .7, inv_row: .55, bw_squat: .7, bw_split_squat: .8, bw_lunge: .7, bw_rev_lunge: .7, side_lunge: .7};
 const BAND = [['Bez trake', 0], ['Lagana', 10], ['Srednja', 20], ['Jaka', 30]];
@@ -1251,7 +1263,7 @@ function stopwatch(key, tgt) {
 }
 function beep() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(o => { const os = actx.createOscillator(), g = actx.createGain(); os.frequency.value = 880; os.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime + o); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + o + .2); os.start(actx.currentTime + o); os.stop(actx.currentTime + o + .22); }); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
 function startTimer(sec, label, manual) { if (!manual && (prof() || {}).restOff) { Last = null; return; } try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {} Wake.on('rest'); T = {end: Date.now() + sec * 1000, total: sec, label, rang: false, mini: !!ls.get('tl_rest_mini', true, false), last: Last && Last.key}; restDraw(); tick(); clearInterval(tInt); tInt = setInterval(tick, 250); }
-function stopTimer() { Wake.off('rest'); T = null; clearInterval(tInt); $('#timer').className = 'timer'; const r = document.getElementById('rest'); if (r) r.remove(); }
+function stopTimer() { Wake.off('rest'); T = null; Native.restSync(null); clearInterval(tInt); $('#timer').className = 'timer'; const r = document.getElementById('rest'); if (r) r.remove(); }
 /* ---------- D: odmor preko cijelog ekrana ---------- */
 function restSet() { if (!T || !T.last || !S.active) return null; try { const [, , j, , ss] = idx(T.last); return ss[j] || null; } catch (e) { return null; } }
 function restDraw() {
@@ -1271,7 +1283,7 @@ function restDraw() {
   r.querySelectorAll('[data-rpe]').forEach(b => b.onclick = () => { const s2 = restSet(); if (!s2) return; s2.rpe = +b.dataset.rpe; saveDraft(); r.querySelectorAll('[data-rpe]').forEach(y => y.classList.toggle('on', y === b)); });
 }
 function tick() {
-  if (!T) return; const left = (T.end - Date.now()) / 1000; const el = $('#timer');
+  if (!T) return; const left = (T.end - Date.now()) / 1000; const el = $('#timer'); Native.restSync(left < 1.5 && document.visibilityState === 'visible' ? null : T);
   el.className = 'timer on' + (left <= 0 ? ' done' : '');
   $('#tT').textContent = left > 0 ? fmtT(left) : 'Kreni!';
   $('#tL').textContent = T.label; $('#tB').style.width = Math.max(0, Math.min(100, (1 - left / T.total) * 100)) + '%';
