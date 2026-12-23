@@ -3049,4 +3049,9 @@ EN_P.push(
   [/^Pridruži mi se u timu „([\s\S]+)” u Spotteru: (\S+) \(ako zatraži, pozivni kod je (\S+)\)$/, 'Join my team “$1” in Spotter: $2 (if it asks, the invite code is $3)'],
   [/^Poveži se sa mnom u Spotteru \(dodirni poveznicu\): (\S+) · ili upiši kod (\S+)$/, 'Connect with me in Spotter (tap the link): $1 · or enter the code $2']
 );
+Object.assign(EN_D, {'Promijeni lozinku': 'Change password', 'Postavi lozinku': 'Set a password', 'za prijavu e-mailom': 'to sign in with e-mail',
+  'Prijavljuješ se Googleom. Kad postaviš lozinku, možeš se prijaviti i e-mailom i lozinkom, npr. u aplikaciji za Android.': 'You sign in with Google. Once you set a password, you can also sign in with e-mail and password, e.g. in the Android app.',
+  'Račun:': 'Account:', 'Nova lozinka': 'New password', 'Ponovi lozinku': 'Repeat password', 'Najmanje 8 znakova. Nemoj koristiti lozinku koju imaš negdje drugdje.': "At least 8 characters. Don't reuse a password you use anywhere else.",
+  'Spremi lozinku': 'Save password', 'Lozinka mora imati barem 8 znakova.': 'The password must have at least 8 characters.', 'Lozinke se ne podudaraju.': "The passwords don't match.",
+  'Za promjenu lozinke treba internet.': 'Changing the password needs an internet connection.', 'Lozinka je promijenjena': 'Password changed', 'Lozinka je postavljena: sad se možeš prijaviti i e-mailom': 'Password set: you can now also sign in with e-mail', 'Nije uspjelo, pokušaj ponovno.': "That didn't work, please try again."});
 }
