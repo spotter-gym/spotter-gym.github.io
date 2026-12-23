@@ -397,7 +397,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-22e';
+const APP_VERSION = '2026-12-23a';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -5381,8 +5381,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-22e';
+const WN_VER = '2026-12-23a';
 const WHATS_NEW = [
+  ['2026-12-23a', 'Novi izgled: svako područje u svojoj boji, krugovi dana koje sam biraš (i mjesečni cilj), pločice Prehrana, Tijelo, Napredak i Tim, silueta mišića na današnjem treningu, Napredak na prvi pogled i svi rekordi, kraj treninga s krugovima. Moji treninzi kao zasebna kartica, mape u planovima, trening u toku pluta na vrhu (Nastavi ili Odbaci), ? na današnjem treningu za popis vježbi. Nova vježba: zgib s elastičnom trakom.'],
   ['2026-12-22e', 'Nove animacije: izazov se otkriva miješanjem karata, kraj treninga s prstenom tjednog cilja i konfetima, zlatna traka za novi rekord, rang i značke. U Postavke › Izgled možeš odabrati Pune ili Smanjene animacije.'],
   ['2026-12-22d', 'Rangovi po vježbama, reakcije u timu i novo bodovanje od 28. 12., mjesečni izvještaj kao priča, vježbe u pokretu, bilješka uz vježbu u svakom treningu, stupac Prošli put u Tablici, odmor kao traka, Nedavno pri biranju vježbe, probaj trening člana tima, obećanje pri registraciji, točniji oporavak mišića.'],
   ['2026-12-22c', 'Novi kraj treninga: Bolje nego prošli put, Plan za idući put, sljedeći trening i podsjetnik u jednom prozoru; bljesak „+2,5 kg od prošlog puta” već u seriji; kartica Tvoj napredak na početnoj; manji avatar (veliki u Postavke › Avatar); ispravci: preskočene vježbe više ne nude brisanje iz plana (i Poništi), samo zagrijavanje se ne sprema kao trening, prvo zagrijavanje bez povijesti je 1 lagana serija.'],
