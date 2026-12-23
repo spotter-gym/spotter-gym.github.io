@@ -3142,4 +3142,16 @@ EN_P.push(
  [/^Završeni treninzi i vaga iz Spottera upisuju se u (.+), pa ih vide i druge aplikacije i sat\. Mjerenja vage iz drugih aplikacija \(npr\. pametne vage\) dolaze u Spotterovu vagu\.$/, (m, x) => 'Finished workouts and weight from Spotter are written to ' + trStr(x) + ', so other apps and your watch can see them. Weight entries from other apps (e.g. a smart scale) come into Spotter\'s weight log.'],
  [/^Spotter iz (.+) čita samo mjerenja vage\. Ništa iz .+ ne šalje se nikome drugome; uvezena mjerenja vage spremaju se na tvoj račun kao i ostala mjerenja\.$/, (m, x) => 'Spotter only reads weight entries from ' + trStr(x) + '. Nothing from ' + trStr(x) + ' is sent to anyone else; imported weight entries are saved to your account like your other entries.']
 );
+Object.assign(EN_D, {
+ 'Ako instalacija javi da je paket u sukobu, prvo deinstaliraj stari Spotter pa instaliraj novi. Treninzi su na računu, ništa se ne gubi.': "If the install says the package conflicts, uninstall the old Spotter first, then install the new one. Your workouts are on your account, nothing is lost.",
+ 'Prijavi': 'Report', 'Blokiraj': 'Block', 'Prijavi korisnika': 'Report user', 'Neprimjeren nadimak ili slika': 'Inappropriate nickname or photo', 'Uvredljiv komentar ili reakcija': 'Offensive comment or reaction',
+ 'Lažni podaci ili varanje': 'Fake data or cheating', 'Nešto drugo': 'Something else', 'Opiši ukratko (nije obavezno)': 'Describe briefly (optional)', 'Pošalji prijavu': 'Send report', 'Pošalji i blokiraj': 'Send and block',
+ 'Hvala, prijava je poslana': 'Thanks, the report has been sent', 'Prijava poslana, korisnik je blokiran': 'Report sent, user blocked', 'Korisnik je blokiran': 'User blocked', 'Korisnik je odblokiran': 'User unblocked',
+ 'Blokirani korisnici': 'Blocked users', 'Odblokiraj': 'Unblock', 'Nisi blokirao nikoga.': "You haven't blocked anyone.", 'Ne vidiš njihove treninge, reakcije ni komentare u timu.': "You don't see their workouts, reactions or comments in the team.",
+ 'Tekst sadrži neprimjerene riječi. Molim te, promijeni ga.': 'The text contains inappropriate words. Please change it.', 'Kontakt': 'Contact', '⚠ Prijava korisnika': '⚠ User report'
+});
+Object.assign(EN_H, {'Ako javi da je paket u sukobu, prvo deinstaliraj stari Spotter (dugi pritisak na ikonu › Deinstaliraj) pa instaliraj ponovno.': 'If it says the package conflicts, uninstall the old Spotter first (long-press the icon › Uninstall), then install again.'});
+EN_P.push([/^Prijava ide administratoru Spottera i pregledava se u roku od 24 sata\. (.+) ne vidi tko ga je prijavio\.$/, (m, n) => 'The report goes to the Spotter administrator and is reviewed within 24 hours. ' + n + " can't see who reported them."],
+ [/^Blokirati (.+)\?$/, (m, n) => 'Block ' + n + '?'],
+ [/^Više nećeš vidjeti njegove treninge, reakcije ni komentare\. Odblokirati možeš u Postavkama › Privatnost i podaci\.$/, () => "You won't see their workouts, reactions or comments anymore. You can unblock them in Settings › Privacy and data."]);
 }
