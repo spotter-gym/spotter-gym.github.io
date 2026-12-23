@@ -1,6 +1,6 @@
 /* Spotter service worker: aplikacija radi i sa slabim signalom u teretani */
-const V = 'spotter-v130';
-const SHELL = ['./', 'index.html', 'privatnost.html', 'app.js', 'data.js', 'plans.js', 'cloud.js', 'vendor/supabase.js', 'manifest.json', 'icons/b-icon-192.png', 'icons/b-icon.svg'];
+const V = 'spotter-v131';
+const SHELL = ['./', 'index.html', 'privatnost.html', 'privacy-en.html', 'app.js', 'en.js', 'data.js', 'plans.js', 'cloud.js', 'vendor/supabase.js', 'manifest.json', 'icons/b-icon-192.png', 'icons/b-icon.svg'];
 /* nova verzija čeka (ne preuzima odmah) dok aplikacija ne kaže da je sigurno: kad je zatvorena/u pozadini ili korisnik dodirne Osvježi */
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'}))))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'spotter-img').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
