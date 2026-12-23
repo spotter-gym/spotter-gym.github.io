@@ -397,7 +397,7 @@ function partnerModal() {
   });
 }
 /* ---------- prijedlozi i prijave grešaka ---------- */
-const APP_VERSION = '2026-12-23c';
+const APP_VERSION = '2026-12-23d';
 const FBK = {bug: 'Greška', idea: 'Prijedlog', other: 'Ostalo'}, FBS = {new: 'Novo', seen: 'Pročitano', done: 'Riješeno'};
 const fbDate = t => new Date(t).toLocaleDateString('hr-HR', {day: 'numeric', month: 'short'}) + ' ' + new Date(t).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'});
 function fbItem(f, admin) {
@@ -1076,9 +1076,10 @@ function addWarmup(i) {
 
 function entryMenu(i) {
   const A = S.active; const e = A.entries[i];
-  modal(exName(e.ex), `<div class="menu"><button id="m0">Sprava zauzeta: brza zamjena</button><button id="m6">Bilješka za ovu vježbu</button>${inc(e.ex) && unitOf(e.ex) === 'kg' ? `<button id="m7">Korak kile: ${kgStep(inc(e.ex))} kg</button>` : ''}<button id="m1">Kako se izvodi</button><button id="m2">Zamijeni vježbu</button><button id="m3">Pomakni gore</button><button id="m4">Pomakni dolje</button><button id="m5" style="color:var(--bad)">Ukloni iz treninga</button></div>`, b => {
+  modal(exName(e.ex), `<div class="menu"><button id="m0">Sprava zauzeta: brza zamjena</button><button id="m6">Bilješka za ovu vježbu</button>${inc(e.ex) && unitOf(e.ex) === 'kg' ? `<button id="m7">Korak kile: ${kgStep(inc(e.ex))} kg</button>` : ''}<button id="m1">Kako se izvodi</button>${(() => { const [ga, gb] = grpOf(i); return gb > ga ? `<button id="m8">${e.item.g === 'Krug' ? 'Razdvoji krug' : 'Razdvoji superset'}</button>` : ''; })()}<button id="m2">Zamijeni vježbu</button><button id="m3">Pomakni gore</button><button id="m4">Pomakni dolje</button><button id="m5" style="color:var(--bad)">Ukloni iz treninga</button></div>`, b => {
     b.querySelector('#m0').onclick = () => busyModal(i);
     b.querySelector('#m1').onclick = () => exInfo(e.ex);
+    { const m8 = b.querySelector('#m8'); if (m8) m8.onclick = () => { const [ga, gb] = grpOf(i); const kr = e.item.g === 'Krug'; for (let k = ga; k <= gb; k++) { const it = Object.assign({}, A.entries[k].item); delete it.g; A.entries[k].item = it; } closeModal(); saveDraft(); render(); toast((kr ? 'Krug razdvojen' : 'Superset razdvojen') + ': ' + (gb - ga + 1) + ' zasebne vježbe'); }; }
     { const m7 = b.querySelector('#m7'); if (m7) m7.onclick = () => stepModal(e.ex); }
     b.querySelector('#m6').onclick = () => { const p = prof(); const cur = (p.notes || {})[e.ex] || ''; modal('Bilješka · ' + exName(e.ex), `<p class="sm mut" style="margin-top:-4px">Pokazuje se uvijek kad radiš ovu vježbu, u svakom treningu.</p><textarea class="in" id="nt2" rows="3" maxlength="300" placeholder="npr. sjedalo na 4, hvat malo širi">${esc(cur)}</textarea><button class="btn p w" id="nts2" style="margin-top:10px">Spremi</button>`, c => { const t = c.querySelector('#nt2'); setTimeout(() => t.focus(), 100); c.querySelector('#nts2').onclick = async () => { const v = t.value.trim(); p.notes = Object.assign({}, p.notes || {}); if (v) p.notes[e.ex] = v; else delete p.notes[e.ex]; await saveProf(p); closeModal(); render(); toast(v ? 'Bilješka spremljena' : 'Bilješka obrisana'); }; }); };
     b.querySelector('#m2').onclick = () => pickExercise(id => { const n = mkEntry(e.item ? Object.assign({}, e.item, {ex: id}) : null, id); n.open = e.open; A.entries[i] = n; saveDraft(); render(); }, null, e.ex);
@@ -5394,8 +5395,9 @@ function installCard() {
 }
 
 /* ---------- što je novo (#25) ---------- */
-const WN_VER = '2026-12-23c';
+const WN_VER = '2026-12-23d';
 const WHATS_NEW = [
+  ['2026-12-23d', 'Razdvoji superset: u izborniku ⋯ uz vježbu iz superseta (ili kruga), vježbe se rade zasebno u tom treningu.'],
   ['2026-12-23c', 'Korak kile za pojedinu vježbu: u izborniku ⋯ uz vježbu odabereš za koliko se kila mijenja (npr. 1 kg), vrijedi u svim treninzima.'],
   ['2026-12-23b', 'Nove vježbe na Smith spravi: potisak s negativne klupe, potisak uskim hvatom i sklek na šipki.'],
   ['2026-12-23a', 'Novi izgled: svako područje u svojoj boji, krugovi dana koje sam biraš (i mjesečni cilj), pločice Prehrana, Tijelo, Napredak i Tim, silueta mišića na današnjem treningu, Napredak na prvi pogled i svi rekordi, kraj treninga s krugovima. Moji treninzi kao zasebna kartica, mape u planovima, trening u toku pluta na vrhu (Nastavi ili Odbaci), ? na današnjem treningu za popis vježbi. Nova vježba: zgib s elastičnom trakom.'],
