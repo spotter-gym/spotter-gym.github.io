@@ -616,6 +616,33 @@ h2{letter-spacing:-.2px}
 .timer .lab{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px}
 .timer .t{font-size:30px;min-width:78px}
 .sgn{font-size:22px}
+/* prijedlog D: krugovi, pločice, napredak (23. 12.) */
+.rings{display:flex;align-items:center;gap:16px;width:100%;text-align:left;font:inherit;color:inherit;padding:16px;border-radius:26px;cursor:pointer}
+.rleg{display:flex;flex-direction:column;gap:6px;min-width:0}.rleg>span{display:flex;flex-direction:column}.rl1{font-size:11.5px;font-weight:900;letter-spacing:.04em}.rleg b{font-size:18px;font-weight:900;line-height:1.15}.rleg b .mut{font-size:13px;font-weight:700;margin-left:3px}
+.rstk{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--mut);margin-top:2px}
+.rdot2{width:14px;height:14px;border-radius:50%;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:118px;padding:14px;border-radius:22px;border:1px solid color-mix(in srgb,var(--tc) 25%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--tc) 18%,var(--card)),color-mix(in srgb,var(--tc) 5%,var(--card)));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--tc);color:#fff}
+:root[data-theme=dark] .tic{color:#0b0d11}
+.tbig{font-size:21px;font-weight:900;line-height:1.05;margin-top:auto}.tsub{font-size:12px;font-weight:800;color:var(--mut)}
+.tile:active,.rings:active{transform:scale(.98)}
+.txt-x .tiles,.txt-v .tiles{grid-template-columns:minmax(0,1fr)}
+.frings{display:flex;justify-content:center;gap:12px;margin:4px 0 14px}.frg{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}.frg span{font-size:12px;font-weight:800;color:var(--mut)}
+.sheet.fan:not(.fan-done) .frg .fg{animation:ringin 1.1s .5s cubic-bezier(.3,.9,.3,1) both}@keyframes ringin{from{stroke-dasharray:0 239}}
+.phero{border-radius:26px;padding:18px;color:var(--ink);background:linear-gradient(140deg,color-mix(in srgb,var(--c-prog) 26%,var(--card)),color-mix(in srgb,var(--c-prog) 6%,var(--card)));border:1px solid color-mix(in srgb,var(--c-prog) 30%,transparent)}
+.lb2{font-size:12px;font-weight:900;letter-spacing:.05em;color:var(--c-prog)}.pbig{font-size:46px;font-weight:900;line-height:1.05}
+.pstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.pstats>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;text-align:center}.pstats b{display:block;font-size:24px;font-weight:900}.pstats span{font-size:12px;font-weight:800;color:var(--mut)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;width:100%;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.pn{font-weight:800;font-size:14px}.pv{font-size:12.5px;color:var(--mut);font-weight:700}.prow b{color:var(--ok);min-width:46px;text-align:right}.pbar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}.pbar i{display:block;height:100%;border-radius:9px;background:var(--ok)}
+/* svako područje u svojoj boji, neovisno o odabranoj boji naglaska (koja ostaje za Trening) */
+body[data-area=food] #app,body[data-area=food] #mod{--acc:var(--c-food);--acct:color-mix(in srgb,var(--c-food) 75%,var(--ink));--accs:color-mix(in srgb,var(--c-food) 14%,var(--card));--glow:color-mix(in srgb,var(--c-food) 45%,transparent);--on:#fff}
+body[data-area=prog] #app,body[data-area=prog] #mod{--acc:var(--c-prog);--acct:color-mix(in srgb,var(--c-prog) 75%,var(--ink));--accs:color-mix(in srgb,var(--c-prog) 14%,var(--card));--glow:color-mix(in srgb,var(--c-prog) 45%,transparent);--on:#fff}
+body[data-area=body] #app,body[data-area=body] #mod{--acc:var(--c-body);--acct:color-mix(in srgb,var(--c-body) 75%,var(--ink));--accs:color-mix(in srgb,var(--c-body) 14%,var(--card));--glow:color-mix(in srgb,var(--c-body) 45%,transparent);--on:#fff}
+:root[data-theme=dark] body[data-area=food] #app,:root[data-theme=dark] body[data-area=food] #mod,:root[data-theme=dark] body[data-area=prog] #app,:root[data-theme=dark] body[data-area=prog] #mod,:root[data-theme=dark] body[data-area=body] #app,:root[data-theme=dark] body[data-area=body] #mod{--on:#0b0d11}
+.rest{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--acc) 22%,#0b0d11),#0b0d11 70%)}
+.rest .rv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 60%,transparent))}
+.rest .rbtns button{border-radius:14px}
+.prow .pv{white-space:nowrap}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
