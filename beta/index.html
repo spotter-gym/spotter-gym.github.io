@@ -512,14 +512,14 @@ nav button[data-t=food].on{color:var(--c-food)}nav button[data-t=body].on{color:
 :root[data-theme=dark] .today{background:linear-gradient(140deg,var(--accd) 0%,color-mix(in srgb,var(--acc) 40%,#10304a) 55%,#2a3a8e 100%);box-shadow:0 14px 40px -16px var(--glow)}
 .today>*:not(.sil){position:relative}
 .today .btn.p{background:#fff;color:var(--accd);border-color:#fff}
-.today .sil.big{position:absolute;right:-12px;top:-10px;width:56%;height:230px;pointer-events:none;--sb:rgba(255,255,255,.12);--sm:rgba(255,255,255,.26);--sh:rgba(255,255,255,.52);--sl:rgba(0,0,0,.08)}
+.today .sil.sbig{position:absolute;right:-12px;top:-10px;width:56%;height:230px;pointer-events:none;--sb:rgba(255,255,255,.12);--sm:rgba(255,255,255,.26);--sh:rgba(255,255,255,.52);--sl:rgba(0,0,0,.08)}
 .today .sil svg{display:block}
 .today.hsil .k,.today.hsil .n,.today.hsil>.sm{max-width:64%}
-:root[data-theme=dark] .today .sil.big svg{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 70%,transparent))}
-.today.tired .sil.big{--sh:rgba(255,190,120,.7)}
+:root[data-theme=dark] .today .sil.sbig svg{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 70%,transparent))}
+.today.tired .sil.sbig{--sh:rgba(255,190,120,.7)}
 .ttired{display:inline-block;margin-top:8px;background:rgba(255,190,120,.22);border:1px solid rgba(255,200,140,.5);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
 .today::after{content:"";position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-16deg);pointer-events:none;opacity:0}
-.today.go::after{opacity:1;animation:fxsh .45s ease-out forwards}.today.go .sil.big{transition:transform .4s,opacity .4s;transform:scale(1.08);--sh:rgba(255,255,255,.8)}
+.today.tgo::after{opacity:1;animation:fxsh .45s ease-out forwards}.today.tgo .sil.sbig{transition:transform .4s,opacity .4s;transform:scale(1.08);--sh:rgba(255,255,255,.8)}
 /* mini siluete: tjedna traka i planovi */
 .sil.mini{display:block;--sb:color-mix(in srgb,var(--ink) 9%,var(--card2));--sm:color-mix(in srgb,var(--acc) 35%,var(--card2));--sh:var(--acc);--sl:transparent}
 .strip{flex-wrap:wrap}
@@ -533,7 +533,7 @@ nav button[data-t=food].on{color:var(--c-food)}nav button[data-t=body].on{color:
 .thumb:not(:has(img)) .mfig{position:static;background:none;box-shadow:none}
 /* kraj treninga: mišići danas */
 .fmus{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px}.fmus .ff{display:flex;gap:2px;flex:none}.fmus b{display:block;font-weight:900}.fmus span{font-size:13px;color:var(--mut);font-weight:800}
-@media (prefers-reduced-motion:reduce){.today::after{display:none}.today.go .sil.big{transform:none}}
+@media (prefers-reduced-motion:reduce){.today::after{display:none}.today.tgo .sil.sbig{transform:none}}
 .toast.bot{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 140px))}.toast.bot.on{transform:translate(-50%,0)}
 .toast.pr{background:var(--accd);color:#fff}
 :root:not([data-theme=dark]) .btn.d{color:#b3232b}
@@ -605,8 +605,8 @@ h2{letter-spacing:-.2px}
 /* kraj treninga: sjaj iza naslova */
 .fhero{margin:-4px -4px 10px;padding:12px;border-radius:18px;background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%)}
 /* završni sloj 23. 12. */
-.today .sil.big{--sb:rgba(255,255,255,.08);--sm:rgba(255,255,255,.16);--sh:rgba(255,255,255,.36);right:-30px;top:-4px;width:58%;opacity:.95}
-:root[data-theme=dark] .today .sil.big svg{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 55%,transparent))}
+.today .sil.sbig{--sb:rgba(255,255,255,.08);--sm:rgba(255,255,255,.16);--sh:rgba(255,255,255,.36);right:-30px;top:-4px;width:58%;opacity:.95}
+:root[data-theme=dark] .today .sil.sbig svg{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--acc) 55%,transparent))}
 .today .m{max-width:none;gap:0;flex-wrap:wrap;font-size:13px}.today .m span{white-space:nowrap}.today .m i{font-style:normal;margin:0 7px;opacity:.7}
 .today .row .btn.sm{min-height:38px;font-size:14px;background:rgba(255,255,255,.13)}
 .today .tbf{font-size:13px;margin-top:10px}
@@ -633,7 +633,7 @@ h2{letter-spacing:-.2px}
 .phero{border-radius:26px;padding:18px;color:var(--ink);background:linear-gradient(140deg,color-mix(in srgb,var(--c-prog) 26%,var(--card)),color-mix(in srgb,var(--c-prog) 6%,var(--card)));border:1px solid color-mix(in srgb,var(--c-prog) 30%,transparent)}
 .lb2{font-size:12px;font-weight:900;letter-spacing:.05em;color:var(--c-prog)}.pbig{font-size:46px;font-weight:900;line-height:1.05}
 .pstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.pstats>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;text-align:center}.pstats b{display:block;font-size:24px;font-weight:900}.pstats span{font-size:12px;font-weight:800;color:var(--mut)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;width:100%;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.pn{font-weight:800;font-size:14px}.pv{font-size:12.5px;color:var(--mut);font-weight:700}.prow b{color:var(--ok);min-width:46px;text-align:right}.pbar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}.pbar i{display:block;height:100%;border-radius:9px;background:var(--ok)}
+.pgr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;width:100%;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.pgn{font-weight:800;font-size:14px}.pgv{font-size:12.5px;color:var(--mut);font-weight:700}.pgr b{color:var(--ok);min-width:46px;text-align:right}.pgb{grid-column:1/-1;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}.pgb i{display:block;height:100%;border-radius:9px;background:var(--ok)}
 /* svako područje u svojoj boji, neovisno o odabranoj boji naglaska (koja ostaje za Trening) */
 body[data-area=food] #app,body[data-area=food] #mod{--acc:var(--c-food);--acct:color-mix(in srgb,var(--c-food) 75%,var(--ink));--accs:color-mix(in srgb,var(--c-food) 14%,var(--card));--glow:color-mix(in srgb,var(--c-food) 45%,transparent);--on:#fff}
 body[data-area=prog] #app,body[data-area=prog] #mod{--acc:var(--c-prog);--acct:color-mix(in srgb,var(--c-prog) 75%,var(--ink));--accs:color-mix(in srgb,var(--c-prog) 14%,var(--card));--glow:color-mix(in srgb,var(--c-prog) 45%,transparent);--on:#fff}
@@ -642,7 +642,7 @@ body[data-area=body] #app,body[data-area=body] #mod{--acc:var(--c-body);--acct:c
 .rest{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--acc) 22%,#0b0d11),#0b0d11 70%)}
 .rest .rv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 60%,transparent))}
 .rest .rbtns button{border-radius:14px}
-.prow .pv{white-space:nowrap}
+.pgr .pgv{white-space:nowrap}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
