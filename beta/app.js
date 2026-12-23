@@ -506,6 +506,41 @@ function folderView(rs, card) {
     html += fold('partner', pn, all, pk.map(k => fold('partner:' + k, k, pgroups[k], null, true)).join('')); }
   return html;
 }
+/* mapa u Mojim planovima (23. 12., Manuel): korisnik sam napravi mapu i premjesti treninge u nju */
+function mapModal() {
+  const mine = S.routines.filter(r => canEditR(r)), pf = (prof() || {}).planFolder;
+  modal('Nova mapa', `<p class="sm mut" style="margin-top:0">Mapa skuplja treninge na jedno mjesto, da popis bude kraći. Mapa je sklopljena dok je ne otvoriš.</p>
+    <label class="sm mut" for="mpn">Naziv mape</label><input class="in" id="mpn" maxlength="30" placeholder="npr. Stari treninzi"><div style="height:12px"></div>
+    ${mine.length ? `<b class="sm">Premjesti u mapu</b><div class="menu" style="margin:6px 0 8px">${mine.map(r => `<label class="row" style="gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)"><input type="checkbox" data-mp="${esc(r.id)}"><span style="flex:1">${esc(r.name)}<br><span class="xs mut">${esc(folderOf(r))}</span></span></label>`).join('')}</div>` : ''}
+    ${pf ? `<p class="xs mut" id="mpw" hidden style="margin:0 0 10px;color:var(--warm);font-weight:700">Premještaš trening iz plana koji pratiš („${esc(planLabel(pf))}”). On se tada više neće predlagati kao trening na redu.</p>` : ''}
+    <button class="btn p w" id="mpsv">Spremi mapu</button>`, b => {
+    const w = b.querySelector('#mpw'); b.querySelectorAll('[data-mp]').forEach(x => x.onchange = () => { if (w) w.hidden = ![...b.querySelectorAll('[data-mp]:checked')].some(c => ownFolder(S.routines.find(r => r.id === c.dataset.mp) || {}) === pf); });
+    b.querySelector('#mpsv').onclick = async () => {
+      const name = b.querySelector('#mpn').value.trim(); if (!name) { toast('Upiši naziv mape'); return; }
+      if (name === '★ Favoriti' || name.startsWith(READY_P)) { toast('Odaberi drugi naziv'); return; }
+      const ids = [...b.querySelectorAll('[data-mp]:checked')].map(x => x.dataset.mp);
+      if (!ids.length) { toast('Označi barem jedan trening'); return; }
+      const prev = ids.map(id => { const r = S.routines.find(x => x.id === id); return [r, r.folder]; });
+      for (const [r] of prev) { r.folder = name; const {id: rid, ...d} = r; await Store.put('routines', rid, d); }
+      const st = ls.get('tl_fold', {}) || {}; st[name] = false; ls.set('tl_fold', st);
+      closeModal(); render();
+      undoToast('Mapa „' + name + '” napravljena', async () => { for (const [r, f] of prev) { if (f == null) delete r.folder; else r.folder = f; const {id: rid, ...d} = r; await Store.put('routines', rid, d); } render(); });
+    };
+  });
+}
+/* premjesti jedan trening u postojeću ili novu mapu */
+function moveModal(r) {
+  if (!r || !canEditR(r)) return; const cur = ownFolder(r), pf = (prof() || {}).planFolder;
+  const fs = [...new Set(S.routines.filter(x => canEditR(x)).map(ownFolder))].filter(f => f !== cur).sort((a, b) => a.localeCompare(b, 'hr'));
+  modal('Premjesti: ' + r.name, `<p class="sm mut" style="margin-top:0">Sad je u: <b>${esc(planLabel(cur))}</b></p>${cur === pf ? '<p class="xs" style="margin:-4px 0 10px;color:var(--warm);font-weight:700">Ovo je plan koji pratiš: kad trening premjestiš, više se neće predlagati kao trening na redu.</p>' : ''}
+    <div class="menu">${fs.map((f, i) => `<button data-mvf="${i}">${esc(f.startsWith(READY_P) ? 'Gotovi planovi · ' + f.slice(READY_P.length) : f)}</button>`).join('')}</div>
+    <div style="height:10px"></div><label class="sm mut" for="mvn">Ili nova mapa</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="mvn" maxlength="30" placeholder="Naziv nove mape" style="flex:1"><button class="btn p" id="mvgo">Premjesti</button></div>`, b => {
+    const go = async f => { const old = r.folder; r.folder = f; const {id: rid, ...d} = r; await Store.put('routines', rid, d); closeModal(); render();
+      undoToast('Premješteno u „' + (f.startsWith(READY_P) ? f.slice(READY_P.length) : f) + '”', async () => { if (old == null) delete r.folder; else r.folder = old; const {id: i2, ...d2} = r; await Store.put('routines', i2, d2); render(); }); };
+    b.querySelectorAll('[data-mvf]').forEach(x => x.onclick = () => go(fs[+x.dataset.mvf]));
+    b.querySelector('#mvgo').onclick = () => { const n = b.querySelector('#mvn').value.trim(); if (!n) { toast('Upiši naziv mape'); return; } if (n === '★ Favoriti' || n.startsWith(READY_P)) { toast('Odaberi drugi naziv'); return; } go(n); };
+  });
+}
 function groupModal() {
   const mine = S.routines.filter(r => canEditR(r));
   modal('Novi tjedni plan', `<p class="sm mut" style="margin-top:0">Tjedni plan je grupa treninga, npr. „Deload” ili „Ljeto”. Upiši naziv i označi treninge koje želiš premjestiti u njega. Trening kasnije možeš premjestiti i u uređivanju treninga (polje Plan).</p>
@@ -2572,15 +2607,17 @@ function renderTrain() {
     <div class="row" style="margin-top:8px">${S.profiles.length > 1 ? `<button class="btn sm" data-duo="${esc(r.id)}" style="flex:1">${esc(partnerLabel())}</button>` : `<button class="btn sm" data-bfill="${esc(r.id)}" style="flex:1">Upiši odrađen</button>`}<button class="btn sm" data-quick="${esc(r.id)}" style="flex:1">Imam 30 min</button></div>${S.profiles.length > 1 ? `<button class="tbf" data-bfill="${esc(r.id)}">Već odrađen? Upiši odrađen trening</button>` : ''}</div>`; }
   const strip = `<div class="sgrid"><div class="card sgc" data-tip="${esc('Treninga ovaj tjedan od tjednog cilja. Cilj je broj dana iz tvog plana; tjedan s praznikom ili godišnjim traži manje.')}"><svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="21" fill="none" stroke="var(--accs)" stroke-width="7"/><circle cx="26" cy="26" r="21" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(Math.min(1, thisWeek / goal) * 131.9).toFixed(1)} 132" transform="rotate(-90 26 26)"/></svg><span><b class="sgn">${thisWeek}/${goal}</b><span class="xs mut">${vacWeek(wk, S.pid) ? 'tjedan odmora' : goal < (p.days || 3) ? 'tjedan s praznikom' : 'ovaj tjedan'}</span></span></div>
     <div class="card sgc" data-tip="${esc('Niz: ' + GH.streak + ' ' + (GH.streak % 10 === 1 && GH.streak % 100 !== 11 ? 'tjedan' : 'tjedana') + ' zaredom u kojima si ispunio tjedni cilj treninga. Džoker: ' + GYM_JOKERS + ' na mjesec, ovaj mjesec ti je ostalo ' + GH.left + '. Razina ' + lvl + ' od ' + LV_MAX + ' · ' + lvlTier(lvl) + '.')}">${hic('flame', '#e08a1e', 20)}<span><b class="sgn">${GH.streak} tj.</b><span class="xs mut">niz · razina ${lvl}</span></span></div></div>`;
-  const row = r => { if (S.editPlans && Cloud.isMine('routines', r.id, r)) return `<div class="rl"><span class="t"><b>${esc(r.name)}</b><span>${esc(r.sub || '')}</span></span><span class="ectl"><button class="btn sm" data-rmv="${esc(r.id)}" data-d="-1" aria-label="Trening gore">↑</button><button class="btn sm" data-rmv="${esc(r.id)}" data-d="1" aria-label="Trening dolje">↓</button><button class="btn sm" data-red="${esc(r.id)}" aria-label="Uredi trening">${ico('pen2', 16)}</button><button class="btn sm d" data-rdel="${esc(r.id)}" aria-label="Obriši trening">${ico('trash', 16)}</button></span></div>`;
+  const row = r => { if (S.editPlans && Cloud.isMine('routines', r.id, r)) return `<div class="rl"><span class="t"><b>${esc(r.name)}</b><span>${esc(r.sub || '')}</span></span><span class="ectl"><button class="btn sm" data-rmv="${esc(r.id)}" data-d="-1" aria-label="Trening gore">↑</button><button class="btn sm" data-rmv="${esc(r.id)}" data-d="1" aria-label="Trening dolje">↓</button><button class="btn sm" data-rmvf="${esc(r.id)}" aria-label="Premjesti u mapu">${ico('folder', 16)}</button><button class="btn sm" data-red="${esc(r.id)}" aria-label="Uredi trening">${ico('pen2', 16)}</button><button class="btn sm d" data-rdel="${esc(r.id)}" aria-label="Obriši trening">${ico('trash', 16)}</button></span></div>`;
     const last = ws.find(w => w.routine === r.id); const fav = (p.fav || []).includes(r.id); const isT = TP && TP.r && TP.r.id === r.id;
     return `<button class="rl" data-r="${esc(r.id)}"><span class="t"><b>${fav ? '<span style="color:var(--warm)">★</span> ' : ''}${esc(r.name)}</b><span>${esc(r.sub || r.items.filter(i => !i.opt).slice(0, 3).map(i => exName(i.ex)).join(', '))}</span></span><span class="w${isT ? ' on' : ''}">${last ? relShort(last.start) : ''}</span><span class="mut">${ico('chev', 16)}</span></button>`; };
   const lists = folderView(rs, row);
   const pend = ((S.pendingN || 0) + (S.fbN || 0)) || '';
   $('#app').innerHTML = `<div class="hello"><div style="flex:1"><div class="dt">${DAYF[now.getDay()]}, ${now.getDate()}. ${MONG[now.getMonth()]}</div><h1>Bok, ${esc(p.name)} <button class="betab" data-beta aria-label="Aplikacija je u razvoju: pošalji dojam ili grešku">BETA</button></h1></div><span id="obx" class="xs" data-tip="Promjene su spremljene na mobitelu i čekaju signal. Pošalju se same čim se veza vrati." style="${Outbox.count() ? '' : 'display:none;'}color:var(--mut)">⟳ ${Outbox.count()}</span>${S.offline ? '<span class="xs mut">offline</span>' : ''}${teamChip()}${gearBtn('train')}${avatar(p, 'av', 'pbtn', pend)}</div>
   <div class="wrap${S.homeEdit ? ' hedit' : ''}" style="padding-top:4px">${homeWidgets({strip, today: resume + tmpOffer() + today})}
-  <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, koš briše, zupčanik otvara postavke plana. Kvačica uz plan označava plan koji pratiš.</p>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
+  <div class="row" style="flex-wrap:nowrap;margin:22px 0 4px"><h2 style="margin:0;flex:1">Moji planovi</h2>${lists ? `<button class="btn sm${S.editPlans ? ' p' : ''}" id="editplans">${S.editPlans ? 'Gotovo' : 'Uredi'}</button>` : ''}</div>${S.editPlans ? '<p class="xs mut" style="margin:0 0 8px">Strelicama mijenjaš redoslijed, mapa premješta trening, koš briše, zupčanik otvara postavke plana. Kvačica uz plan označava plan koji pratiš.</p><button class="btn w" id="newmap" style="margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px">' + ico('folder', 18) + ' Nova mapa</button>' : ''}${lists || '<div class="empty">Još nemaš spremljenih treninga. Dodirni + dolje za novi.</div>'}</div>`;
   document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => routineSheet(S.routines.find(r => r.id === b.dataset.r)));
+  document.querySelectorAll('[data-rmvf]').forEach(b => b.onclick = () => moveModal(S.routines.find(r => r.id === b.dataset.rmvf)));
+  { const nm = $('#newmap'); if (nm) nm.onclick = () => mapModal(); }
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.start), card = b.closest('.today'); if (!card || animRed() || b.dataset.go) return startWorkout(r); b.dataset.go = 1; card.classList.add('go'); vib(15); setTimeout(() => startWorkout(r), 420); });
   document.querySelectorAll('[data-duo]').forEach(b => b.onclick = () => { const r = S.routines.find(x => x.id === b.dataset.duo); pickPartner(pp => startWorkout(r, {partner: pp})); });
   document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickModal(S.routines.find(x => x.id === b.dataset.quick)));
