@@ -551,12 +551,7 @@ h2{letter-spacing:-.2px}
 .card{border-radius:20px}
 .btn{border-radius:14px}
 .note{display:flex;gap:6px;align-items:center;color:var(--mut);font-weight:700}
-/* fotografije vježbi: jedan ujednačen ton (crno-bijelo + boja naglaska), da izgledaju kao jedan set */
-.thumb img,.pics img,.anim2 img{filter:grayscale(1) contrast(1.06) brightness(1.04)!important;mix-blend-mode:normal!important}
-:root[data-theme=dark] .thumb img,:root[data-theme=dark] .pics img,:root[data-theme=dark] .anim2 img{filter:grayscale(1) contrast(1.05) brightness(.88)!important}
-.thumb::after,.anim2::after{content:"";position:absolute;inset:0;background:var(--acc);mix-blend-mode:color;opacity:.38;pointer-events:none;border-radius:inherit}
 .anim2 .anl,.mfig{z-index:2}
-.thumb:not(:has(img))::after{display:none}
 /* veće mini siluete i figure */
 .rsil{width:42px;height:42px;border-radius:12px;padding:4px}
 .ws{height:56px;max-width:68px}.ws .sil{height:36px}
