@@ -129,7 +129,33 @@ const Native = {
       A.minimizeApp();
     } catch (e) { ErrLog.soft(e, 'native_back'); } }); }
 };
+/* samo-ažuriranje u aplikaciji (23. 12.): sa stranice se preuzme samo kod (~1,5 MB), spremi u IndexedDB i učita pri idućem otvaranju (petlja u index.html);
+   za promjene same ljuske (novi dodaci) version.json ima "shell" i "apk" pa aplikacija ponudi preuzimanje nove verzije */
+const OTA = {site: 'https://spotter-gym.github.io/', files: ['index.html', 'app.js', 'en.js', 'cloud.js', 'data.js', 'plans.js'], busy: false,
+  db() { return new Promise((ok, no) => { const r = indexedDB.open('spotter-ota', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); },
+  async put(v, B) { const db = await this.db(); await new Promise((ok, no) => { const tx = db.transaction('f', 'readwrite'), st = tx.objectStore('f'); st.clear(); st.put(B, v); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); },
+  apkBar(url) { if (!url || document.querySelector('.updbar')) return; const b = document.createElement('button'); b.className = 'updbar'; b.textContent = tr('Nova verzija aplikacije je spremna. Dodirni za preuzimanje.');
+    b.onclick = () => { const Br = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser; if (Br && Br.open) Br.open({url}); else window.open(url, '_system'); }; document.body.appendChild(b); setTimeout(() => b.classList.add('min'), 8000); },
+  async check() {
+    if (!Native.on() || !window.indexedDB || this.busy || !navigator.onLine) return; if (localStorage.getItem('__cfg') && !window.__otaTest) return; /* testovi */ this.busy = true;
+    try {
+      if (window.__OTA && S.loaded && document.querySelector('#app') && document.querySelector('#app').children.length) localStorage.setItem('tl_ota_ok', window.__OTA); /* tek kad se aplikacija stvarno pokrenula */
+      const j = await fetch(this.site + 'version.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null);
+      const cur = window.SPOTTER_VER; if (!j || !j.v || !cur || j.v <= cur) return;
+      if (j.shell) { const A = window.Capacitor.Plugins.App; const info = A && A.getInfo ? await A.getInfo() : null; if (info && +info.build < +j.shell) { this.apkBar(j.apk); return; } }
+      if (localStorage.getItem('tl_ota_v') === j.v) { this.armReload(); return; }
+      const B = {};
+      for (const n of this.files) { const r = await fetch(this.site + n + '?v=' + encodeURIComponent(j.v), {cache: 'no-store'}); if (!r.ok) throw new Error('ota ' + n + ' ' + r.status); B[n] = await r.text(); }
+      if (!B['app.js'].includes(j.v) || B['index.html'].indexOf('<head>') < 0) return; /* stranica još nije sva objavljena, probaj kasnije */
+      await this.put(j.v, B); localStorage.setItem('tl_ota_v', j.v); this.armReload();
+    } catch (e) { ErrLog.soft(e, 'native_ota'); } finally { this.busy = false; }
+  },
+  /* nova verzija se primijeni kad aplikacija ode u pozadinu i ništa nije u tijeku (trening u tijeku čeka) */
+  armReload() { if (this._armed) return; this._armed = true; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !(window.__spotterBusy && window.__spotterBusy(true))) { if (window.__spotterSave) window.__spotterSave(); setTimeout(() => location.reload(), 300); } }); }
+};
 setTimeout(() => Native.init(), 0);
+{ const okMark = () => { try { if (window.__OTA && S.loaded && document.querySelector('#app') && document.querySelector('#app').children.length) localStorage.setItem('tl_ota_ok', window.__OTA); else if (window.__OTA) setTimeout(okMark, 1500); } catch (e) {} }; setTimeout(okMark, 2500); }
+setTimeout(() => OTA.check(), 6000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => OTA.check(), 1500); });
 /* vježbe s vlastitom težinom: koliki dio tijela stvarno dižeš (okvirno, prema mjerenjima sile) + dodatni uteg − pomoć trake ili sprave */
 const BW_FR = {pullup: .95, band_pu: .95, assist_pu: .95, dips: .9, chair_dip: .6, pushup: .65, pushup_close: .65, pushup_slow: .65, smith_pushup: .5, pike: .7, inv_row: .55, bw_squat: .7, bw_split_squat: .8, bw_lunge: .7, bw_rev_lunge: .7, side_lunge: .7};
 const BAND = [['Bez trake', 0], ['Lagana', 10], ['Srednja', 20], ['Jaka', 30]];
@@ -317,7 +343,7 @@ if (LANG.cur() === 'en') {
   Promise.resolve().then(() => {
   const go = () => { document.documentElement.classList.remove('i18n-wait'); if (document.body) LangObs.start(); else document.addEventListener('DOMContentLoaded', () => LangObs.start()); };
   window.__SPOTTER_EN = {EN_D, EN_P, EN_V, EN_H, LANG, trStr};
-  const sc = document.createElement('script'); sc.src = 'en.js'; sc.onload = go; sc.onerror = go; document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = window.__ota_en_js || 'en.js'; sc.onload = go; sc.onerror = go; document.head.appendChild(sc);
   });
   setTimeout(() => document.documentElement.classList.remove('i18n-wait'), 1500);
 }

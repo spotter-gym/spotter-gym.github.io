@@ -132,7 +132,7 @@ function renderAuth(mode) {
 /* ---------- PWA: instalacija (Android) ---------- */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
 /* ---------- PWA: service worker i obavijest o novoj verziji ---------- */
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.SPOTTER_NATIVE) {
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
     /* nova verzija: nikad usred upisa. Primijeni se sama kad je aplikacija u pozadini ili zatvorena,
        odmah samo ako je upravo otvorena i ništa nije u tijeku; inače diskretna traka „Osvježi” */

@@ -3078,4 +3078,5 @@ EN_P.push([/^([\d.,]+) : ([\d.,]+) serija\. Dodaj potisak za prsa\.$/, (m, a, b)
   [/^([\d.,]+) : ([\d.,]+) serija\. Dodaj seriju-dvije veslanja ili povlačenja\.$/, (m, a, b) => a.replace(',', '.') + ' : ' + b.replace(',', '.') + ' sets. Add a set or two of rows or pull-downs.'],
   [/^Do razine (\S+) fali ([\d.,]+) kg procijenjenog maksimuma \(([\d.,]+) kg\)\. Prema standardima StrengthLevel za muškarce tvoje težine\.$/, (m, n, a, b) => (EN_D[n] || n) + ' is ' + a + ' kg of estimated max away (' + b + ' kg). Based on StrengthLevel standards for men of your weight.'],
   [/^Najviša razina\. Prema standardima StrengthLevel za muškarce tvoje težine\.$/, 'Highest level. Based on StrengthLevel standards for men of your weight.']);
+Object.assign(EN_D, {'Nova verzija aplikacije je spremna. Dodirni za preuzimanje.': 'A new version of the app is ready. Tap to download.'});
 }
