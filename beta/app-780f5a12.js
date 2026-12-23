@@ -258,6 +258,13 @@ function render() {
   if (!S.pid) return renderOnboard();
   if (S.active && S.active.open) return renderActive();
   ({train: renderTrain, hist: renderHist, body: renderBody, prog: renderProg, food: renderFood})[S.tab]();
+  if (S.active && !S.active.open) { /* 23. 12. (Manuel): spušteni trening pluta na vrhu svake kartice */
+    const A0 = S.active, mn = Math.max(0, Math.round((Date.now() - A0.start) / 60000)), ns = (A0.entries || []).reduce((n, e) => n + (e.sets || []).filter(x => x.done && x.t !== 'w').length, 0);
+    const bar = document.createElement('button'); bar.id = 'resbar'; bar.className = 'resbar'; bar.setAttribute('aria-label', 'Nastavi trening ' + (A0.name || ''));
+    bar.innerHTML = `<span class="rdot" aria-hidden="true"></span><span class="rtx"><b>${esc((A0.name || 'Trening').replace(/ \(.*\)$/, ''))}</b><span>${mn} min · ${plural(ns, 'serija', 'serije', 'serija')} gotovo</span></span><span class="rgo">Nastavi</span>`;
+    bar.onclick = () => { S.active.open = true; render(); window.scrollTo(0, 0); };
+    const app = $('#app'), wr = app && app.querySelector('.wrap'); if (wr) wr.prepend(bar); else if (app) app.prepend(bar);
+  }
   if (S._lt !== S.tab) { const ord = ['train', 'food', 'hist', 'prog', 'body'], dir = S._lt ? (ord.indexOf(S.tab) > ord.indexOf(S._lt) ? 1 : -1) : 0; S._lt = S.tab; const wr = document.querySelector('#app .wrap'); if (wr && !animRed()) { wr.style.setProperty('--tx', dir * 18 + 'px'); [...wr.children].slice(0, 10).forEach((c, i) => c.style.setProperty('--i', i)); wr.classList.add('tabin'); setTimeout(() => wr.classList.remove('tabin'), 900); } }
   { const t = {food: 'food', body: 'body', prog: 'prog'}[S.tab]; if (t && !S.homeEdit) tipMaybe(t, 900); }
   if (fOn && S.tab === 'hist') { const w = document.querySelector('#app .wrap'); if (w) { w.insertAdjacentHTML('afterbegin', progSeg('hist').replace('class="seg"', 'class="seg" style="margin-bottom:12px"')); bindPm(); } }
@@ -2601,7 +2608,7 @@ function renderTrain() {
   const wk = weekStart(new Date()).getTime(); const thisWeek = ws.filter(w => w.start >= wk && !w.challenge).length; const goal = weekGoal(wk, S.pid); const GH = gymHist();
   const lvl = lvlFrom(Object.values(xpTotals(ws)).reduce((a, b) => a + b, 0) / 5);
   const now = new Date();
-  const resume = S.active && !S.active.open ? `<div class="banner"><b>Trening u tijeku: ${esc(S.active.name)}</b><div class="xs mut">Započet ${new Date(S.active.start).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'})}</div><div class="row" style="margin-top:8px"><button class="btn p sm" id="resume">Nastavi</button><button class="btn sm d" id="discard">Odbaci</button></div></div>` : '';
+  const resume = false && S.active && !S.active.open ? `<div class="banner"><b>Trening u tijeku: ${esc(S.active.name)}</b><div class="xs mut">Započet ${new Date(S.active.start).toLocaleTimeString('hr-HR', {hour: '2-digit', minute: '2-digit'})}</div><div class="row" style="margin-top:8px"><button class="btn p sm" id="resume">Nastavi</button><button class="btn sm d" id="discard">Odbaci</button></div></div>` : '';
   const TP = !S.active ? todayPick() : null;
   let today = '';
   if (TP && TP.none && isNewU() && !TP.missing) today = `<div class="card nustart"><b style="font-size:20px">Kako želiš krenuti?</b><div class="sm mut" style="margin:4px 0 12px">Odaberi plan pa ti ovdje svaki dan predložim trening na redu i koliko kila staviti.</div><button class="btn p w" id="nu_cat">Odaberi gotov plan <span style="font-weight:600;opacity:.85">· preporučeno</span></button><div class="row" style="margin-top:8px;flex-wrap:nowrap"><button class="btn sm" id="nu_own" style="flex:1">Složi svoj plan</button>${ownR().some(r => !r.until) ? '<button class="btn sm" id="pickplan" style="flex:1">Već imam plan</button>' : ''}</div><button class="tbf" id="nu_free">Samo želim krenuti s treningom</button></div>`;
