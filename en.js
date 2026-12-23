@@ -3054,4 +3054,29 @@ Object.assign(EN_D, {'Promijeni lozinku': 'Change password', 'Postavi lozinku': 
   'Račun:': 'Account:', 'Nova lozinka': 'New password', 'Ponovi lozinku': 'Repeat password', 'Najmanje 8 znakova. Nemoj koristiti lozinku koju imaš negdje drugdje.': "At least 8 characters. Don't reuse a password you use anywhere else.",
   'Spremi lozinku': 'Save password', 'Lozinka mora imati barem 8 znakova.': 'The password must have at least 8 characters.', 'Lozinke se ne podudaraju.': "The passwords don't match.",
   'Za promjenu lozinke treba internet.': 'Changing the password needs an internet connection.', 'Lozinka je promijenjena': 'Password changed', 'Lozinka je postavljena: sad se možeš prijaviti i e-mailom': 'Password set: you can now also sign in with e-mail', 'Nije uspjelo, pokušaj ponovno.': "That didn't work, please try again."});
+Object.assign(EN_D, {'ODMOR': 'REST', 'TRENING': 'WORKOUT'});
+EN_P.push([/^(\d+) (serija|serije|seriju) gotovo$/, (m, n) => n + ' ' + EN_SER(n) + ' done']);
+/* 23. 12. navečer: stranica vježbe, filteri, oporavak, raznolikost i fokus programa, vitrina */
+Object.assign(EN_D, {'O vježbi': 'About', 'Moja aktivnost': 'My activity', 'Kako se izvodi': 'How to do it', 'Mišići': 'Muscles', 'glavni': 'primary', 'pomoćni': 'secondary', 'Oprema': 'Equipment',
+  'Čemu služi': 'What it builds', 'Snaga': 'Strength', 'Eksplozivnost': 'Power', 'Rast mišića': 'Hypertrophy', 'Okvirno, prema vrsti vježbe. Što ćeš dobiti najviše ovisi o kilaži i broju ponavljanja.': 'Rough estimate by exercise type. What you get most depends on the weight and number of reps.',
+  'Slične vježbe': 'Similar exercises', 'Moje postavke': 'My settings', 'Korak kile': 'Weight step', 'Jedinica za ovu vježbu': 'Unit for this exercise', 'Moja bilješka (npr. sjedalo na 4)': 'My note (e.g. seat on 4)', 'Spremi bilješku': 'Save note',
+  'Višezglobne': 'Compound', 'Izolacija': 'Isolation', 'Eksplozivne': 'Explosive', 'Izdržaj': 'Holds', 'Sve vrste': 'All types', 'Moje najčešće vježbe': 'My top exercises',
+  'Oporavak mišića': 'Muscle recovery', 'Najodmornije': 'Most fresh', 'Najumornije': 'Most tired', 'Gluteus': 'Glutes', 'Gornji dio': 'Upper body',
+  'Raznolikost vježbi': 'Exercise variety', 'Isti treninzi': 'Fixed routine', 'Iste vježbe svaki tjedan. Napredak se najlakše prati.': 'The same exercises every week. Progress is easiest to track.',
+  'Malo promjena': 'Steady and balanced', 'Glavne vježbe ostaju, pomoćne se svaka 2 tjedna zamijene sličnima.': 'Main exercises stay, accessories are swapped for similar ones every 2 weeks.',
+  'Uvijek drugačije': 'Always different', 'Pomoćne vježbe svaki tjedan druge. Najviše raznolikosti, napredak se teže prati.': 'Different accessories every week. Most variety, progress is harder to track.',
+  'Fokus na mišiće': 'Muscle focus', 'Najviše 2 skupine. Svaka vježba za njih dobije seriju više.': 'Up to 2 groups. Every exercise for them gets one extra set.', 'Uravnoteženo': 'Balanced',
+  'Raznolikost i fokus': 'Variety and focus', 'Vrijedi od idućeg treninga. Tvoj plan u Mojim treninzima se ne mijenja.': 'Applies from your next workout. Your plan in My workouts does not change.',
+  'Spremljeno': 'Saved', 'Najviše 2 skupine': 'Up to 2 groups', 'Program, raznolikost: ': 'Program variety: ', 'umjesto': 'instead of',
+  'Vitrina': 'Trophy case', 'vidi je tvoj tim': 'your team sees it', 'Dodaj u vitrinu': 'Add to trophy case', 'Odaberi osvojenu značku. U vitrini mogu biti 3.': 'Pick an earned badge. The trophy case holds 3.',
+  'Dodano u vitrinu': 'Added to trophy case', 'Razina': 'Level', 'Još nemaš osvojenih znački za vitrinu. Prva stiže s prvim treningom.': 'You have no earned badges for the trophy case yet. The first one comes with your first workout.'});
+EN_P.push([/^(Isti treninzi|Malo promjena|Uvijek drugačije) · (.+)$/, (m, a, b) => EN_D[a] + ' · ' + b.split(', ').map(x => EN_D[x] || EN_D[x.charAt(0).toUpperCase() + x.slice(1)] || x).join(', ')],
+  [/^Razina (\d+)$/, 'Level $1']);
+Object.assign(EN_D, {'Koliko bi mogao dići': 'What you could lift', 'Pokret: početni i završni položaj': 'Movement: start and end position', 'najveća težina': 'heaviest weight',
+  'Procjena iz najbolje serije (Epleyjeva formula). Vrijedi za 1–12 ponavljanja do otkaza.': 'Estimate from your best set (Epley formula). Valid for 1–12 reps to failure.'});
+EN_P.push([/^([\d.,]+) : ([\d.,]+) serija\. Dodaj potisak za prsa\.$/, (m, a, b) => a.replace(',', '.') + ' : ' + b.replace(',', '.') + ' sets. Add a chest press.'],
+  [/^([\d.,]+) : ([\d.,]+) serija\. Dodaj seriju-dvije veslanja ili povlačenja\.$/, (m, a, b) => a.replace(',', '.') + ' : ' + b.replace(',', '.') + ' sets. Add a set or two of rows or pull-downs.'],
+  [/^Do razine (\S+) fali ([\d.,]+) kg procijenjenog maksimuma \(([\d.,]+) kg\)\. Prema standardima StrengthLevel za muškarce tvoje težine\.$/, (m, n, a, b) => (EN_D[n] || n) + ' is ' + a + ' kg of estimated max away (' + b + ' kg). Based on StrengthLevel standards for men of your weight.'],
+  [/^Najviša razina\. Prema standardima StrengthLevel za muškarce tvoje težine\.$/, 'Highest level. Based on StrengthLevel standards for men of your weight.']);
+Object.assign(EN_D, {'Nova verzija aplikacije je spremna. Dodirni za preuzimanje.': 'A new version of the app is ready. Tap to download.'});
 }
