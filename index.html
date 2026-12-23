@@ -641,6 +641,13 @@ body[data-area=body] #app,body[data-area=body] #mod{--acc:var(--c-body);--acct:c
 .rest .rv{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 60%,transparent))}
 .rest .rbtns button{border-radius:14px}
 .pgr .pgv{white-space:nowrap}
+/* spušteni trening pluta na vrhu svake kartice */
+.resbar{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:10px 12px 10px 14px;border:0;border-radius:18px;background:linear-gradient(120deg,var(--accd),var(--accd2));color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 10px 26px -10px var(--glow),0 2px 6px rgba(0,0,0,.15)}
+.resbar .rtx{flex:1;min-width:0;display:flex;flex-direction:column}.resbar .rtx b{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.resbar .rtx span{font-size:12.5px;font-weight:700;opacity:.85}
+.resbar .rgo{background:#fff;color:var(--accd);border-radius:12px;padding:8px 14px;font-weight:900;flex:none}
+.resbar .rdot{width:10px;height:10px;border-radius:50%;background:#7ee2a0;flex:none;box-shadow:0 0 0 0 rgba(126,226,160,.7);animation:rpulse 1.6s infinite}
+@keyframes rpulse{70%{box-shadow:0 0 0 8px rgba(126,226,160,0)}100%{box-shadow:0 0 0 0 rgba(126,226,160,0)}}
+@media (prefers-reduced-motion:reduce){.resbar .rdot{animation:none}}
 </style>
 
 <div id="app"><div class="wrap"><p class="mut">Učitavam…</p></div></div>
