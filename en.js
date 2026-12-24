@@ -3177,4 +3177,10 @@ EN_P.push([/^Do (\d+)\. u mjesecu, da je usporedba poštena\.$/, (m, d) => 'Up t
 Object.assign(EN_H, {'<b>Niz</b> raste sa svakim odrađenim izazovom. Dan treninga u teretani također se računa.': '<b>Your streak</b> grows with every challenge you do. A gym day counts too.'});
 Object.assign(EN_D, {'Kalorije i prehrana': 'Calories and nutrition', 'Pratit ću': "I'll track", 'Neću pratiti': "I won't track"});
 EN_P.push([/^(Nigdje neće biti kalorija ni prehrane\.|Upis hrane, kalorije i proteini\.) Uvijek možeš promijeniti u Postavkama\.$/, (m, a) => (a[0] === 'N' ? 'No calories or nutrition anywhere.' : 'Food log, calories and protein.') + ' You can always change this in Settings.']);
+Object.assign(EN_D, {'Profil i račun': 'Profile and account', 'Privatnost i račun': 'Privacy and account', 'Kile, pločice i odmor': 'Weights, plates and rest', 'Kardio i prehrana': 'Cardio and nutrition', 'Aplikacija': 'App', 'Izgled i avatar': 'Look and avatar',
+ 'Pločice na početnoj': 'Home tiles', 'Odaberi do 4 pločice. Redoslijed je onaj kojim ih označiš.': 'Pick up to 4 tiles. The order is the order you tap them in.', 'Spremi': 'Save', 'Vrati zadano': 'Reset to default', 'Najviše 4 pločice': 'Up to 4 tiles',
+ 'Pločice spremljene': 'Tiles saved', 'Vraćene zadane pločice': 'Default tiles restored', 'vidi se kad si u timu': 'shown when you are in a team', 'Napredak': 'Progress', 'Tijelo': 'Body', 'Rekordi': 'Records', 'Tim': 'Team', 'Ovaj mjesec': 'This month', 'Vaga': 'Weight', 'Kardio': 'Cardio', 'Prehrana': 'Nutrition',
+ 'Uskoro': 'Soon', 'Napredak · nakon 2–3 treninga iste vježbe': 'Progress · after 2–3 workouts of the same exercise', 'Upiši': 'Log', 'Vaga · još nema mjerenja': 'Weight · no entries yet', 'Odaberi': 'Choose', 'Pločice': 'Tiles', 'Rekordi · ovaj mjesec': 'Records · this month', 'Kardio · ovaj tjedan': 'Cardio · this week'});
+EN_P.push([/^Ovaj mjesec · (\d+) h (\d+) min$/, (m, h, mi) => 'This month · ' + h + ' h ' + mi + ' min'], [/^Vaga · ([+−±])([\d,]+) kg u 30 dana$/, (m, sg, v) => 'Weight · ' + sg + v.replace(',', '.') + ' kg in 30 days']);
+Object.assign(EN_D, {'+ Novi trening': '+ New workout', '+ Novi plan': '+ New plan'});
 }
