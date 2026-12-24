@@ -3175,4 +3175,6 @@ Object.assign(EN_D, {'Pratim kalorije i prehranu': 'I track calories and nutriti
  'Na godišnjem odmoru niz se ne prekida.': "Your streak doesn't break while you're on holiday."});
 EN_P.push([/^Do (\d+)\. u mjesecu, da je usporedba poštena\.$/, (m, d) => 'Up to day ' + d + ' of the month, so the comparison is fair.'], [/^Obrisati „(.+)”\?$/, (m, x) => 'Delete "' + x + '"?']);
 Object.assign(EN_H, {'<b>Niz</b> raste sa svakim odrađenim izazovom. Dan treninga u teretani također se računa.': '<b>Your streak</b> grows with every challenge you do. A gym day counts too.'});
+Object.assign(EN_D, {'Kalorije i prehrana': 'Calories and nutrition', 'Pratit ću': "I'll track", 'Neću pratiti': "I won't track"});
+EN_P.push([/^(Nigdje neće biti kalorija ni prehrane\.|Upis hrane, kalorije i proteini\.) Uvijek možeš promijeniti u Postavkama\.$/, (m, a) => (a[0] === 'N' ? 'No calories or nutrition anywhere.' : 'Food log, calories and protein.') + ' You can always change this in Settings.']);
 }
