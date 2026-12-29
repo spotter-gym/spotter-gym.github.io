@@ -276,3 +276,6 @@ const FOOD_SIZES = {
   'Gouda': ['kriška', [12, 20, 32]], 'Edamer': ['kriška', [12, 20, 32]], 'Zimska salama': ['kriška', [5, 8, 13]], 'Pileća salama (posebna)': ['kriška', [6, 10, 16]], 'Parizer / mortadela': ['kriška', [9, 15, 24]],
   'Pureća prsa (narezak)': ['kriška', [12, 20, 32]], 'Pečenica (narezak)': ['kriška', [12, 20, 32]]
 };
+
+/* dopuna 29. 12. 2026. (brzi upis tekstom): česte riječi kojih nije bilo */
+FOODS.push(['Voda',0,0,0,0,'1 čaša',250,'mineralna gazirana voda'],['Kava crna (bez šećera)',1,0.1,0,0,'1 šalica',150,'kava crna turska espresso'],['Kava sa šećerom',14,0.1,3.4,0,'1 šalica',150,'kava secer crna'],['Margarin',720,0.2,0.5,80,'1 žličica',5,'margarin namaz'],['Trapist (sir)',350,25,0,28,'1 kriška',20,'trapist polutvrdi sir'],['Škampi (kuhani)',99,24,0.2,0.3,'1 porcija',150,'kozice gambori skampi'],['Čaj (bez šećera)',1,0,0.2,0,'1 šalica',250,'caj biljni crni zeleni'],['Čaj s medom',17,0,4.5,0,'1 šalica',250,'caj med']);
