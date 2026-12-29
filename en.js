@@ -3195,4 +3195,9 @@ EN_P.push([/^Uvezi (\d+) (?:trening|treninga)$/, (m, n) => 'Import ' + n + (n ==
 EN_H['Prebaci svoju povijest iz <b>Stronga</b>, <b>Hevyja</b> ili <b>FitNotesa</b>. Treninzi, serije, kile i ponavljanja dolaze u Spotter, a napredak i rekordi računaju se odmah.'] = 'Bring your history from <b>Strong</b>, <b>Hevy</b> or <b>FitNotes</b>. Workouts, sets, weights and reps come into Spotter, and progress and records are calculated right away.';
 Object.assign(EN_D, {'Piće': 'Drinks'});
 Object.assign(EN_D, {'Užina': 'Snack'});
+Object.assign(EN_D, {'Povijest': 'History', 'Prazno': 'Empty', 'Povijest · još nema treninga': 'History · no workouts yet', 'Rekordi · od 4. treninga iste vježbe': 'Records · from the 4th session of an exercise', 'samo dnevni izazov': 'daily challenge only', 'trening': 'workout'});
+EN_P.push([/^prije (\d+) dana$/, (m, n) => n + ' days ago']);
+Object.assign(EN_D, {'1 kg (sve)': '1 kg (all)'});
+Object.assign(EN_D, {'1 kg': '1 kg', 'po želji': 'optional', 'po bučici': 'per dumbbell'});
+EN_P.push([/^zadnji put (.+)$/, (m, a) => 'last time ' + a], [/^Kila \((kg|lb)\)( po bučici)?$/, (m, u, d) => 'Weight (' + u + ')' + (d ? ' per dumbbell' : '')]);
 }
