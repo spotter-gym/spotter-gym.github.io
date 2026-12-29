@@ -3200,4 +3200,8 @@ EN_P.push([/^prije (\d+) dana$/, (m, n) => n + ' days ago']);
 Object.assign(EN_D, {'1 kg (sve)': '1 kg (all)'});
 Object.assign(EN_D, {'1 kg': '1 kg', 'po želji': 'optional', 'po bučici': 'per dumbbell'});
 EN_P.push([/^zadnji put (.+)$/, (m, a) => 'last time ' + a], [/^Kila \((kg|lb)\)( po bučici)?$/, (m, u, d) => 'Weight (' + u + ')' + (d ? ' per dumbbell' : '')]);
+Object.assign(EN_D, {'Značke su obnovljene · vidi profil': 'Badges updated · see profile', 'do otkaza': 'to failure', 'zagrijavanje': 'warm-up', 'neobavezno': 'optional'});
+EN_P.push([/^Prikaži sve \((\d+)\)$/, (m, n) => 'Show all (' + n + ')']);
+Object.assign(EN_D, {'Najveća kila': 'Heaviest', 'Proc. max': 'Est. 1RM', 'Najbolja serija': 'Best set', 'Volumen': 'Volume', 'Ponavljanja': 'Reps', '3 mj.': '3 mo.', 'Godina': 'Year', 'Sve': 'All', 'najveća kila (kg)': 'heaviest weight (kg)', 'procijenjeni max (kg)': 'estimated 1RM (kg)', 'najbolja serija (kg × pon.)': 'best set (kg × reps)', 'volumen (kg)': 'volume (kg)', 'najviše ponavljanja': 'most reps', 'Rekordi po ponavljanjima': 'Records by reps', 'Najveća kila koju si digao za svaki broj ponavljanja.': 'The heaviest weight you lifted for each rep count.', 'rekord': 'record', 'Sekunde': 'Seconds'});
+EN_P.push([/^([\d.,]+) % u razdoblju$/, (m, n) => n + ' % in this period'], [/^najbolje: (.+)$/, (m, a) => 'best: ' + a]);
 }

@@ -114,6 +114,10 @@ input.in,select.in,textarea.in{width:100%;min-height:44px;border:1px solid var(-
 .nav button.plus svg{width:24px;height:24px}
 .timer{position:fixed;left:0;right:0;bottom:calc(var(--kb,0px) + 70px + env(safe-area-inset-bottom));transform:translateZ(0);z-index:29;display:none;justify-content:center}
 .timer.on{display:flex}
+.seg.exm{flex-wrap:wrap;gap:6px;background:none;padding:0;border:0;border-radius:0;box-shadow:none}.seg.exm button{flex:0 0 auto;border:1.5px solid var(--line);border-radius:99px;font-size:13.5px}.seg.exm button,.seg.exr button{white-space:nowrap;flex:1 0 auto;padding:7px 10px}
+.fmode .ex.cl .exen,.fmode .ex.cl .tagl{display:none}.fmode .ex.cl .thumb{width:42px;height:42px;min-width:42px}.fmode .ex.cl .h{padding-top:10px;padding-bottom:10px}.fmode .ex.cl{margin-bottom:8px}.fmode .ex.cl .nm{font-size:16px}
+.tagl{display:block;margin-top:3px;font-size:12.5px;font-weight:700;color:var(--mut)}.tagl .tg-g{color:var(--acc)}.tagl .tg-f{color:#d1453b}.tagl [data-tip]{cursor:help}
+body:has(.timer.on) .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .timer>div{max-width:640px;width:100%;background:var(--card);color:var(--ink);border-top:2px solid var(--acc);box-shadow:0 -6px 20px -10px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;padding:8px 12px;position:relative;overflow:hidden}
 .timer .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--acc)}
 .timer .t{font:600 28px/1 Nunito,system-ui,sans-serif;min-width:86px}
@@ -554,7 +558,7 @@ nav button[data-t=food].on{color:var(--c-food)}nav button[data-t=body].on{color:
 /* kraj treninga: mišići danas */
 .fmus{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px}.fmus .ff{display:flex;gap:2px;flex:none}.fmus b{display:block;font-weight:900}.fmus span{font-size:13px;color:var(--mut);font-weight:800}
 @media (prefers-reduced-motion:reduce){.today::after{display:none}.today.tgo .sil.sbig{transform:none}}
-.toast.bot{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 140px))}.toast.bot.on{transform:translate(-50%,0)}
+.toast.bot{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 140px))}.toast.bot.on{transform:translate(-50%,0)}.toast.bot{font-size:14px;padding:9px 14px}
 .toast.pr{background:var(--accd);color:#fff}
 :root:not([data-theme=dark]) .btn.d{color:#b3232b}
 .exbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 2px}.exbig b{font-size:30px;font-weight:900;color:var(--acct)}.exbig span{font-size:13px;font-weight:800}
